@@ -244,6 +244,7 @@ func _build() -> void:
     result_scroll.add_child(_result_label)
 
     var chart_panel := PanelContainer.new()
+    chart_panel.name = "EvidenceChartPanel"
     chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     chart_panel.custom_minimum_size = Vector2(300, 300)

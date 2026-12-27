@@ -367,6 +367,13 @@ func _test_application_flow() -> void:
             await process_frame
             _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
             _check(hud.get("_chart") != null, "Result chart should be attached for " + String(mission_id))
+            var hud_margin := hud.get_child(0) as MarginContainer
+            var workspace_row := hud_margin.get_child(0) as HBoxContainer if hud_margin != null else null
+            var stage_gap := workspace_row.get_node_or_null("Visible3DStageGap") as Control if workspace_row != null else null
+            var evidence_panel := workspace_row.get_node_or_null("EvidenceChartPanel") as PanelContainer if workspace_row != null else null
+            _check(stage_gap != null, "Central 3D apparatus viewport must remain visible beside experiment controls.")
+            _check(stage_gap != null and stage_gap.mouse_filter == Control.MOUSE_FILTER_IGNORE, "3D stage area must pass desktop orbit/zoom input through the UI.")
+            _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Evidence chart must remain a compact panel and not occlude the full 3D stage.")
             if mission_id == &"openflume_piv":
                 var controls: Dictionary = hud.get("_parameter_controls")
                 _check(controls.has("gate_condition_code"), "PIV source-condition control should exist.")
