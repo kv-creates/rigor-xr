@@ -36,6 +36,8 @@ jobs:
           version: 4.8.0
           use-dotnet: false
           include-templates: true
+      - name: Import project assets before export
+        run: godot --headless --xr-mode off --editor --path . --quit
       - name: Create export directory
         run: mkdir -p dist/windows
       - name: Export Windows desktop build
