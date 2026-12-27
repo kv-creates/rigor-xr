@@ -6,6 +6,8 @@ class_name RigorMissionDefinition
 @export var discipline: String
 @export_multiline var description: String
 @export_multiline var learning_outcome: String
+@export_multiline var evidence_note: String
+@export var source_label: String
 @export var level: String = "CORE TRACK"
 @export var parameters: Array[Dictionary] = []
 
@@ -15,14 +17,12 @@ func is_valid() -> bool:
         return false
     if discipline.strip_edges().is_empty() or parameters.is_empty():
         return false
-
     var seen_ids: Dictionary = {}
     for parameter: Dictionary in parameters:
         var parameter_id := StringName(str(parameter.get("id", "")))
         if parameter_id == &"" or seen_ids.has(parameter_id):
             return false
         seen_ids[parameter_id] = true
-
         var minimum := float(parameter.get("min", 0.0))
         var maximum := float(parameter.get("max", 0.0))
         var default_value := float(parameter.get("default", minimum))
@@ -30,5 +30,7 @@ func is_valid() -> bool:
         if maximum <= minimum or step <= 0.0:
             return false
         if default_value < minimum or default_value > maximum:
+            return false
+        if parameter.has("options") and (parameter.options.is_empty() or not parameter.options.has(default_value)):
             return false
     return true

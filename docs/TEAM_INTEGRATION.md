@@ -1,24 +1,38 @@
-# Integration contract
+# Mission and integration contract
 
-The XR product and science implementation are now integrated in this repository. The canonical science implementation is scripts/science/science_adapter.gd; avoid introducing a second source of truth.
+The ScienceAdapter is the single source of quantitative results. It is independent of the renderer and headset runtime.
 
-## Science API
+## Runtime interface
 
     func run_experiment(mission_id: StringName, parameters: Dictionary, prediction: Dictionary = {}) -> Dictionary
 
-A successful result contains status = "ok", learner-facing summary, numeric metrics, explicit assumptions, stable model_version, and plot series. Invalid or unsupported requests return status = "error" with a reason. Never silently clamp invalid input or invent missing results.
+Successful result dictionary fields:
+- status: "ok"
+- summary: learner-facing result
+- metrics: numeric calculated/source summaries, with units in key names where practical
+- assumptions: source and model boundaries
+- model_version: stable science module version
+- series: calculated or selected main plot
+- reference_series: separate source observations/table values; optional
+- evidence_source: source attribution; optional
+- visualization_events: source-derived event positions for the geoscience globe; optional
 
-## Stable mission IDs and parameter keys
+Invalid input returns status = "error" and a message. Do not clamp invalid input silently or fabricate missing observations.
 
-- pendulum: length_m, initial_angle_deg, gravity_m_s2.
-- beam: span_m, load_n, youngs_modulus_gpa, second_moment_m4.
-- reaction_landscape: temperature_k.
-- diffusion: diffusivity_m2_s, domain_length_m, initial_concentration, elapsed_s.
+## Mission IDs and parameters
 
-## Capsule handover
+- pendulum: length_m, initial_angle_deg, gravity_m_s2
+- beam: span_m, load_n, youngs_modulus_gpa, second_moment_m4
+- reaction_landscape: temperature_k
+- diffusion: diffusivity_m2_s, domain_length_m, initial_concentration, elapsed_s
+- climate_co2: baseline_year
+- earthquake_catalog: start_year, minimum_magnitude
+- openflume_piv: gate_condition_code (only the seven source codes)
 
-Use RigorCapsuleManager.build_blind_protocol(). Blind protocol exports contain mission ID, parameter values, schema version, timestamp, and a note. They intentionally omit original prediction and result.
+## Data rule
 
-## Verification
+Every source file and its licence/provenance README lives under data/experimental/. Do not create substitute measurements, synthetic traces, or synthetic physical coordinate axes. Where the CSV does not supply a coordinate (OpenFlume PIV), use row index only and label the limitation.
 
-Run the two Godot commands in README. Add an independent reference-value test whenever a scientific equation changes. Never replace the included experimental sensor CSV with generated or modified values.
+## Blind replication
+
+Use RigorCapsuleManager.build_blind_protocol(), save_protocol() and load_protocol(). A capsule must not include the original prediction/outcome. The science adapter validates imported parameters again.

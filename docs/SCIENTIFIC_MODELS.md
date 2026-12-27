@@ -1,57 +1,78 @@
-# Scientific models and validation
+# Scientific models, measurements and validation
 
-This document distinguishes measured evidence from calculated teaching models. All model calculations are deterministic and run locally.
+RIGOR intentionally separates **source measurements**, **processed source values**, **calculated scientific models**, and **schematic 3D geometry**. A chart's source/reference series is not merged into the model curve. No synthetic sensor time series or invented experiment readings are bundled.
 
-## 1. Physics — simple pendulum
+## 1. Physics — finite-amplitude pendulum
 
-**Inputs:** length L (m), initial angle θ₀ (degrees), gravitational field g (m/s²).
+**Measured evidence:** Enze Xu et al.'s Damped Pendulum Dataset includes a 6,000-row PASCO PS-3220 rotary-motion sensor trace for a 0.236 m pendulum in an air-only damping condition. The original CSV is included unchanged under Apache-2.0. Its measured angle trace is plotted separately.
 
-Small-angle approximation: T₀ = 2π√(L/g).
+**Calculated model:** small-angle period T₀ = 2π√(L/g); finite-amplitude period T = 4√(L/g)K(k), where k = sin(θ₀/2) and K is the complete elliptic integral. K is evaluated using the arithmetic-geometric mean. A fourth-order Runge–Kutta integration solves θ¨ + (g/L)sin(θ) = 0.
 
-Finite-amplitude period: T = 4√(L/g) K(k), where k = sin(θ₀/2) and K is the complete elliptic integral of the first kind. The implementation evaluates K using the arithmetic-geometric mean (AGM), not a fitted curve. A fourth-order Runge–Kutta integration produces the displayed ideal trajectory from θ¨ + (g/L)sin(θ) = 0.
-
-**Real reference evidence:** the bundled PASCO sensor dataset is a separate measured time-angle trace. See the data README for its authors, acquisition method, source, and Apache-2.0 licence. Do not interpret it as the same run as the ideal model output.
+**Limits:** ideal point mass, massless inextensible string, no air drag and no pivot friction. The theoretical run is not the same experiment as the damped PASCO trace. No fitted damping parameter is claimed.
 
 ## 2. Engineering — simply supported beam
 
-**Inputs:** span L (m), central point load P (N), Young's modulus E (GPa), second moment of area I (m⁴).
+**Calculated model:** an Euler–Bernoulli, linearly elastic, homogeneous, prismatic beam on simple supports with a central point load. Maximum midspan deflection is δmax = PL³/(48EI). The app plots the piecewise deflection curve.
 
-Maximum midspan deflection: δmax = PL³/(48EI).
+**Measured evidence:** the ARTS Laboratory cantilever dataset is a separate 1,177,599-point free-vibration acceleration record. The included CC BY-SA 4.0 derivative retains every 40th source row (29,440 samples, 640 Hz effective sampling); the plot samples every second row (14,720 plotted points). No values are interpolated, smoothed or offset.
 
-The curve uses the standard piecewise Euler–Bernoulli elastic deflection expression for a simply supported prismatic beam under a central point load. Assumptions: small deflection, linear elasticity, homogeneous material, no shear deformation, no self-weight, no plasticity. This is not a design code calculation or structural safety assessment.
+**Critical comparison boundary:** the source measurement is acceleration from a **cantilever** under free vibration. RIGOR's equation is static deflection of a **simply supported** beam under a central point load. They differ in support conditions, excitation and measured variable. The data are a real engineering reference, not a direct validation dataset for the static bending formula.
 
-The repository documents an open cantilever-vibration dataset as a related source, but it is not the same beam support/loading case and is not used to claim direct validation.
+**Limits:** small deflection, linear elasticity, no shear deformation, no self-weight or plasticity. Educational only; not a structural design or safety tool.
 
-## 3. Chemistry — NIST-recorded gas-phase reaction kinetics
+## 3. Chemistry — acetaldehyde thermal decomposition
 
-**Inputs:** reaction temperature T (K), restricted to the source record's reported experimental range.
+**Real experiment:** NIST Chemical Kinetics Database, record 2008BEN/STR6120-6124:2, based on Bentz, Striebel and Olzmann (2008), shock-tube study of acetaldehyde thermal decomposition. Reaction: CH₃CHO → CH₃· + HCO·. NIST classifies it as an experimental absolute rate measurement; first-order gas-phase decomposition at 1.30 bar and 1250–1650 K.
 
-The mission uses the NIST Chemical Kinetics Database record for O₂ + H· → ·OH + O·, referencing the shock-tube study by Yang et al. (1994). NIST reports a second-order Arrhenius expression:
+**Published fit:** k(T) = A exp(−Ea/RT), with A = 2.8×10¹⁴ s⁻¹, Ea = 309049 J mol⁻¹, and R = 8.314462618 J mol⁻¹ K⁻¹. Users adjust the temperature within the source-reported range.
 
-k(T) = A exp(−Ea/RT)
+The included 17-point NIST table is explicitly documented by NIST as **calculated from the experimental Arrhenius expression**. The table values are fit-derived, not independent raw detector readings. RIGOR plots the calculated curve and the table markers separately.
 
-with A = 1.26 × 10⁻¹⁰ cm³ molecule⁻¹ s⁻¹ and Ea = 58.7 kJ/mol. The source record reports 1100–3550 K, 2.39–3.53 bar, and argon bath gas. The app plots the fitted rate expression and a separate series of NIST tabulated rate values.
+**Limits:** high-temperature gas-phase kinetics; not a room-temperature rate, solution-phase reaction or general chemical predictor. NIST database terms apply; the app includes only the small cited table used for this visualisation, not a mirrored copy of the full database.
 
-**Important provenance distinction:** the NIST reference markers are tabulated values calculated from the same fitted Arrhenius expression, not independent raw sensor readings. The source record classifies the data as an experimental value with limited review. This is a real, named, high-temperature gas-phase reaction; it must not be generalized to room-temperature or solution chemistry.
+## 4. Biophysics — diffusion across a gradient
 
-Source: NIST Chemical Kinetics Database, record 1994YAN/GAR449-453:2 — https://kinetics.nist.gov/kinetics/Detail?id=1994YAN%2FGAR449-453%3A2 . Bibliographic record: Yang, H.; Gardiner, W.C.; Shin, K.S.; Fujii, N., “Shock tube study of the rate coefficient of H + O₂ → OH + O,” Chemical Physics Letters 231 (1994), 449–453.
+**Calculated model:** a one-dimensional initial concentration step, solved with a 100-term cosine Fourier series for Fick's second law ∂C/∂t = D∂²C/∂x², with zero-flux boundaries. The domain mean remains C₀/2. This is a deterministic continuum solution, not measured particle movement.
 
-## 4. Biology — one-dimensional diffusion
+**Measured reference:** Bathe-Peters et al. (2020), Table 1, confocal linescan measurements of Alexa 647 dye diffusion in water-glycerol mixtures. Included measurements: 53 ± 3 μm²/s at 50 wt% glycerol; 17 ± 1 μm²/s at 70 wt%; 2.45 ± 0.05 μm²/s at 90 wt%. The CC BY 4.0 article's reported standard deviations are shown as error bars.
 
-**Inputs:** diffusivity D (m²/s), domain length L (m), initial concentration C₀ (relative units), and elapsed time t (s).
+These are a separate room-temperature confocal experiment, not measurements of RIGOR's idealised step-profile run.
 
-The current educational parameter bounds target molecular/tissue-scale diffusion: D = 10⁻¹² to 10⁻⁸ m²/s, L = 1 μm to 1 mm, with a 200 μm default domain. The initial condition is a step: C₀ in the left half and zero in the right half. A cosine-series solution is used for Fick's second law with zero-flux boundaries: ∂C/∂t = D∂²C/∂x².
+## 5. Climate science — NOAA atmospheric CO₂
 
-The truncated 100-term Fourier series conserves the domain mean (C₀/2) for the stated no-flux problem. This is a continuum transport teaching model, not measured cellular data, particle tracking, or a clinical prediction. Open microscopy and diffusion-coefficient datasets are catalogued in OPEN_DATA_SOURCES.md but are not currently fitted to this model.
+**Measured records:** NOAA Global Monitoring Laboratory monthly Mauna Loa Observatory (MLO) measurements and NOAA's global marine-surface monthly mean series. The CSVs retain their source columns and numeric precision. The MLO record runs from 1958-03 to 2026-11 in this snapshot; the global monthly record runs from 1979-01 to 2026-09. Both use dry-air mole fraction in ppm.
 
-## Validation cases
+The app lets the learner select a baseline year, calculates that year's mean from valid monthly observations and compares it with the latest MLO observation. The MLO station record and global marine-surface mean are distinct source series. NOAA's source-processed deseasonalized trend is plotted as a third panel separate from raw monthly MLO observations and the global marine-surface average. Negative sentinel values are missing/quality metadata and are excluded rather than converted to zero.
 
-The test runner checks:
-- Small-angle pendulum limit approaches 2π√(L/g).
-- Pendulum real-data file is present and parsed.
-- Beam midspan deflection matches the closed-form Euler–Bernoulli equation.
-- Reaction-coordinate energy at 50% progress equals the declared transition-state barrier.
-- Diffusion domain mean equals C₀/2 for the no-flux step initial condition.
-- Missing, out-of-range, non-finite, and unknown inputs are rejected.
+**Limits:** this is observational analysis. No forecast, emissions scenario or climate projection is generated. Mauna Loa is a station, not a global average; the global record has separate network coverage and uncertainty.
 
-These tests validate implementation against equations and source-data integrity. They do not replace peer review, laboratory calibration, or hardware testing.
+## 6. Geoscience — global earthquake catalogue
+
+**Measured/reviewed source records:** 14,477 worldwide preferred-magnitude M6+ event rows derived from USGS ComCat, in a CC BY 4.0 catalogue snapshot dated 29 October 2026. Source fields include UTC event time, latitude, longitude, depth (when reported), magnitude, magnitude type, place, ComCat event ID, network, review status and update timestamp.
+
+The app filters by start year and minimum magnitude, counts events by year, calculates summary statistics from the selected source rows, and places sampled actual epicentres on the 3D globe. Marker size and colour are derived from reported magnitude. Blank depths remain missing and are not imputed.
+
+**Limits:** event catalogues are not earthquake predictions or hazard forecasts. Historical instrument networks, detection thresholds, magnitude scales, and review practices changed over time. Magnitude types are not perfectly interchangeable. The source snapshot date is shown in the result.
+
+## 7. Hydraulics — OpenFlume PIV profiles
+
+**Measured evidence:** seven 58-row horizontal-velocity profiles from Brown University's Harris Lab OpenFlume PIV speed sweep. The original CSV values (mean horizontal velocity in cm/s and source-reported standard deviation in cm/s) are concatenated into one CC BY-SA 4.0 file with source condition code and row ordinal. All numeric measurements are retained verbatim; no interpolation, smoothing or synthetic CFD values are introduced.
+
+The learner selects one of the source condition codes (09, 13, 17, 22, 27, 33 or 40), and the app plots the 58 measured values with standard-deviation bars.
+
+**Critical coordinate boundary:** the source CSV files contain no physical coordinate column. The x-axis is source row order only. RIGOR does not label this as depth, channel height, wall distance or millimetres. The error bars are the source's reported standard deviation, not confidence intervals or standard errors.
+
+## Validation suite
+
+The automated tests compare implementations against independent equations or source-record values and check source-file integrity:
+- pendulum small-angle period limit and deterministic RK4 period;
+- Euler–Bernoulli beam midspan reference calculation;
+- NIST Arrhenius rate expression and the 17 source table entries;
+- diffusion mean conservation and published Alexa 647 values/uncertainties;
+- NOAA MLO/global monthly row counts, baseline calculation and realistic source range;
+- earthquake catalogue row count, threshold filtering, and actual epicentre sample generation;
+- OpenFlume 58-point condition selection and exact first source velocity/standard deviation;
+- source CSV row counts, invalid parameters, capsule save/load and omission of the original prediction/outcome;
+- desktop app boot, all seven mission entries, HUD creation, world-space XR interface, mission-specific visual roots and return navigation.
+
+These tests do not replace peer review, laboratory calibration, or a physical-headset comfort/performance test.

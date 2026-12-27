@@ -1,20 +1,25 @@
-# Open scientific data sources
+# Open data register and provenance
 
-RIGOR distinguishes source data, model calculations, and illustrative geometry. The table below records open datasets relevant to each discipline. The pendulum CSV is bundled unchanged. The chemistry mission uses one cited NIST reaction record and its published fit; the other entries are source references for future evidence-backed mission expansions. No third-party dataset is silently copied or relabelled.
+Only sources with identifiable origin and reusable terms are bundled. Every observation file has an adjacent README and applicable licence notice. Measured values are never blended into calculated model series without a clear label.
 
-| Discipline | Open source | Licence | Current use in RIGOR |
+| Discipline | Source | Licence / source terms | Included material and transformation |
 |---|---|---|---|
-| Physics — pendulum | Enze Xu et al., Damped Pendulum Dataset, PASCO sensor traces: https://github.com/EnzeXu/Damped_Pendulum_Dataset | Apache-2.0 | One original 6,000-row CSV is bundled unchanged and plotted as measured reference evidence. |
-| Engineering — beam | ARTS Laboratory, free-vibration measurements of a cantilever beam: https://github.com/ARTS-Laboratory/dataset-free-vibration-of-cantilever-beam | CC BY-SA 4.0 | Source reference only. It is a cantilever vibration experiment, not the same boundary/loading case as RIGOR's simply supported static beam equation; do not claim it validates that model. |
-| Chemistry — reaction kinetics | NIST Chemical Kinetics Database, Yang et al. (1994) shock-tube rate record for O₂ + H → OH + O: https://kinetics.nist.gov/kinetics/Detail?id=1994YAN%2FGAR449-453%3A2 | Public NIST Standard Reference Database record; check NIST usage terms before bulk redistribution | The mission uses the published Arrhenius fit and NIST tabulated values from that record. These table values are calculated from the fitted expression, not independent raw measurements. |
-| Biology — diffusion | Bathe-Peters et al., linescan microscopy data for measuring diffusion coefficients: https://doi.org/10.1016/j.dib.2019.105063 | CC BY 4.0 | Source reference only. The current Fickian model is a simplified continuum teaching case and is not fitted to this dataset. |
-| Biology — diffusion coefficients | Lozoya et al., diffusion coefficients of molecules in different fluids: https://plos.figshare.com/articles/dataset/_Diffusion_coefficients_m_2_s_of_various_molecules_in_various_fluids_/1475884 | CC BY 4.0 | Open literature reference for plausible diffusivity ranges; not bundled as an input table in this release. |
+| Pendulum physics | Enze Xu et al., Damped Pendulum Dataset: https://github.com/EnzeXu/Damped_Pendulum_Dataset | Apache-2.0 | Original 6,000-row PASCO sensor CSV included unchanged. |
+| Beam engineering | ARTS Laboratory cantilever free-vibration data: https://github.com/ARTS-Laboratory/dataset-free-vibration-of-cantilever-beam | CC BY-SA 4.0 | Every 40th row of the original 1,177,599-row acceleration measurement; 29,440 source samples, raw time/acceleration values preserved. Separate cantilever acceleration reference only. |
+| Chemistry | NIST Chemical Kinetics Database, Bentz/Striebel/Olzmann acetaldehyde shock-tube experiment, record 2008BEN/STR6120-6124:2 | NIST database record; check current NIST terms for larger extracts | Published Arrhenius fit and the 17 NIST tabulated rate values, which NIST labels as calculated from that fit; not raw detector readings. |
+| Biophysics | Bathe-Peters et al. (2020), Alexa 647 diffusion measurements: https://doi.org/10.1016/j.dib.2019.105063 | CC BY 4.0 | Three measured diffusion coefficients with published standard deviations from Table 1. |
+| Climate science | NOAA Global Monitoring Laboratory CO₂ trends: https://gml.noaa.gov/ccgg/trends/ and NOAA ERDDAP | NOAA GML CC0 1.0 / U.S. Government data; cite NOAA and Scripps contributions | Monthly Mauna Loa and global marine-surface CSV files preserved in source column format. Invalid/sentinel observations are excluded from calculations, not rewritten in source files. |
+| Geoscience | Live Atlas “USGS Earthquake Catalogs in CSV”, derived from USGS ComCat: https://github.com/liveatlasearth/earthquake-catalogs | CC BY 4.0 | Worldwide M6+ preferred-magnitude catalogue snapshot frozen 29 October 2026: 14,477 events plus header. Source event values preserved; sampled only for display. |
+| Hydraulics | Brown University Harris Lab OpenFlume PIV measurements: https://github.com/harrislab-brown/OpenFlume | CC BY-SA 4.0 | Seven original 58-row PIV speed-sweep profiles concatenated. Only source-condition code and row ordinal were added; measurements and standard deviations are unchanged. |
 
-## Data policy
+## Evidence integrity rules
 
-1. Never generate fake sensor traces and call them measured.
-2. Never use a dataset without recording its authors, canonical source, licence, and relevant acquisition method.
-3. Do not mix measured series with theoretical or numerical model output without a visible legend and source label.
-4. A dataset that is public is not automatically open-licensed; check the exact licence before vendoring.
-5. When a source dataset uses a different physical system, geometry, or boundary condition, describe the difference and do not present it as direct validation.
-6. Preserve the upstream file unchanged where possible and retain its licence/attribution.
+- A plotted equation or analytical trajectory is a **model calculation**, not experimental data.
+- A processed/fit-derived reference series is not raw detector data. NIST's table values are explicitly labelled as calculated from its Arrhenius fit.
+- Cantilever acceleration does not directly validate simply supported static beam bending.
+- Alexa 647 diffusion measurements are not measurements of the idealised 1D concentration-step profile.
+- NOAA MLO monthly observations are a station series; the global marine-surface mean is a different product.
+- Earthquake catalogues are observational records, not earthquake prediction systems.
+- OpenFlume source rows have no coordinate field. Row order must never be mislabelled as a physical depth or channel coordinate.
+- The OpenFlume derived concatenated CSV remains CC BY-SA 4.0; preserve attribution and ShareAlike terms.
+- No 3D apparatus is advertised as a photogrammetry scan. The current 3D laboratory apparatus is a labelled schematic visual aid.

@@ -1,94 +1,106 @@
 # RIGOR XR
 **Scientific Discovery & Reproducibility Lab**
 
-[![Validation and builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+[![Validation and platform builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
 
-RIGOR is a local-first science learning environment for Windows desktop and Android OpenXR headsets. Its core loop is:
+RIGOR XR is a local-first, evidence-centred virtual lab for **Windows desktop and Android OpenXR headsets**. It is designed around one competition differentiator: learners predict first, inspect authentic evidence, run an explicitly documented model or source-data investigation, and pass a blind protocol to another learner for independent replication.
 
-**Predict → Experiment → Interrogate evidence → Export blind protocol → Independently replicate.**
+**Predict → Experiment → Inspect evidence → Export blind protocol → Independently replicate.**
 
-The same scientific models run offline on both targets. There is no account, cloud service, remote AI, or network dependency in the experiment workflow.
+## The seven evidence tracks
 
-## Four missions
-
-| Discipline | Mission | Scientific basis and evidence |
+| Discipline | Mission | What is actually included |
 |---|---|---|
-| Physics | Finite-amplitude pendulum | Elliptic-integral period and RK4 trajectory, alongside an unchanged 6,000-row PASCO sensor trace from an openly licensed university-lab dataset. |
-| Engineering | Simply supported beam | Euler–Bernoulli solution for a prismatic beam under a central point load. A bounded, transparent analytical model; not a structural safety tool. |
-| Chemistry | Measured gas-phase reaction kinetics | NIST-recorded Arrhenius expression for O₂ + H → OH + O from a shock-tube study. NIST tabulated markers are calculated from the same fit, not independent raw sensor readings. |
-| Biology | One-dimensional diffusion | Fourier-series solution of Fick's second law with no-flux boundaries, using molecular/tissue-scale parameter ranges. A deterministic continuum model, not measured cell data. |
+| Physics | **Beyond the small-angle rule** | Exact finite-amplitude pendulum period (elliptic integral), RK4 trajectory, and an unchanged 6,000-row PASCO sensor trace from an openly licensed university-lab dataset. |
+| Engineering | **Stiffness, load & real vibration** | Euler–Bernoulli simply-supported beam deflection plus a separate 29,440-sample measured cantilever acceleration trace. The two beam configurations are deliberately not claimed to validate one another. |
+| Chemistry | **Thermal decomposition kinetics** | NIST record 2008BEN/STR6120-6124:2, direct shock-tube measurement of acetaldehyde decomposition, Arrhenius fit, and 17 NIST table values clearly labelled as calculated from that fit. |
+| Biophysics | **Diffusion across a gradient** | Analytical Fickian diffusion profile and three published Alexa 647 diffusion coefficients with their source-reported uncertainties from a CC BY 4.0 confocal study. |
+| Climate science | **The Keeling curve & global CO₂** | NOAA monthly Mauna Loa observations and the separate NOAA global marine-surface monthly mean series. Baseline-year analysis is calculated from the source observations; no forecast is generated. |
+| Geoscience | **The global seismic record** | A CC BY 4.0 snapshot of 14,477 real global M6+ catalogue events derived from USGS ComCat, filtered by year/magnitude and displayed on a 3D globe. |
+| Hydraulics | **OpenFlume PIV flow profiles** | Seven Brown University OpenFlume particle-image-velocimetry (PIV) profiles, 58 measured horizontal-velocity observations per condition, including the original standard deviations. |
 
-### Evidence integrity
+### Evidence integrity: measurements are not made-up outputs
 
-- No fabricated sensor trace is presented as a measurement.
-- The pendulum CSV is bundled unchanged with its source attribution and Apache-2.0 licence.
-- Chemistry uses a cited NIST record and labels its tabulated values as fit-derived.
-- Beam and diffusion outputs are calculated from explicit equations and are labelled as model results.
-- The 3D apparatus meshes are schematic visual aids, not scans or experimental evidence. They are labelled as schematic / not to scale.
+- Every included sensor trace, catalogue record and measured coefficient is taken from a named source dataset.
+- Source CSVs are preserved or transformed only as explicitly documented in the adjacent dataset README.
+- Model curves are deterministic calculations from stated equations. They are not labelled as physical measurements.
+- NIST's tabulated reaction-rate values are **calculated from the NIST experimental Arrhenius expression**, not independent detector readings.
+- NOAA's monthly MLO and global records are distinct products. Negative sentinel values are missing/quality metadata, not zero concentration.
+- USGS catalogue records are observations, not an earthquake prediction system.
+- OpenFlume's source profiles do not include a physical coordinate column. The app labels the horizontal axis as source sample order, not depth or distance.
+- The 3D apparatus is a schematic teaching visual, labelled as such. It is not a fake photograph or a claimed scan of a laboratory instrument.
 
-## Product features
+## What is built
 
-- Desktop dashboard and four-mission atlas.
-- Mission-specific 3D schematic apparatus.
-- Experiment controls with parameter validation, prediction lock, units, assumptions, and plotted output.
-- Separate panels for calculated curves and sourced reference data.
-- Blind protocol capsules: JSON export/import carries mission and parameters but omits the original prediction and result.
-- Native OpenXR origin, camera, tracked left/right controllers, world-space UI panel, laser raycasting, and trigger-to-UI input bridge.
-- Local-first operation; capsules are stored under the app's user data directory.
-- Godot 4.8 project, Windows and Android export presets, and automated CI builds.
+- Responsive mission atlas with search and discipline filter.
+- Seven evidence-aware mission cards with source and licence labels.
+- Mission-specific 3D apparatus: pendulum, beam, reaction kinetics rig, diffusion chamber, NOAA observational display, earthquake globe and open-channel flume.
+- Experiment controls with validated sliders and dropdown source selectors.
+- Mandatory prediction lock before run.
+- Readable result summary, key measurements, assumptions and source-boundary notes.
+- Separate calculated/reference chart panels, source markers and standard-deviation bars.
+- Interactive seismology filters and actual event markers on the 3D globe.
+- Blind protocol JSON export/import across all seven mission IDs.
+- Local scientific calculations and offline source-data loading; no cloud, login or remote-AI requirement.
+- Windows x86_64 export and generic Android ARM64 OpenXR debug APK export pipeline.
+
+## Get the application outputs
+
+Open the [GitHub Actions runs](https://github.com/kv-creates/rigor-xr/actions) and select the latest successful run. Download these two artifacts from the run's **Artifacts** section:
+
+- **RIGOR-XR-Windows-x86_64** — unzip it, keep RIGOR-XR.exe and RIGOR-XR.pck together, then double-click RIGOR-XR.exe.
+- **RIGOR-XR-Android-OpenXR-ARM64-debug** — unzip it and install RIGOR-XR.apk on an ARM64 Android/OpenXR headset.
+
+Android installation using ADB:
+
+    adb install -r RIGOR-XR.apk
+
+This is a generic OpenXR debug APK, not a vendor-store release. Its signature, package ID, ARM64 Godot runtime library and included OpenXR action map are checked in CI. Physical launch, tracking, comfort, thermals and frame rate still require a real headset.
 
 ## Run from source
 
-1. Install **Godot 4.8.0 Standard**.
-2. Clone this repository:
+1. Install **Godot 4.8.0 Standard** and matching export templates.
+2. Clone the repository:
 
        git clone https://github.com/kv-creates/rigor-xr.git
-3. Import project.godot in Godot.
-4. Press F5.
 
-The desktop build does not require an OpenXR runtime. Headset mode is activated from the dashboard when a compatible OpenXR runtime is available.
+3. Open Godot Project Manager.
+4. Select **Import**, choose the cloned repository folder, and open project.godot.
+5. Press **F6/F5** to run the project.
+6. Choose one of the seven tracks and open the lab.
+7. Enter a prediction and lock it before pressing Run experiment.
+8. Export a blind protocol to pass the experiment setup to another learner.
 
-## Build artifacts
+The Windows desktop app runs without an OpenXR runtime. Headset mode is activated from the dashboard when a compatible runtime is present.
 
-GitHub Actions runs validation first, then exports:
+## Validation
 
-- **Windows x86_64** executable and PCK.
-- **Android ARM64 generic OpenXR** debug APK.
-
-Open the [latest successful workflow run](https://github.com/kv-creates/rigor-xr/actions) and download the artifacts from its Artifacts section. The Android APK is a generic OpenXR build; it is not a vendor-specific store release. The APK signature, package ID, ARM64 runtime library, and bundled OpenXR action map are checked in CI. Both platform artifacts include SHA-256 checksums.
-
-**Hardware limitation:** CI can build and inspect the APK, but it cannot verify headset launch, controller tracking, UI comfort, thermal behaviour, or frame rate on a physical headset. Those checks are documented in docs/QA_RELEASE.md and remain required before calling this a device-certified release.
-
-## Automated validation
-
-Run locally:
+Run the automated suite locally:
 
     godot --headless --xr-mode off --editor --path . --quit
     godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-The smoke suite checks:
-- Mission catalogue and parameter metadata.
-- Pendulum, beam, NIST reaction-kinetics, and diffusion calculations against reference values.
-- The real 6,000-row pendulum CSV and peak-marker count.
-- Invalid and non-finite input rejection.
-- Blind capsule schema, privacy rules, and JSON save/load round-trip.
-- Application boot, XR rig and controller pointer construction, world-space UI viewport, mission entry, HUD/result rendering, capsule picker ownership, and return navigation.
+CI checks seven mission entries, analytical reference values, real source files and row counts, NIST and diffusion source values, NOAA calculations, earthquake filtering, PIV observations and uncertainties, capsule JSON round-trip, headset rig construction and navigation.
 
-## Documentation
+## Documentation and source provenance
 
+- [Scientific models, measurements and validation](docs/SCIENTIFIC_MODELS.md)
+- [Open data register and provenance](docs/OPEN_DATA_SOURCES.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Scientific models and validation](docs/SCIENTIFIC_MODELS.md)
-- [Open scientific data sources and licences](docs/OPEN_DATA_SOURCES.md)
-- [Pendulum dataset provenance](data/experimental/pendulum/README.md)
+- [Step-by-step learner guide](docs/USER_GUIDE.md)
 - [Experiment capsule schema](docs/EXPERIMENT_CAPSULES.md)
 - [Windows and Android OpenXR build guide](docs/BUILD_WINDOWS_ANDROID.md)
 - [QA and release gates](docs/QA_RELEASE.md)
-- [Integration contract](docs/TEAM_INTEGRATION.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Science/runtime integration contract](docs/TEAM_INTEGRATION.md)
+- [Third-party notices and licences](THIRD_PARTY_NOTICES.md)
+- [Pendulum dataset](data/experimental/pendulum/README.md)
+- [Cantilever beam dataset](data/experimental/beam/README.md)
+- [Chemistry NIST record](data/experimental/chemistry/README.md)
+- [Measured diffusion coefficients](data/experimental/diffusion/README.md)
+- [NOAA CO₂ records](data/experimental/environment/README.md)
+- [USGS earthquake catalogue](data/experimental/geoscience/README.md)
+- [OpenFlume PIV measurements](data/experimental/hydraulics/README.md)
 
-## Licensing
+## Licences
 
-Original RIGOR source code and documentation are MIT licensed. The bundled pendulum CSV retains its upstream Apache-2.0 licence and attribution. The NIST chemistry record is cited and not mirrored as a bulk database extract. See THIRD_PARTY_NOTICES.md before redistributing.
-
-
-The headset UI panel is side-mounted so the 3D apparatus remains visible in the user's forward view; its dimensions and placement are covered by the automated scene test.
+Original RIGOR application code is MIT licensed. Third-party data retain their own separate Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 1.0 and NIST source terms. See THIRD_PARTY_NOTICES.md before redistributing the combined repository or data extracts.

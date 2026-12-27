@@ -2,7 +2,7 @@ extends RefCounted
 class_name RigorCapsuleManager
 
 const SCHEMA_VERSION := 1
-const VALID_MISSIONS := [&"pendulum", &"beam", &"reaction_landscape", &"diffusion"]
+const VALID_MISSIONS := [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv"]
 
 
 static func build_blind_protocol(mission_id: StringName, parameters: Dictionary) -> Dictionary:
@@ -12,7 +12,7 @@ static func build_blind_protocol(mission_id: StringName, parameters: Dictionary)
         "mission_id": String(mission_id),
         "created_utc": Time.get_datetime_string_from_system(true),
         "parameters": parameters.duplicate(true),
-        "protocol_note": "This capsule contains the experiment protocol only. It intentionally excludes the original learner's prediction and outcome."
+        "protocol_note": "Protocol only. The original learner's prediction and outcome are intentionally excluded."
     }
 
 

@@ -1,52 +1,51 @@
 # Architecture
 
-## Product rule
+## Product boundary
 
-The scientific engine owns numeric truth. Rendering displays results but never calculates them. The measured pendulum dataset is stored separately from calculated model series. All model outputs include units and assumptions.
+RIGOR has four separate data classes:
 
-## Runtime
+1. **Source observations:** bundled CSVs and published reference tables, kept with source, date and licence.
+2. **Calculated models:** deterministic equations in the local ScienceAdapter.
+3. **Visual apparatus:** schematic 3D geometry used to orient the learner; not scientific evidence.
+4. **Experiment capsule:** schema-versioned JSON protocol for blind replication; never serialises original prediction or outcome.
 
-    Godot AppRoot
-     ├─ Persistent OpenXR origin / camera / left and right controllers
-     │   ├─ Native XRController3D ray pointers and trigger input
-     │   └─ World-space SubViewport panel with mouse input bridge
-     ├─ Desktop CanvasLayer dashboard
-     └─ Lab environment
-         ├─ discipline-specific schematic apparatus
-         ├─ desktop orbit camera
-         ├─ experiment HUD
-         │   ├─ parameter controls
-         │   ├─ locked prediction
-         │   ├─ result summary and plot
-         │   └─ blind protocol import/export
-         └─ ScienceAdapter
-             ├─ pendulum (elliptic integral + RK4)
-             ├─ beam (Euler–Bernoulli)
-             ├─ NIST Arrhenius reaction-kinetics fit
-             └─ diffusion (Fourier series)
+## Application layers
 
-## Desktop and XR UI
+- AppRoot owns desktop/headset mode, persistent XROrigin/XRCamera/controllers, and world-space SubViewport panel.
+- Dashboard owns searching and discipline filtering across the mission catalogue.
+- MissionDefinition carries metadata, evidence labels, source labels and parameter schemas.
+- LabEnvironment creates the common apparatus stage and delegates domain-specific scene construction to EvidenceApparatus.
+- ExperimentHUD handles validated parameter controls, hypothesis lock, run, capsule import/export, result metrics and assumptions.
+- ExperimentChart draws calculated and reference series in separate panels, including source scatter points and source-reported standard-deviation bars.
+- ScienceAdapter owns calculations, filtering, data ingestion and output metadata; the renderer does not determine scientific values.
+- CapsuleManager validates blind protocols, reads/writes local JSON, and compares common numeric metrics for independent replication.
 
-The dashboard and experiment console are Control-based views. In desktop mode, the active view is a child of a CanvasLayer. In headset mode, the same Control is reparented into a SubViewport displayed on a world-space quad. Each XRController3D has a ray pointer. The pointer raycasts against the panel's collision body, maps the 3D hit point to SubViewport coordinates, and injects mouse motion/button events. Trigger click is mapped to the OpenXR action named trigger_click.
+## Domain adapters
 
-The world-space panel and controller pointer use native Godot/OpenXR nodes; no external XR interaction plugin is required. The included OpenXR action map is attributed in THIRD_PARTY_NOTICES.md.
+| Mission ID | Domain | Primary result |
+|---|---|---|
+| pendulum | Physics | AGM finite-amplitude period and RK4 motion; separate PASCO sensor data |
+| beam | Engineering | Euler–Bernoulli static deflection; separate cantilever acceleration evidence |
+| reaction_landscape | Chemistry | NIST acetaldehyde shock-tube Arrhenius expression and fit-derived table |
+| diffusion | Biophysics | Fickian concentration profile; separate Alexa 647 coefficient measurements |
+| climate_co2 | Climate science | NOAA monthly MLO and global marine-surface observation analysis |
+| earthquake_catalog | Geoscience | USGS ComCat-derived event filters, annual counts and global epicentres |
+| openflume_piv | Hydraulics | Brown University OpenFlume measured PIV profiles and reported standard deviations |
 
-## Science API
+## Headset rendering
 
-RigorScienceAdapter.run_experiment(mission_id, parameters, prediction) returns a dictionary with status, summary, metrics, assumptions, model_version, and plotted series. The adapter validates every required parameter and rejects unknown mission IDs, non-finite values, and values outside the mission's validated educational bounds.
+The dashboard and lab HUD are Control-based views. Desktop mode mounts them in a CanvasLayer; headset mode reparents the active view into a SubViewport shown on a world-space quad. Left/right XRController3D pointer rays map hits to viewport coordinates and inject input events. The apparatus remains a separate 3D scene.
 
-## Experimental data
+## Offline and privacy
 
-The real pendulum sensor CSV is bundled under data/experimental/pendulum/ with a separate licence and provenance record. It is parsed into a reference plot series and never combined with model output in the same series. The other mission outputs are equation-based teaching models and are not presented as real measurements.
-
-## Capsules
-
-RigorCapsuleManager creates and validates schema-versioned blind protocol JSON. It does not serialize prediction or outcome. Import is data-only; no executable scripts are accepted. Science adapter validates the imported parameter values again.
+- No server, login or remote AI is required for the experiment workflow.
+- Source CSVs and scientific calculations run locally.
+- Blind capsules contain mission, numeric parameters, schema version and creation timestamp only.
+- No learner account identifier, location, remote telemetry or original prediction/outcome is embedded in a capsule.
 
 ## Performance
 
-- Use baked/static lighting and low-cost materials on standalone XR.
-- Avoid expensive post-processing in headset mode.
-- Keep data plots 2D and numerical.
-- Do not assume desktop frame rate implies headset performance.
-- Renderer choice is a target-device test.
+- Charts downsample high-volume source series for visualisation while retaining the original bundled source CSV for analysis/provenance.
+- The seismology globe uses a MultiMesh for event markers.
+- Standalone XR is targeted with low-cost geometry and materials.
+- The Android Compatibility renderer is an initial platform preset, not a claim of universal headset compatibility. Validate on actual device.

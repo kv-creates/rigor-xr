@@ -15,7 +15,7 @@ signal import_protocol_requested
 
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
-var _parameter_sliders: Dictionary = {}
+var _parameter_controls: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
 var _result_label: Label
@@ -27,7 +27,7 @@ var _run_button: Button
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
     _parameter_values.clear()
-    _parameter_sliders.clear()
+    _parameter_controls.clear()
     for parameter: Dictionary in _mission.parameters:
         _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
     _build()
@@ -43,10 +43,18 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
         return
     var parameters: Dictionary = protocol.get("parameters", {})
     for key: Variant in parameters:
-        if _parameter_sliders.has(str(key)):
-            var slider := _parameter_sliders[str(key)] as HSlider
-            slider.value = float(parameters[key])
-            _parameter_values[str(key)] = float(parameters[key])
+        if _parameter_controls.has(str(key)):
+            var parameter_control: Control = _parameter_controls[str(key)]
+            if parameter_control is HSlider:
+                (parameter_control as HSlider).value = float(parameters[key])
+                _parameter_values[str(key)] = float(parameters[key])
+            elif parameter_control is OptionButton:
+                var option_button := parameter_control as OptionButton
+                for option_index in range(option_button.item_count):
+                    if float(option_button.get_item_metadata(option_index)) == float(parameters[key]):
+                        option_button.select(option_index)
+                        _parameter_values[str(key)] = float(parameters[key])
+                        break
     _prediction_input.text = ""
     _prediction_input.editable = true
     _lock_button.disabled = false
@@ -66,14 +74,30 @@ func show_result(result: Dictionary) -> void:
     var summary := str(result.get("summary", "Experiment completed."))
     var metrics: Variant = result.get("metrics", {})
     if metrics is Dictionary and not metrics.is_empty():
-        summary += "\n" + JSON.stringify(metrics, "  ")
+        summary += "\n\nKEY MEASUREMENTS"
+        for key: Variant in metrics:
+            var value: Variant = metrics[key]
+            if value is String or value is StringName:
+                summary += "\n" + str(key).replace("_", " ").capitalize() + "  /  " + str(value)
+            elif not (value is Array or value is Dictionary):
+                summary += "\n" + str(key).replace("_", " ").to_upper() + "  /  " + _format_metric_value(float(value))
+    var evidence_source := str(result.get("evidence_source", ""))
+    if not evidence_source.is_empty():
+        summary += "\n\nSOURCE / " + evidence_source
     var assumptions: Variant = result.get("assumptions", [])
-    if assumptions is Array:
+    if assumptions is Array and not assumptions.is_empty():
+        summary += "\n\nMODEL & EVIDENCE NOTES"
         for assumption: Variant in assumptions:
             summary += "\n• " + str(assumption)
     _result_label.text = summary
-    _chart.configure(result.get("series", []), result.get("reference_series", {}))
-    _notice_label.text = "EXPERIMENT COMPLETE  /  REVIEW THE RESULT, EVIDENCE, AND MODEL ASSUMPTIONS"
+    _chart.configure(result.get("series", []), result.get("reference_series", {}), result.get("additional_series", []))
+    _notice_label.text = "EXPERIMENT COMPLETE  /  SOURCE DATA AND CALCULATED OUTPUT ARE KEPT DISTINCT"
+
+
+func _format_metric_value(value: float) -> String:
+    if absf(value) >= 10000.0 or (absf(value) > 0.0 and absf(value) < 0.0001):
+        return String.num_scientific(value)
+    return String.num(value, 4)
 
 
 func _build() -> void:
@@ -255,20 +279,38 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     value_label.add_theme_font_size_override("font_size", 11)
     header.add_child(value_label)
 
-    var slider := HSlider.new()
-    slider.min_value = minimum
-    slider.max_value = maximum
-    slider.step = step
-    slider.value = default_value
-    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    slider.value_changed.connect(func(value: float) -> void:
-        _parameter_values[parameter_id] = value
-        value_label.text = _format_value(value, unit)
-    )
-    container.add_child(slider)
-    _parameter_sliders[parameter_id] = slider
+    if parameter.has("options"):
+        var selector := OptionButton.new()
+        selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        var selected_index := 0
+        for option in parameter.options:
+            selector.add_item(str(option))
+            var option_index := selector.item_count - 1
+            selector.set_item_metadata(option_index, option)
+            if float(option) == default_value:
+                selected_index = option_index
+        selector.select(selected_index)
+        selector.item_selected.connect(func(index: int) -> void:
+            var selected_value: Variant = selector.get_item_metadata(index)
+            _parameter_values[parameter_id] = float(selected_value)
+            value_label.text = _format_value(float(selected_value), unit)
+        )
+        container.add_child(selector)
+        _parameter_controls[parameter_id] = selector
+    else:
+        var slider := HSlider.new()
+        slider.min_value = minimum
+        slider.max_value = maximum
+        slider.step = step
+        slider.value = default_value
+        slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        slider.value_changed.connect(func(value: float) -> void:
+            _parameter_values[parameter_id] = value
+            value_label.text = _format_value(value, unit)
+        )
+        container.add_child(slider)
+        _parameter_controls[parameter_id] = slider
     return container
-
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3

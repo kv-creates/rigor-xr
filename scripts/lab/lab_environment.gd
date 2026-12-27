@@ -7,6 +7,7 @@ const HUDScript = preload("res://scripts/ui/experiment_hud.gd")
 const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
 const ScienceAdapterScript = preload("res://scripts/science/science_adapter.gd")
 const CapsuleManagerScript = preload("res://scripts/core/capsule_manager.gd")
+const EvidenceApparatusScript = preload("res://scripts/lab/evidence_apparatus.gd")
 
 var _mission: RigorMissionDefinition
 var _hud: RigorExperimentHUD
@@ -16,6 +17,7 @@ var _desktop_camera: RigorDesktopOrbitCamera
 var _science_adapter: RigorScienceAdapter
 var _prediction: Dictionary = {}
 var _file_dialog: FileDialog
+var _earthquake_globe: MeshInstance3D
 
 
 func _ready() -> void:
@@ -151,6 +153,12 @@ func _build_mission_apparatus() -> void:
             _build_reaction_apparatus()
         &"diffusion":
             _build_diffusion_apparatus()
+        &"climate_co2":
+            EvidenceApparatusScript.build_climate(self)
+        &"earthquake_catalog":
+            _earthquake_globe = EvidenceApparatusScript.build_earthquake(self)
+        &"openflume_piv":
+            EvidenceApparatusScript.build_hydraulics(self, 22)
 
 
 func _build_pendulum_apparatus() -> void:
@@ -177,15 +185,15 @@ func _build_reaction_apparatus() -> void:
     var graph_z := -0.13
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
-    const A := 1.26e-10
-    const EA := 58700.0
+    const A := 2.8e14
+    const EA := 309049.0
     const R := 8.314462618
-    var min_log_rate := log(A * exp(-EA / (R * 1100.0))) / log(10.0)
-    var max_log_rate := log(A * exp(-EA / (R * 3550.0))) / log(10.0)
+    var min_log_rate := log(A * exp(-EA / (R * 1250.0))) / log(10.0)
+    var max_log_rate := log(A * exp(-EA / (R * 1650.0))) / log(10.0)
     var previous := Vector3(-1.0, 1.12, graph_z)
     for index in range(1, 25):
         var progress := float(index) / 24.0
-        var temperature := 1100.0 + progress * 2450.0
+        var temperature := 1250.0 + progress * 400.0
         var rate := A * exp(-EA / (R * temperature))
         var log_rate := log(rate) / log(10.0)
         var normalised := (log_rate - min_log_rate) / (max_log_rate - min_log_rate)
@@ -289,6 +297,10 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
     if str(result.get("status", "")) != "ok":
         _hud.show_notice("EXPERIMENT REJECTED  /  " + str(result.get("summary", "Model error.")))
         return
+    if mission_id == &"earthquake_catalog" and is_instance_valid(_earthquake_globe):
+        EvidenceApparatusScript.update_earthquake_markers(_earthquake_globe, result.get("visualization_events", []))
+    elif mission_id == &"openflume_piv":
+        EvidenceApparatusScript.draw_openflume_profile(self, int(round(float(parameters.get("gate_condition_code", 22.0)))))
     _hud.show_result(result)
 
 
