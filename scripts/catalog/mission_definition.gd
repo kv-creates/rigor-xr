@@ -31,6 +31,15 @@ func is_valid() -> bool:
             return false
         if default_value < minimum or default_value > maximum:
             return false
-        if parameter.has("options") and (parameter.options.is_empty() or not parameter.options.has(default_value)):
-            return false
+        if parameter.has("options"):
+            var options: Array = parameter.options
+            if options.is_empty():
+                return false
+            var default_is_available := false
+            for option: Variant in options:
+                if (option is int or option is float) and is_equal_approx(float(option), default_value):
+                    default_is_available = true
+                    break
+            if not default_is_available:
+                return false
     return true
