@@ -40,7 +40,11 @@ jobs:
         shell: pwsh
         run: New-Item -ItemType Directory -Force -Path dist/windows | Out-Null
       - name: Export Windows desktop build
-        run: godot --headless --xr-mode off --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
+        run: godot --headless --verbose --editor --xr-mode off --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
+      - name: Verify Windows executable exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/windows/RIGOR-XR.exe")) { Get-ChildItem -Recurse -Force; throw "Godot reported export success but the Windows executable is missing." }
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
