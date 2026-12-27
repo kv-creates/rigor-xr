@@ -6,7 +6,7 @@ const LabScene = preload("res://scenes/lab/lab_environment.tscn")
 const XRSessionScript = preload("res://scripts/xr/xr_session.gd")
 const XRPointerScript = preload("res://scripts/xr/xr_ui_pointer.gd")
 
-const XR_SCREEN_SIZE := Vector2(2.4, 1.5)
+const XR_SCREEN_SIZE := Vector2(1.6, 1.0)
 const XR_VIEWPORT_SIZE := Vector2i(1440, 900)
 
 var _dashboard: RigorDashboard
@@ -95,7 +95,7 @@ func _build_persistent_xr_rig() -> void:
 func _build_xr_world_panel() -> void:
     _xr_screen = Node3D.new()
     _xr_screen.name = "XRWorldSpaceInterface"
-    _xr_screen.position = Vector3(0.0, 1.55, -1.4)
+    _xr_screen.position = Vector3(-1.1, 1.5, -1.25)
     _xr_origin.add_child(_xr_screen)
 
     _xr_viewport = SubViewport.new()

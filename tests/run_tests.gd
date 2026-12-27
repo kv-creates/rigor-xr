@@ -151,6 +151,12 @@ func _test_application_flow() -> void:
     _check(xr_screen != null, "World-space XR interface panel must be created.")
     var xr_viewport: SubViewport = xr_screen.get_node_or_null("Viewport") as SubViewport if xr_screen != null else null
     _check(xr_viewport != null, "World-space UI SubViewport must be created.")
+    if xr_screen != null:
+        var screen_mesh := xr_screen.get_node_or_null("ScreenMesh") as MeshInstance3D
+        _check(screen_mesh != null, "World-space UI screen mesh must be present.")
+        if screen_mesh != null and screen_mesh.mesh is QuadMesh:
+            _near((screen_mesh.mesh as QuadMesh).size.x, 1.6, 1e-6, "XR UI panel width should preserve the side-mounted layout.")
+        _check(xr_screen.position.x < -0.5, "XR UI panel should sit to the left of the apparatus, not occlude it.")
     if xr_origin != null:
         var left_pointer := xr_origin.get_node_or_null("LeftHand/UIFunctionPointer") as RigorXRUIPointer
         var right_pointer := xr_origin.get_node_or_null("RightHand/UIFunctionPointer") as RigorXRUIPointer
