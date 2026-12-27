@@ -101,3 +101,6 @@ CI release artifacts are built only after the headless validation job passes. Th
 
 
 Chemistry mission update: the former conceptual energy-profile placeholder has been replaced with a cited NIST reaction-kinetics record and its published Arrhenius fit; the mission's limits and source-data provenance are documented.
+
+
+Android export uses the project's ETC2/ASTC import setting and a generic ARM64 OpenXR preset. Windows export runs on the Linux CI runner using Godot's Windows export template, then verifies the executable exists before upload.
