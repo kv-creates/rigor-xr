@@ -87,3 +87,6 @@ The biology diffusion defaults use molecular/tissue-scale parameter bounds; the 
 
 
 **XR input:** Godot XR Tools 4.5.2 is pinned as a recursive submodule. In headset mode, the active dashboard/experiment UI is displayed on a world-space panel and can be targeted with either tracked controller's laser pointer and trigger.
+
+
+The OpenXR rig and pointer scenes are included in the automated headless scene-construction tests; physical controller tracking and trigger behaviour remain target-headset checks.
