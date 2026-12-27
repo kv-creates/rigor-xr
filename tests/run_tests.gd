@@ -55,7 +55,7 @@ func _test_mission_catalog() -> void:
 
 func _test_science_models() -> void:
     var science := ScienceAdapterScript.new() as RigorScienceAdapter
-    var pendulum_parameters := {"length_m": 1.0, "initial_angle_deg": 0.1, "gravity_m_s2": 9.80665}
+    var pendulum_parameters := {"length_m": 1.0, "initial_angle_deg": 5.0, "gravity_m_s2": 9.80665}
     var pendulum := science.run_experiment(&"pendulum", pendulum_parameters)
     _check(pendulum.status == "ok", "Pendulum model should complete.")
     _near(float(pendulum.metrics.finite_amplitude_period_s), 2.006, 0.002, "Pendulum period should approach small-angle limit.")
