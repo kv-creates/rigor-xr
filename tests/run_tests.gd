@@ -195,6 +195,8 @@ func _test_application_flow() -> void:
                         hud = view
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
         if hud != null:
+            _check(hud.get_node_or_null("FileDialog") is FileDialog, "Capsule file picker should be embedded inside the HUD for desktop and XR modes.")
+        if hud != null:
             var defaults: Dictionary = {}
             for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
                 defaults[str(parameter.id)] = float(parameter.default)

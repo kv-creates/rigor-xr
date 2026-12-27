@@ -21,13 +21,13 @@ var _file_dialog: FileDialog
 func _ready() -> void:
     _build_lab()
     _build_cameras()
-    _build_file_dialog()
 
     _hud_layer = CanvasLayer.new()
     _hud_layer.layer = 20
     add_child(_hud_layer)
     _hud = HUDScript.new() as RigorExperimentHUD
     _hud_layer.add_child(_hud)
+    _build_file_dialog()
     _hud.back_requested.connect(_on_back_requested)
     _hud.prediction_locked.connect(_on_prediction_locked)
     _hud.run_requested.connect(_on_run_requested)
@@ -67,7 +67,7 @@ func _build_file_dialog() -> void:
     _file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
     _file_dialog.add_filter("*.json", "RIGOR blind protocol")
     _file_dialog.file_selected.connect(_on_protocol_file_selected)
-    add_child(_file_dialog)
+    _hud.add_child(_file_dialog)
 
 
 func _build_lab() -> void:
