@@ -254,6 +254,27 @@ func _count_nonempty_lines(path: String) -> int:
     return count
 
 func _test_capsule_contract() -> void:
+    # Every catalogue mission must support a blind protocol round-trip.
+    for mission in MissionCatalogScript.get_all():
+        var defaults: Dictionary = {}
+        for parameter: Dictionary in mission.parameters:
+            defaults[str(parameter.id)] = float(parameter.default)
+        var mission_protocol := CapsuleManagerScript.build_blind_protocol(mission.mission_id, defaults)
+        var validation := CapsuleManagerScript.validate_protocol(mission_protocol)
+        _check(bool(validation.ok), "Blind protocol must validate for catalogue mission " + String(mission.mission_id))
+        _check(not mission_protocol.has("prediction") and not mission_protocol.has("result"), "Blind protocol must exclude prediction and result for " + String(mission.mission_id))
+        if not bool(validation.ok):
+            continue
+        var mission_path := "user://rigor_capsule_test_" + String(mission.mission_id) + ".json"
+        var mission_saved := CapsuleManagerScript.save_protocol(mission_path, mission_protocol)
+        _check(bool(mission_saved.ok), "Blind protocol must save for " + String(mission.mission_id))
+        if bool(mission_saved.ok):
+            var mission_loaded := CapsuleManagerScript.load_protocol(mission_path)
+            _check(bool(mission_loaded.ok), "Blind protocol must load for " + String(mission.mission_id))
+            if bool(mission_loaded.ok):
+                _check(mission_loaded.protocol.parameters == defaults, "Blind protocol must preserve parameters for " + String(mission.mission_id))
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(mission_path))
+
     var protocol := CapsuleManagerScript.build_blind_protocol(&"pendulum", {"length_m": 0.5, "initial_angle_deg": 20.0, "gravity_m_s2": 9.81})
     _check(not protocol.has("prediction") and not protocol.has("result"), "Blind protocol must not leak original prediction or result.")
     _check(bool(CapsuleManagerScript.validate_protocol(protocol).ok), "A valid blind protocol should validate.")
@@ -362,8 +383,15 @@ func _test_application_flow() -> void:
             var defaults: Dictionary = {}
             for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
                 defaults[str(parameter.id)] = float(parameter.default)
-            lab.call("_on_prediction_locked", mission_id, {"statement": "automated test prediction"})
-            lab.call("_on_run_requested", mission_id, defaults)
+            var prediction_input := hud.get("_prediction_input") as LineEdit
+            hud.call("_on_lock_prediction")
+            _check(prediction_input.editable, "Empty predictions must remain unlocked for " + String(mission_id))
+            hud.call("_on_run_experiment")
+            _check((lab.get("_prediction") as Dictionary).is_empty(), "Running without a prediction must be blocked for " + String(mission_id))
+            prediction_input.text = "Automated test prediction"
+            hud.call("_on_lock_prediction")
+            _check(not prediction_input.editable, "Prediction must lock for " + String(mission_id))
+            hud.call("_on_run_experiment")
             await process_frame
             _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
             _check(hud.get("_chart") != null, "Result chart should be attached for " + String(mission_id))
@@ -374,6 +402,24 @@ func _test_application_flow() -> void:
             _check(stage_gap != null, "Central 3D apparatus viewport must remain visible beside experiment controls.")
             _check(stage_gap != null and stage_gap.mouse_filter == Control.MOUSE_FILTER_IGNORE, "3D stage area must pass desktop orbit/zoom input through the UI.")
             _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Evidence chart must remain a compact panel and not occlude the full 3D stage.")
+            var interaction_controls: Dictionary = hud.get("_parameter_controls")
+            var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
+            var first_control := interaction_controls[str(first_parameter.id)] as Control
+            if first_control is HSlider:
+                var slider := first_control as HSlider
+                slider.value = slider.min_value if slider.value > slider.min_value else slider.max_value
+            elif first_control is OptionButton:
+                var selector := first_control as OptionButton
+                if selector.item_count > 1:
+                    var next_index := (selector.selected + 1) % selector.item_count
+                    selector.select(next_index)
+                    selector.item_selected.emit(next_index)
+            _check(prediction_input.editable, "Changing parameters must unlock the prediction for " + String(mission_id))
+            _check((lab.get("_prediction") as Dictionary).is_empty(), "Changing parameters must clear the stored prediction for " + String(mission_id))
+            var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
+            hud.apply_blind_protocol(imported)
+            _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction for " + String(mission_id))
+            _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters for " + String(mission_id))
             if mission_id == &"openflume_piv":
                 var controls: Dictionary = hud.get("_parameter_controls")
                 _check(controls.has("gate_condition_code"), "PIV source-condition control should exist.")

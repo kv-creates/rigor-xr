@@ -33,7 +33,13 @@ func _draw() -> void:
             primary_heading = "MEASURED CATALOGUE / SOURCE PARAMETERS"
         panel_series.append({"series": _primary, "heading": primary_heading, "colour": MODEL})
     if not _reference.is_empty() and not Array(_reference.get("points", [])).is_empty():
-        panel_series.append({"series": [{"label": str(_reference.get("label", "SOURCE REFERENCE")), "points": _reference.get("points", []), "style": str(_reference.get("style", "line"))}], "heading": "SOURCE MEASUREMENTS / REFERENCE", "colour": REFERENCE})
+        var ref_type := str(_reference.get("evidence_type", "observed"))
+        var ref_heading := "SOURCE MEASUREMENTS / REFERENCE"
+        if ref_type == "calculated":
+            ref_heading = "CALCULATED / FIT-DERIVED REFERENCE"
+        elif ref_type == "catalogue":
+            ref_heading = "MEASURED CATALOGUE / REFERENCE"
+        panel_series.append({"series": [_reference], "heading": ref_heading, "colour": REFERENCE})
     for additional: Variant in _additional:
         if additional is Dictionary and not Array(additional.get("points", [])).is_empty():
             panel_series.append({"series": [additional], "heading": "SOURCE-DERIVED AGGREGATION / SEPARATE", "colour": Color("#9DADF2")})
@@ -60,30 +66,41 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
     var max_x := -INF
     var min_y := INF
     var max_y := -INF
+    var valid_count := 0
     for point: Dictionary in points:
         var x_value := float(point.get("x", 0.0))
         var y_value := float(point.get("y", 0.0))
         var y_error := float(point.get("y_error", 0.0))
+        if not is_finite(x_value) or not is_finite(y_value):
+            continue
+        if not is_finite(y_error) or y_error < 0.0:
+            y_error = 0.0
         min_x = minf(min_x, x_value)
         max_x = maxf(max_x, x_value)
         min_y = minf(min_y, y_value - y_error)
         max_y = maxf(max_y, y_value + y_error)
+        valid_count += 1
+    if valid_count < 2:
+        draw_string(ThemeDB.fallback_font, rect.position + Vector2(8.0, 26.0), "No valid finite source observations available.", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, AXIS)
+        return
     if is_equal_approx(min_x, max_x):
         max_x = min_x + 1.0
     if is_equal_approx(min_y, max_y):
         max_y = min_y + 1.0
 
-    var padding := Vector2(42.0, 28.0)
-    var plot := Rect2(rect.position + padding, rect.size - Vector2(padding.x + 12.0, padding.y + 20.0))
+    var padding := Vector2(58.0, 35.0)
+    var plot := Rect2(rect.position + padding, rect.size - Vector2(padding.x + 12.0, padding.y + 30.0))
     if plot.size.x <= 10.0 or plot.size.y <= 10.0:
         return
 
-    var title_text := str(item.get("label", section_title))
-    draw_string(ThemeDB.fallback_font, rect.position + Vector2(4.0, 13.0), section_title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, color)
+    draw_string(ThemeDB.fallback_font, rect.position + Vector2(4.0, 13.0), section_title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, color)
+    draw_string(ThemeDB.fallback_font, rect.position + Vector2(4.0, 27.0), str(item.get("y_unit", "y")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, AXIS)
     for tick in range(5):
         var fraction := float(tick) / 4.0
         var y := plot.position.y + plot.size.y * fraction
         draw_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), GRID, 1.0)
+        var tick_value := max_y - (max_y - min_y) * fraction
+        draw_string(ThemeDB.fallback_font, Vector2(rect.position.x, y + 4.0), _axis_number(tick_value), HORIZONTAL_ALIGNMENT_RIGHT, 52.0, 10, AXIS)
     draw_line(plot.position, Vector2(plot.position.x, plot.end.y), AXIS, 1.0)
     draw_line(Vector2(plot.position.x, plot.end.y), plot.end, AXIS, 1.0)
 
@@ -93,16 +110,18 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
     for point: Dictionary in points:
         var x_value := float(point.get("x", 0.0))
         var y_value := float(point.get("y", 0.0))
+        if not is_finite(x_value) or not is_finite(y_value):
+            continue
         var x := plot.position.x + (x_value - min_x) / (max_x - min_x) * plot.size.x
         var y := plot.end.y - (y_value - min_y) / (max_y - min_y) * plot.size.y
         var current := Vector2(x, y)
         if style_name != "scatter" and not first:
             draw_line(previous, current, color, 2.0, true)
         if style_name == "scatter":
-            var marker_radius := clampf(float(point.get("size", 4.0)), 2.0, 8.0)
+            var marker_radius := 1.8 if points.size() > 1000 else clampf(float(point.get("size", 4.0)), 2.0, 5.0)
             draw_circle(current, marker_radius, color)
         var error_value := float(point.get("y_error", 0.0))
-        if error_value > 0.0:
+        if is_finite(error_value) and error_value > 0.0:
             var error_top := plot.end.y - (y_value + error_value - min_y) / (max_y - min_y) * plot.size.y
             var error_bottom := plot.end.y - (y_value - error_value - min_y) / (max_y - min_y) * plot.size.y
             draw_line(Vector2(x, error_top), Vector2(x, error_bottom), color, 1.2, true)
@@ -111,7 +130,12 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
         previous = current
         first = false
 
-    draw_string(ThemeDB.fallback_font, Vector2(plot.position.x, rect.end.y - 2.0), str(item.get("x_unit", "x")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 8, AXIS)
-    draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 2.0, plot.position.y + 4.0), str(item.get("y_unit", "y")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 8, AXIS)
-    var bounds_text := String.num(min_x, 2) + "  →  " + String.num(max_x, 2)
-    draw_string(ThemeDB.fallback_font, Vector2(plot.end.x - 120.0, rect.end.y - 2.0), bounds_text, HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 8, AXIS)
+    draw_string(ThemeDB.fallback_font, Vector2(plot.position.x, rect.end.y - 2.0), str(item.get("x_unit", "x")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, AXIS)
+    var bounds_text := _axis_number(min_x) + "  →  " + _axis_number(max_x)
+    draw_string(ThemeDB.fallback_font, Vector2(plot.end.x - 220.0, plot.end.y + 12.0), bounds_text, HORIZONTAL_ALIGNMENT_RIGHT, 220.0, 10, AXIS)
+
+
+func _axis_number(value: float) -> String:
+    if absf(value) >= 100000.0 or (absf(value) > 0.0 and absf(value) < 0.001):
+        return String.num_scientific(value)
+    return String.num(value, 2)

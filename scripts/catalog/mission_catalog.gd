@@ -10,7 +10,7 @@ static func get_all() -> Array[RigorMissionDefinition]:
         "A precision pendulum experiment. Compare the small-angle approximation with the exact finite-amplitude period, inspect the ideal trajectory, then interrogate a separate damped laboratory sensor trace.",
         "Explain the limits of the small-angle approximation and quantify how amplitude changes the period.",
         [
-            {"id":"length_m","label":"Pendulum length","unit":"m","min":0.2,"max":2.0,"step":0.05,"default":1.0},
+            {"id":"length_m","label":"Pendulum length","unit":"m","min":0.35,"max":2.0,"step":0.05,"default":1.0},
             {"id":"initial_angle_deg","label":"Initial angle","unit":"°","min":5.0,"max":85.0,"step":1.0,"default":35.0},
             {"id":"gravity_m_s2","label":"Gravitational field","unit":"m/s²","min":1.0,"max":20.0,"step":0.01,"default":9.81}
         ], "REAL SENSOR DATA + ANALYTICAL MODEL", "PASCO rotary-motion sensor / Enze Xu et al. Damped Pendulum Dataset / Apache-2.0"))

@@ -64,47 +64,47 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
     match mission_id:
         &"pendulum":
             bounds = {
-                "length_m": Vector2(0.35, 2.0),
-                "initial_angle_deg": Vector2(5.0, 85.0),
-                "gravity_m_s2": Vector2(1.0, 20.0)
+                "length_m": [0.35, 2.0],
+                "initial_angle_deg": [5.0, 85.0],
+                "gravity_m_s2": [1.0, 20.0]
             }
         &"beam":
             bounds = {
-                "span_m": Vector2(0.5, 5.0),
-                "load_n": Vector2(50.0, 5000.0),
-                "youngs_modulus_gpa": Vector2(1.0, 300.0),
-                "second_moment_m4": Vector2(0.000001, 0.0002)
+                "span_m": [0.5, 5.0],
+                "load_n": [50.0, 5000.0],
+                "youngs_modulus_gpa": [1.0, 300.0],
+                "second_moment_m4": [0.000001, 0.0002]
             }
         &"reaction_landscape":
-            bounds = {"temperature_k": Vector2(1250.0, 1650.0)}
+            bounds = {"temperature_k": [1250.0, 1650.0]}
         &"diffusion":
             bounds = {
-                "diffusivity_m2_s": Vector2(0.000000000001, 0.00000001),
-                "domain_length_m": Vector2(0.000001, 0.001),
-                "initial_concentration": Vector2(0.1, 2.0),
-                "elapsed_s": Vector2(0.1, 120.0)
+                "diffusivity_m2_s": [0.000000000001, 0.00000001],
+                "domain_length_m": [0.000001, 0.001],
+                "initial_concentration": [0.1, 2.0],
+                "elapsed_s": [0.1, 120.0]
             }
         &"climate_co2":
-            bounds = {"baseline_year": Vector2(1958.0, 2024.0)}
+            bounds = {"baseline_year": [1958.0, 2024.0]}
         &"earthquake_catalog":
             bounds = {
-                "start_year": Vector2(1900.0, 2026.0),
-                "minimum_magnitude": Vector2(6.0, 9.0)
+                "start_year": [1900.0, 2026.0],
+                "minimum_magnitude": [6.0, 9.0]
             }
         &"openflume_piv":
-            bounds = {"gate_condition_code": Vector2(9.0, 40.0)}
+            bounds = {"gate_condition_code": [9.0, 40.0]}
         &"exoplanet_population":
             bounds = {
-                "minimum_discovery_year": Vector2(1992.0, 2026.0),
-                "discovery_method_code": Vector2(0.0, 7.0),
-                "maximum_radius_earth": Vector2(0.2, 50.0),
-                "maximum_orbital_period_days": Vector2(1.0, 36500.0)
+                "minimum_discovery_year": [1992.0, 2026.0],
+                "discovery_method_code": [0.0, 7.0],
+                "maximum_radius_earth": [0.2, 50.0],
+                "maximum_orbital_period_days": [1.0, 36500.0]
             }
         &"battery_ocv":
             bounds = {
-                "battery_index": Vector2(1.0, 8.0),
-                "conditioning_code": Vector2(0.0, 1.0),
-                "soc_percent": Vector2(0.0, 100.0)
+                "battery_index": [1.0, 8.0],
+                "conditioning_code": [0.0, 1.0],
+                "soc_percent": [0.0, 100.0]
             }
         _:
             return {"ok": false, "message": "No validated model exists for this mission."}
@@ -112,22 +112,32 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
     for key: String in bounds:
         if not p.has(key):
             return {"ok": false, "message": "Missing required parameter: " + key}
-        var value := float(p[key])
+        var raw_value: Variant = p[key]
+        if not (raw_value is int or raw_value is float):
+            return {"ok": false, "message": "Parameter must be numeric: " + key}
+        var value := float(raw_value)
         if not is_finite(value):
             return {"ok": false, "message": "Parameter is not finite: " + key}
-        var limits: Vector2 = bounds[key]
-        if value < limits.x or value > limits.y:
+        var limits: Array = bounds[key]
+        if value < float(limits[0]) or value > float(limits[1]):
             return {"ok": false, "message": key + " is outside the validated educational range."}
-    if mission_id == &"openflume_piv" and not [9, 13, 17, 22, 27, 33, 40].has(int(round(float(p["gate_condition_code"])))):
-        return {"ok": false, "message": "Select one of the seven measured OpenFlume source condition codes."}
-    if mission_id == &"exoplanet_population" and not [0, 1, 2, 3, 4, 5, 6, 7].has(int(round(float(p["discovery_method_code"])))):
-        return {"ok": false, "message": "Select a discovery-method code listed in the catalogue control."}
+    if mission_id == &"openflume_piv":
+        var gate_val := float(p["gate_condition_code"])
+        if not is_equal_approx(gate_val, round(gate_val)) or not [9, 13, 17, 22, 27, 33, 40].has(int(round(gate_val))):
+            return {"ok": false, "message": "Select one of the seven measured OpenFlume source condition codes."}
+    if mission_id == &"exoplanet_population":
+        var method_val := float(p["discovery_method_code"])
+        if not is_equal_approx(method_val, round(method_val)) or not [0, 1, 2, 3, 4, 5, 6, 7].has(int(round(method_val))):
+            return {"ok": false, "message": "Select a discovery-method code listed in the catalogue control."}
     if mission_id == &"battery_ocv":
-        if not [1, 2, 3, 4, 5, 6, 7, 8].has(int(round(float(p["battery_index"])))):
+        var batt_val := float(p["battery_index"])
+        var cond_val := float(p["conditioning_code"])
+        var soc_val := float(p["soc_percent"])
+        if not is_equal_approx(batt_val, round(batt_val)) or not [1, 2, 3, 4, 5, 6, 7, 8].has(int(round(batt_val))):
             return {"ok": false, "message": "Select one of the eight battery cells in the source dataset."}
-        if not [0, 1].has(int(round(float(p["conditioning_code"])))):
+        if not is_equal_approx(cond_val, round(cond_val)) or not [0, 1].has(int(round(cond_val))):
             return {"ok": false, "message": "Conditioning must be charge (0) or discharge (1)."}
-        if not [0, 20, 40, 50, 60, 80, 100].has(int(round(float(p["soc_percent"])))):
+        if not is_equal_approx(soc_val, round(soc_val)) or not [0, 20, 40, 50, 60, 80, 100].has(int(round(soc_val))):
             return {"ok": false, "message": "Select a source-recorded SOC level: 0, 20, 40, 50, 60, 80, or 100 percent."}
     return {"ok": true}
 
@@ -178,7 +188,8 @@ func _run_pendulum(p: Dictionary) -> Dictionary:
             "label": "PASCO measured sensor trace  /  0.236 m pendulum, air-only damping",
             "x_unit": "time (s)",
             "y_unit": "measured angle (°)",
-            "points": reference_points
+            "points": reference_points,
+            "evidence_type": "observed"
         }
     }
 
@@ -268,7 +279,8 @@ func _run_beam(p: Dictionary) -> Dictionary:
             "x_unit": "time (s)",
             "y_unit": "acceleration (m/s²)",
             "points": measured,
-            "style": "line"
+            "style": "line",
+            "evidence_type": "observed"
         }
     }
 
@@ -325,7 +337,8 @@ func _run_reaction_kinetics(p: Dictionary) -> Dictionary:
             "x_unit": "temperature (K)",
             "y_unit": "rate constant (s⁻¹)",
             "points": _load_nist_rate_table(),
-            "style": "scatter"
+            "style": "scatter",
+            "evidence_type": "calculated"
         }
     }
 
@@ -385,7 +398,8 @@ func _run_diffusion(p: Dictionary) -> Dictionary:
             "x_unit": "glycerol concentration (wt %)",
             "y_unit": "diffusion coefficient (μm²/s)",
             "points": reference,
-            "style": "scatter"
+            "style": "scatter",
+            "evidence_type": "observed"
         }
     }
 
@@ -446,13 +460,14 @@ func _run_climate_co2(p: Dictionary) -> Dictionary:
             "Negative NOAA sentinel values are missing/quality metadata and are not treated as physical CO₂ concentrations.",
             "This dataset is observational climate evidence; the app does not generate a future climate projection."
         ],
-        "series": [{"label": "NOAA raw monthly mean  /  Mauna Loa station", "x_unit": "decimal year", "y_unit": "CO₂ (ppm)", "points": mlo.points, "style": "line"}],
+        "series": [{"label": "NOAA raw monthly mean  /  Mauna Loa station", "x_unit": "decimal year", "y_unit": "CO₂ (ppm)", "points": mlo.points, "style": "line", "evidence_type": "observed"}],
         "reference_series": {
             "label": "NOAA raw monthly mean  /  global marine surface",
             "x_unit": "decimal year",
             "y_unit": "CO₂ (ppm)",
             "points": global.points,
-            "style": "line"
+            "style": "line",
+            "evidence_type": "observed"
         },
         "additional_series": [{
             "label": "NOAA MLO deseasonalized trend  /  provider-processed field",
@@ -544,13 +559,14 @@ func _run_earthquake_catalog(p: Dictionary) -> Dictionary:
             "Historical network coverage, event detection, magnitude scales, and review practices changed through time. Different magnitude types are not perfectly interchangeable.",
             "Blank depth values remain missing and are not imputed."
         ],
-        "series": [{"label": "Observed catalogue events per year", "x_unit": "year", "y_unit": "event count", "points": annual_points}],
+        "series": [{"label": "Observed catalogue events per year", "x_unit": "year", "y_unit": "event count", "points": annual_points, "evidence_type": "catalogue"}],
         "reference_series": {
             "label": "USGS-ComCat event epicentres  /  sampled for display from real catalogue rows",
             "x_unit": "longitude (°)",
             "y_unit": "latitude (°)",
             "points": epicentre_points,
-            "style": "scatter"
+            "style": "scatter",
+            "evidence_type": "catalogue"
         },
         "visualization_events": selected.display_events
     }
@@ -656,7 +672,8 @@ func _run_openflume_piv(p: Dictionary) -> Dictionary:
             "x_unit": "source sample order (unitless)",
             "y_unit": "horizontal velocity (cm/s)",
             "points": points,
-            "style": "line"
+            "style": "line",
+            "evidence_type": "observed"
         }],
         "evidence_source": "Brown University Harris Lab OpenFlume repository / Experimental Validation / PIV speed sweep / CC BY-SA 4.0"
     }

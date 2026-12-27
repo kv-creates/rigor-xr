@@ -9,6 +9,7 @@ const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
 
 signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
+signal prediction_cleared
 signal run_requested(mission_id: StringName, parameters: Dictionary)
 signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
@@ -16,18 +17,30 @@ signal import_protocol_requested
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
 var _parameter_controls: Dictionary = {}
+var _parameter_value_labels: Dictionary = {}
+var _parameter_units: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
 var _result_label: Label
 var _chart: RigorExperimentChart
 var _lock_button: Button
 var _run_button: Button
+var _stage_gap: Control
+var _chart_panel: PanelContainer
+
+func set_desktop_layout(enabled: bool) -> void:
+    if is_instance_valid(_stage_gap):
+        _stage_gap.visible = enabled
+    if is_instance_valid(_chart_panel):
+        _chart_panel.size_flags_stretch_ratio = 1.0
 
 
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
     _parameter_values.clear()
     _parameter_controls.clear()
+    _parameter_value_labels.clear()
+    _parameter_units.clear()
     for parameter: Dictionary in _mission.parameters:
         _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
     _build()
@@ -51,14 +64,18 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
             elif parameter_control is OptionButton:
                 var option_button := parameter_control as OptionButton
                 for option_index in range(option_button.item_count):
-                    if float(option_button.get_item_metadata(option_index)) == float(parameters[key]):
+                    if is_equal_approx(float(option_button.get_item_metadata(option_index)), float(parameters[key])):
                         option_button.select(option_index)
                         _parameter_values[str(key)] = float(parameters[key])
+                        if _parameter_value_labels.has(str(key)):
+                            (_parameter_value_labels[str(key)] as Label).text = _format_value(float(parameters[key]), str(_parameter_units.get(str(key), "")))
                         break
     _prediction_input.text = ""
     _prediction_input.editable = true
     _lock_button.disabled = false
     _run_button.disabled = false
+    prediction_cleared.emit()
+    _chart.configure([])
     _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
     show_notice("BLIND PROTOCOL IMPORTED  /  ORIGINAL PREDICTION AND RESULT WERE NOT INCLUDED")
 
@@ -80,7 +97,7 @@ func show_result(result: Dictionary) -> void:
             if value is String or value is StringName:
                 summary += "\n" + str(key).replace("_", " ").capitalize() + "  /  " + str(value)
             elif not (value is Array or value is Dictionary):
-                summary += "\n" + str(key).replace("_", " ").to_upper() + "  /  " + _format_metric_value(float(value))
+                summary += "\n" + str(key).replace("_", " ").to_upper() + "  /  " + _format_metric_value(value)
     var evidence_source := str(result.get("evidence_source", ""))
     if not evidence_source.is_empty():
         summary += "\n\nSOURCE / " + evidence_source
@@ -94,10 +111,13 @@ func show_result(result: Dictionary) -> void:
     _notice_label.text = "EXPERIMENT COMPLETE  /  SOURCE DATA AND CALCULATED OUTPUT ARE KEPT DISTINCT"
 
 
-func _format_metric_value(value: float) -> String:
-    if absf(value) >= 10000.0 or (absf(value) > 0.0 and absf(value) < 0.0001):
-        return String.num_scientific(value)
-    return String.num(value, 4)
+func _format_metric_value(value: Variant) -> String:
+    if value is int:
+        return str(value)
+    var number := float(value)
+    if absf(number) >= 10000.0 or (absf(number) > 0.0 and absf(number) < 0.0001):
+        return String.num_scientific(number)
+    return String.num(number, 4)
 
 
 func _build() -> void:
@@ -105,8 +125,10 @@ func _build() -> void:
         remove_child(child)
         child.queue_free()
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
 
     var margin := MarginContainer.new()
+    margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     margin.add_theme_constant_override("margin_left", 20)
     margin.add_theme_constant_override("margin_top", 20)
@@ -115,6 +137,7 @@ func _build() -> void:
     add_child(margin)
 
     var row := HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
     margin.add_child(row)
 
     var panel := PanelContainer.new()
@@ -243,11 +266,19 @@ func _build() -> void:
     _result_label.add_theme_font_size_override("font_size", 11)
     result_scroll.add_child(_result_label)
 
+    _stage_gap = Control.new()
+    _stage_gap.name = "Visible3DStageGap"
+    _stage_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _stage_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _stage_gap.size_flags_stretch_ratio = 1.2
+    row.add_child(_stage_gap)
+
     var chart_panel := PanelContainer.new()
+    _chart_panel = chart_panel
     chart_panel.name = "EvidenceChartPanel"
     chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    chart_panel.custom_minimum_size = Vector2(300, 300)
+    chart_panel.custom_minimum_size = Vector2(380, 300)
     var chart_style := StyleBoxFlat.new()
     chart_style.bg_color = Color("#0B1422")
     chart_style.border_color = Color("#26364D")
@@ -285,6 +316,8 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     value_label.add_theme_color_override("font_color", ACCENT)
     value_label.add_theme_font_size_override("font_size", 11)
     header.add_child(value_label)
+    _parameter_value_labels[parameter_id] = value_label
+    _parameter_units[parameter_id] = unit
 
     if parameter.has("options"):
         var selector := OptionButton.new()
@@ -303,6 +336,7 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
             var selected_value: Variant = selector.get_item_metadata(index)
             _parameter_values[parameter_id] = float(selected_value)
             value_label.text = _format_value(float(selected_value), unit)
+            _on_parameters_changed()
         )
         container.add_child(selector)
         _parameter_controls[parameter_id] = selector
@@ -316,10 +350,21 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         slider.value_changed.connect(func(value: float) -> void:
             _parameter_values[parameter_id] = value
             value_label.text = _format_value(value, unit)
+            _on_parameters_changed()
         )
         container.add_child(slider)
         _parameter_controls[parameter_id] = slider
     return container
+
+func _on_parameters_changed() -> void:
+    if not is_instance_valid(_prediction_input) or _prediction_input.editable:
+        return
+    _prediction_input.editable = true
+    _lock_button.disabled = false
+    prediction_cleared.emit()
+    _chart.configure([])
+    _result_label.text = "Parameters changed. Lock your prediction again before running."
+    show_notice("PARAMETERS CHANGED  /  LOCK YOUR PREDICTION AGAIN")
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
