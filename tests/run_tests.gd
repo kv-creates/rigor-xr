@@ -236,7 +236,7 @@ func _test_experimental_dataset() -> void:
 
     for source_code in ["apr", "bse", "sg", "lg", "oem", "li", "ar", "au"]:
         for condition in ["charge", "discharge"]:
-            var battery_path := "res://data/experimental/electrochemistry/ocv_relaxation_24h__24h_" + condition + "_" + source_code + ".csv"
+            var battery_path: String = "res://data/experimental/electrochemistry/ocv_relaxation_24h__24h_" + condition + "_" + source_code + ".csv"
             _check(_count_nonempty_lines(battery_path) == 1442, "Battery OCV source file must retain header plus 1,441 measurement samples: " + battery_path)
 
 
