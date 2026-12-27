@@ -25,7 +25,7 @@ CI must pass before merging. The smoke suite covers catalogue metadata, scientif
 
 - [ ] Windows x86_64 export job completes and uploads RIGOR-XR-Windows-x86_64.
 - [ ] Exported Windows executable launches outside the editor.
-- [ ] Android OpenXR Generic preset exports an ARM64 APK with the intended OpenXR mode.\n- [ ] Android export artifact is installed and launched on the actual target headset; CI export alone is not device verification.
+- [ ] Android OpenXR Generic preset exports an ARM64 APK with the intended OpenXR mode.\n- [ ] CI verifies APK signature, package ID, ARM64 native library, and OpenXR action-map payload.\n- [ ] SHA-256 checksums are included with both platform artifacts.\n- [ ] Android export artifact is installed and launched on the actual target headset; CI export alone is not device verification.
 
 ## Android headset acceptance
 
