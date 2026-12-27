@@ -142,6 +142,8 @@ jobs:
           version: 4.8.0
           use-dotnet: false
           include-templates: false
+      - name: Import project and register global script classes
+        run: godot --headless --xr-mode off --editor --path . --quit
       - name: Capture dashboard and seven desktop mission workspaces
         run: |
           mkdir -p artifacts/app-screenshots
