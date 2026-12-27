@@ -165,19 +165,6 @@ func _count_nonempty_lines(path: String) -> int:
     file.close()
     return count
 
-func _count_nonempty_lines(path: String) -> int:
-    if not FileAccess.file_exists(path):
-        return -1
-    var file := FileAccess.open(path, FileAccess.READ)
-    if file == null:
-        return -1
-    var count := 0
-    while not file.eof_reached():
-        if not file.get_line().strip_edges().is_empty():
-            count += 1
-    file.close()
-    return count
-
 func _test_capsule_contract() -> void:
     var protocol := CapsuleManagerScript.build_blind_protocol(&"pendulum", {"length_m": 0.5, "initial_angle_deg": 20.0, "gravity_m_s2": 9.81})
     _check(not protocol.has("prediction") and not protocol.has("result"), "Blind protocol must not leak original prediction or result.")
