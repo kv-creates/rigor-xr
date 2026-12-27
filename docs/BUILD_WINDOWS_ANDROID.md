@@ -2,11 +2,9 @@
 
 ## Pinned baseline
 
-Clone with submodules enabled so the pinned Godot XR Tools 4.5.2 addon is present: git clone --recurse-submodules https://github.com/kv-creates/rigor-xr.git. The addon provides the world-space 2D UI surface and controller laser-pointer interaction.
-
 - Godot **4.8.0 Standard** and matching export templates.
 - JDK 17 and Android Studio/SDK for Android exports.
-- No external asset pack is required by the current repository.
+- No external asset pack or submodule checkout is required.
 
 ## Windows desktop
 
@@ -18,7 +16,7 @@ Clone with submodules enabled so the pinned Godot XR Tools 4.5.2 addon is presen
 6. Test the exported application on a second Windows machine without the editor.
 7. Record the binary SHA-256, engine version, and test date.
 
-The Windows renderer can use Forward+ for desktop visual quality; Android should use its own tested platform override. Do not add ray tracing or post-processing without profiling.
+The Windows renderer uses Forward+ for desktop visual quality. Do not add ray tracing or post-processing without profiling.
 
 ## Android OpenXR headset
 
@@ -26,10 +24,10 @@ The Windows renderer can use Forward+ for desktop visual quality; Android should
 2. Configure Android SDK and Java paths in Godot Editor Settings.
 3. Configure the target headset runtime and Android OpenXR support.
 4. Create an Android export preset with XR Mode = OpenXR and the appropriate headset feature set.
-5. Godot 4.6+ can export directly to many Android-compatible OpenXR devices; the OpenXR vendor plugin is optional but recommended for device-specific extensions and store release integration.
+5. Godot 4.6+ can export directly to many Android-compatible OpenXR devices; vendor plugins are optional and should be added only when a device-specific extension is needed.
 6. Export a debug APK, install on the physical headset, and verify launch and tracking.
-7. Compare renderer configurations on the target hardware. Godot's Android XR documentation currently advises that the Compatibility renderer may be safer on Android XR devices, while general XR guidance recommends Mobile for standalone headsets. Do not assume either setting works universally.
-8. Test UI readability, controller input, session start/stop, and at least ten minutes of sustained operation.
+7. Compare renderer configurations on the target hardware. Godot's Android XR documentation currently advises that the Compatibility renderer may be safer on Android XR devices, while general XR guidance recommends Mobile for standalone headsets. The project uses a mobile-platform Compatibility override as a conservative starting point; verify it on the actual headset.
+8. Test UI readability, controller laser targeting, trigger clicks, session start/stop, and at least ten minutes of sustained operation.
 9. Only after passing the device checks should a signed release APK/AAB be produced. Keep keystores and passwords outside Git.
 
 ## Device acceptance checklist
@@ -39,8 +37,9 @@ The Windows renderer can use Forward+ for desktop visual quality; Android should
 - [ ] Missing OpenXR runtime produces a clear message.
 - [ ] Headset mode initializes on the target hardware.
 - [ ] Head pose and both controller poses track correctly.
-- [ ] Controller UI interaction is tested on-device.
-- [ ] Text is readable and reachable without forced camera movement.
+- [ ] Controller laser ray hits the world-space UI panel.
+- [ ] Trigger click activates buttons and sliders.
+- [ ] UI text is readable and reachable without forced camera movement.
 - [ ] Renderer comparison is completed on the actual target.
 - [ ] Ten-minute thermal/performance test passes.
 - [ ] All four missions open and return.

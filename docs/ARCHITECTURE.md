@@ -7,8 +7,10 @@ The scientific engine owns numeric truth. Rendering displays results but never c
 ## Runtime
 
     Godot AppRoot
-     ├─ Persistent OpenXR origin / camera / left and right controllers\n │   ├─ XR Tools controller laser pointers\n │   └─ XR Tools world-space SubViewport panel
-     ├─ Dashboard / mission atlas
+     ├─ Persistent OpenXR origin / camera / left and right controllers
+     │   ├─ Native XRController3D ray pointers and trigger input
+     │   └─ World-space SubViewport panel with mouse input bridge
+     ├─ Desktop CanvasLayer dashboard
      └─ Lab environment
          ├─ discipline-specific schematic apparatus
          ├─ desktop orbit camera
@@ -22,6 +24,12 @@ The scientific engine owns numeric truth. Rendering displays results but never c
              ├─ beam (Euler–Bernoulli)
              ├─ reaction-coordinate profile
              └─ diffusion (Fourier series)
+
+## Desktop and XR UI
+
+The dashboard and experiment console are Control-based views. In desktop mode, the active view is a child of a CanvasLayer. In headset mode, the same Control is reparented into a SubViewport displayed on a world-space quad. Each XRController3D has a ray pointer. The pointer raycasts against the panel's collision body, maps the 3D hit point to SubViewport coordinates, and injects mouse motion/button events. Trigger click is mapped to the OpenXR action named trigger_click.
+
+The world-space panel and controller pointer use native Godot/OpenXR nodes; no external XR interaction plugin is required. The included OpenXR action map is attributed in THIRD_PARTY_NOTICES.md.
 
 ## Science API
 

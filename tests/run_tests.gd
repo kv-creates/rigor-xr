@@ -150,8 +150,14 @@ func _test_application_flow() -> void:
     var xr_viewport: SubViewport = xr_screen.get_node_or_null("Viewport") as SubViewport if xr_screen != null else null
     _check(xr_viewport != null, "World-space UI SubViewport must be created.")
     if xr_origin != null:
-        _check(xr_origin.get_node_or_null("LeftHand/UIFunctionPointer") != null, "Left controller laser pointer must be attached.")
-        _check(xr_origin.get_node_or_null("RightHand/UIFunctionPointer") != null, "Right controller laser pointer must be attached.")
+        var left_pointer := xr_origin.get_node_or_null("LeftHand/UIFunctionPointer") as RigorXRUIPointer
+        var right_pointer := xr_origin.get_node_or_null("RightHand/UIFunctionPointer") as RigorXRUIPointer
+        _check(left_pointer != null, "Left controller laser pointer must be attached.")
+        _check(right_pointer != null, "Right controller laser pointer must be attached.")
+        if left_pointer != null:
+            _check(left_pointer.get_node_or_null("UIRay") is RayCast3D, "Left pointer must include a raycast.")
+        if right_pointer != null:
+            _check(right_pointer.get_node_or_null("UIRay") is RayCast3D, "Right pointer must include a raycast.")
     var dashboard: Control = null
     for child in app.get_children():
         if child is CanvasLayer:

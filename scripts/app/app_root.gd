@@ -4,8 +4,10 @@ const DashboardScript = preload("res://scripts/ui/dashboard.gd")
 const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const LabScene = preload("res://scenes/lab/lab_environment.tscn")
 const XRSessionScript = preload("res://scripts/xr/xr_session.gd")
-const XRScreenScene = preload("res://addons/godot-xr-tools/objects/viewport_2d_in_3d.tscn")
-const XRPointerScene = preload("res://addons/godot-xr-tools/functions/function_pointer.tscn")
+const XRPointerScript = preload("res://scripts/xr/xr_ui_pointer.gd")
+
+const XR_SCREEN_SIZE := Vector2(2.4, 1.5)
+const XR_VIEWPORT_SIZE := Vector2i(1440, 900)
 
 var _dashboard: RigorDashboard
 var _active_lab: RigorLabEnvironment
@@ -13,6 +15,7 @@ var _xr_session: RigorXRSession
 var _xr_camera: XRCamera3D
 var _xr_origin: XROrigin3D
 var _xr_screen: Node3D
+var _xr_screen_body: StaticBody3D
 var _xr_viewport: SubViewport
 var _desktop_canvas: CanvasLayer
 var _xr_enabled := false
@@ -71,7 +74,7 @@ func _build_persistent_xr_rig() -> void:
     left_controller.tracker = &"left_hand"
     left_controller.position = Vector3(-0.5, 1.0, -0.5)
     _xr_origin.add_child(left_controller)
-    var left_pointer: Node3D = XRPointerScene.instantiate() as Node3D
+    var left_pointer := XRPointerScript.new() as RigorXRUIPointer
     left_pointer.name = "UIFunctionPointer"
     left_controller.add_child(left_pointer)
 
@@ -80,18 +83,55 @@ func _build_persistent_xr_rig() -> void:
     right_controller.tracker = &"right_hand"
     right_controller.position = Vector3(0.5, 1.0, -0.5)
     _xr_origin.add_child(right_controller)
-    var right_pointer: Node3D = XRPointerScene.instantiate() as Node3D
+    var right_pointer := XRPointerScript.new() as RigorXRUIPointer
     right_pointer.name = "UIFunctionPointer"
     right_controller.add_child(right_pointer)
 
-    _xr_screen = XRScreenScene.instantiate() as Node3D
+    _build_xr_world_panel()
+    left_pointer.configure(_xr_viewport, _xr_screen_body, XR_SCREEN_SIZE)
+    right_pointer.configure(_xr_viewport, _xr_screen_body, XR_SCREEN_SIZE)
+
+
+func _build_xr_world_panel() -> void:
+    _xr_screen = Node3D.new()
     _xr_screen.name = "XRWorldSpaceInterface"
-    _xr_screen.set("screen_size", Vector2(2.4, 1.5))
-    _xr_screen.set("viewport_size", Vector2(1440.0, 900.0))
     _xr_screen.position = Vector3(0.0, 1.55, -1.4)
-    _xr_screen.visible = false
     _xr_origin.add_child(_xr_screen)
-    _xr_viewport = _xr_screen.get_node("Viewport") as SubViewport
+
+    _xr_viewport = SubViewport.new()
+    _xr_viewport.name = "Viewport"
+    _xr_viewport.size = XR_VIEWPORT_SIZE
+    _xr_viewport.disable_3d = true
+    _xr_viewport.transparent_bg = true
+    _xr_viewport.gui_embed_subwindows = true
+    _xr_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    _xr_screen.add_child(_xr_viewport)
+
+    var panel := MeshInstance3D.new()
+    panel.name = "ScreenMesh"
+    var quad := QuadMesh.new()
+    quad.size = XR_SCREEN_SIZE
+    panel.mesh = quad
+    var panel_material := StandardMaterial3D.new()
+    panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    panel_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    panel_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+    panel_material.albedo_texture = _xr_viewport.get_texture()
+    panel.material_override = panel_material
+    _xr_screen.add_child(panel)
+
+    _xr_screen_body = StaticBody3D.new()
+    _xr_screen_body.name = "UIHitTarget"
+    _xr_screen_body.collision_layer = 1
+    _xr_screen_body.collision_mask = 0
+    _xr_screen.add_child(_xr_screen_body)
+    var collision := CollisionShape3D.new()
+    collision.name = "CollisionShape3D"
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(XR_SCREEN_SIZE.x, XR_SCREEN_SIZE.y, 0.02)
+    collision.shape = shape
+    _xr_screen_body.add_child(collision)
+    _xr_screen.visible = false
 
 
 func _open_mission(mission_id: StringName) -> void:
@@ -99,10 +139,8 @@ func _open_mission(mission_id: StringName) -> void:
     if mission == null:
         _dashboard.show_notice("MISSION NOT FOUND  /  " + String(mission_id))
         return
-
     if is_instance_valid(_active_lab):
         _active_lab.queue_free()
-
     _active_lab = LabScene.instantiate() as RigorLabEnvironment
     add_child(_active_lab)
     _active_lab.configure(mission, _xr_enabled, _xr_viewport)
@@ -116,14 +154,12 @@ func _enter_xr_mode() -> void:
     if _xr_enabled:
         _dashboard.show_notice("OPENXR SESSION ACTIVE  /  SELECT A MISSION TO ENTER THE LAB")
         return
-
     _xr_camera.current = true
     var result: Dictionary = _xr_session.start(get_viewport())
     if not bool(result.get("ok", false)):
         _xr_camera.current = false
         _dashboard.show_notice("HEADSET MODE UNAVAILABLE  /  " + str(result.get("message", "OpenXR initialisation failed.")))
         return
-
     _xr_enabled = true
     _desktop_canvas.visible = false
     _xr_screen.visible = true

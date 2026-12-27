@@ -75,7 +75,7 @@ GitHub Actions runs these checks on pushes and pull requests. The tests validate
 
 RIGOR XR source code and original documentation: **MIT License**. Third-party data retains its own licence and attribution. The included pendulum dataset is licensed under **Apache License 2.0**, reproduced in data/experimental/pendulum/LICENSE-APACHE-2.0.txt. See THIRD_PARTY_NOTICES.md.
 
-The XR interaction dependency is the official Godot XR Tools 4.5.2 submodule (MIT code; included third-party materials retain their upstream licences). No proprietary SDK, AI-generated image, or remote asset service is required.
+The OpenXR action map is adapted unchanged from the official Godot XR Tools 4.5.2 repository under its MIT licence; the controller pointer and world-space UI bridge are original RIGOR code.
 
 
 ---
@@ -86,10 +86,10 @@ The XR interaction dependency is the official Godot XR Tools 4.5.2 submodule (MI
 The biology diffusion defaults use molecular/tissue-scale parameter bounds; the documented open microscopy datasets are references, not silently substituted observations.
 
 
-**XR input:** Godot XR Tools 4.5.2 is pinned as a recursive submodule. In headset mode, the active dashboard/experiment UI is displayed on a world-space panel and can be targeted with either tracked controller's laser pointer and trigger.
+**XR input:** Native OpenXR controllers point at a world-space 3D UI panel. A local ray-to-viewport bridge maps trigger presses into normal UI input, so the same dashboard and experiment controls work on desktop and in a headset.
 
 
 The OpenXR rig and pointer scenes are included in the automated headless scene-construction tests; physical controller tracking and trigger behaviour remain target-headset checks.
 
 
-The XR Tools submodule is mounted at the standard Godot addons directory; clone with recursive submodules enabled.
+No Git submodules are required; the OpenXR action map is included in the repository.

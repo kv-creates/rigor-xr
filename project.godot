@@ -1,7 +1,7 @@
 ; Engine configuration file.
 ; RIGOR XR — Scientific Discovery & Reproducibility Lab
-; Desktop uses Forward+; Android uses Compatibility as the documented
-; conservative starting point for Android OpenXR. Verify on target hardware.
+; Desktop uses Forward+; Android uses Compatibility as a conservative starting point.
+; Renderer choice must be validated on the target headset.
 
 config_version=5
 
@@ -25,23 +25,8 @@ window/stretch/mode="canvas_items"
 [xr]
 
 openxr/enabled=true
-openxr/default_action_map="res://addons/godot-xr-tools/openxr_action_map.tres"
+openxr/default_action_map="res://openxr_action_map.tres"
 shaders/enabled=true
-
-[autoload]
-
-XRToolsUserSettings="*res://addons/godot-xr-tools/user_settings/user_settings.gd"
-XRToolsRumbleManager="*res://addons/godot-xr-tools/rumble/rumble_manager.gd"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg")
-
-[layer_names]
-
-3d_physics/layer_1="Static World"
-3d_physics/layer_21="Pointable Objects"
-3d_physics/layer_23="UI Objects"
 
 [rendering]
 
