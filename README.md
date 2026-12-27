@@ -81,3 +81,6 @@ No external asset packs, proprietary SDKs, AI-generated images, or remotely fetc
 ---
 
 **Current implementation status:** scientific models, real pendulum reference data, blind protocol capsules, and desktop CI tests are integrated. Android headset interaction and physical-device export remain release gates.
+
+
+The biology diffusion defaults use molecular/tissue-scale parameter bounds; the documented open microscopy datasets are references, not silently substituted observations.
