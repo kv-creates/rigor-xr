@@ -68,10 +68,12 @@ func _test_science_models() -> void:
     var beam_expected := 1000.0 * pow(2.0, 3.0) / (48.0 * 200e9 * 0.0000667) * 1000.0
     _near(float(beam.metrics.midspan_deflection_mm), beam_expected, 1e-10, "Beam formula must match Euler-Bernoulli reference.")
 
-    var chemistry := science.run_experiment(&"reaction_landscape", {"activation_energy_kj_mol": 75.0, "reaction_enthalpy_kj_mol": -20.0, "reaction_progress": 50.0})
-    _check(chemistry.status == "ok", "Reaction-coordinate model should complete.")
-    _near(float(chemistry.metrics.energy_at_selected_progress_kJ_mol), 75.0, 1e-8, "Transition-state energy should equal activation barrier.")
-    _near(float(chemistry.metrics.reverse_activation_energy_kJ_mol), 95.0, 1e-8, "Reverse barrier must equal forward barrier minus reaction enthalpy.")
+    var chemistry := science.run_experiment(&"reaction_landscape", {"temperature_k": 1500.0})
+    _check(chemistry.status == "ok", "NIST-backed reaction kinetics model should complete.")
+    var chemistry_expected := 1.26e-10 * exp(-58700.0 / (8.314462618 * 1500.0))
+    _near(float(chemistry.metrics.rate_constant_cm3_molecule_s), chemistry_expected, 1e-22, "Arrhenius rate must match the NIST source expression.")
+    _check(chemistry.reference_series.points.size() == 26, "NIST reference series should contain the published tabulated temperature points.")
+    _check(str(chemistry.reference_series.label).contains("NIST"), "Chemistry reference trace must retain source attribution.")
 
     var diffusion := science.run_experiment(&"diffusion", {"diffusivity_m2_s": 0.0000000001, "domain_length_m": 0.0002, "initial_concentration": 1.0, "elapsed_s": 10.0})
     _check(diffusion.status == "ok", "Diffusion model should complete.")

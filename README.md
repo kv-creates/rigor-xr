@@ -20,7 +20,7 @@ RIGOR is designed so the scientific model is independent from the renderer and h
 |---|---|---|
 | Physics — pendulum | Exact finite-amplitude period via complete elliptic integral (AGM) and RK4 trajectory | Includes a 6,000-row real sensor dataset from a published university laboratory experiment (Apache-2.0). |
 | Engineering — beam | Euler–Bernoulli simply supported beam with central point load | Transparent closed-form solution; educational linear-elastic assumptions, not a structural safety tool. |
-| Chemistry — reaction landscape | Parameterized reaction-coordinate profile with a specified transition-state barrier and reaction enthalpy | Explicit conceptual teaching profile, not measured spectroscopy, a real chemical reaction record, or quantum chemistry. |
+| Chemistry — reaction landscape | NIST-recorded Arrhenius rate expression for O₂ + H → OH + O, from a shock-tube study | Real named high-temperature gas-phase reaction; NIST table markers are calculated from the same fitted expression, not independent raw measurements. |
 | Biology — diffusion | Analytical Fourier-series solution of 1D Fickian diffusion with no-flux boundaries | Deterministic continuum transport model, not fabricated particle observations or clinical data. |
 
 **No simulated value is presented as an experimental measurement.** The only included experimental trace is the source CSV attributed in data/experimental/pendulum/README.md. Other missions are openly identified as mathematical teaching models; their outputs are calculated from equations, not invented sensor data.

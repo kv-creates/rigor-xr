@@ -22,7 +22,7 @@ The scientific engine owns numeric truth. Rendering displays results but never c
          └─ ScienceAdapter
              ├─ pendulum (elliptic integral + RK4)
              ├─ beam (Euler–Bernoulli)
-             ├─ reaction-coordinate profile
+             ├─ NIST Arrhenius reaction-kinetics fit
              └─ diffusion (Fourier series)
 
 ## Desktop and XR UI

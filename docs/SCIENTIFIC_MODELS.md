@@ -22,13 +22,19 @@ The curve uses the standard piecewise Euler–Bernoulli elastic deflection expre
 
 The repository documents an open cantilever-vibration dataset as a related source, but it is not the same beam support/loading case and is not used to claim direct validation.
 
-## 3. Chemistry — reaction-coordinate profile
+## 3. Chemistry — NIST-recorded gas-phase reaction kinetics
 
-**Inputs:** forward activation barrier Ea (kJ/mol), reaction enthalpy ΔH (kJ/mol), and selected progress (%).
+**Inputs:** reaction temperature T (K), restricted to the source record's reported experimental range.
 
-The model constructs a piecewise cubic smoothstep profile with reactants at zero reference energy, transition state at Ea, and products at ΔH. The reverse barrier is Ea − ΔH. This is a transparent conceptual teaching profile. It is not experimental spectroscopy, a measured reaction, an ab initio calculation, or a kinetic rate model. No real-world chemical reaction is claimed.
+The mission uses the NIST Chemical Kinetics Database record for O₂ + H· → ·OH + O·, referencing the shock-tube study by Yang et al. (1994). NIST reports a second-order Arrhenius expression:
 
-An open quantum-chemistry dataset is catalogued in OPEN_DATA_SOURCES.md for a future data-backed reaction mission; it is not currently ingested by this model.
+k(T) = A exp(−Ea/RT)
+
+with A = 1.26 × 10⁻¹⁰ cm³ molecule⁻¹ s⁻¹ and Ea = 58.7 kJ/mol. The source record reports 1100–3550 K, 2.39–3.53 bar, and argon bath gas. The app plots the fitted rate expression and a separate series of NIST tabulated rate values.
+
+**Important provenance distinction:** the NIST reference markers are tabulated values calculated from the same fitted Arrhenius expression, not independent raw sensor readings. The source record classifies the data as an experimental value with limited review. This is a real, named, high-temperature gas-phase reaction; it must not be generalized to room-temperature or solution chemistry.
+
+Source: NIST Chemical Kinetics Database, record 1994YAN/GAR449-453:2 — https://kinetics.nist.gov/kinetics/Detail?id=1994YAN%2FGAR449-453%3A2 . Bibliographic record: Yang, H.; Gardiner, W.C.; Shin, K.S.; Fujii, N., “Shock tube study of the rate coefficient of H + O₂ → OH + O,” Chemical Physics Letters 231 (1994), 449–453.
 
 ## 4. Biology — one-dimensional diffusion
 

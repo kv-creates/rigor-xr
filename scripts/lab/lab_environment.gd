@@ -176,12 +176,19 @@ func _build_reaction_apparatus() -> void:
     var graph_z := -0.13
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
-    var previous := Vector3(-1.0, 1.34, graph_z)
+    const A := 1.26e-10
+    const EA := 58700.0
+    const R := 8.314462618
+    var min_log_rate := log(A * exp(-EA / (R * 1100.0))) / log(10.0)
+    var max_log_rate := log(A * exp(-EA / (R * 3550.0))) / log(10.0)
+    var previous := Vector3(-1.0, 1.12, graph_z)
     for index in range(1, 25):
         var progress := float(index) / 24.0
-        var x := -1.0 + 2.0 * progress
-        var barrier := exp(-pow((progress - 0.5) / 0.2, 2.0)) * 0.78
-        var point := Vector3(x, 1.34 + barrier - 0.18 * progress, graph_z)
+        var temperature := 1100.0 + progress * 2450.0
+        var rate := A * exp(-EA / (R * temperature))
+        var log_rate := log(rate) / log(10.0)
+        var normalised := (log_rate - min_log_rate) / (max_log_rate - min_log_rate)
+        var point := Vector3(-1.0 + 2.0 * progress, 1.2 + normalised * 0.72, graph_z)
         _add_segment(previous, point, 0.026, Color("#66D9E8"))
         previous = point
 

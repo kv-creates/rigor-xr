@@ -5,17 +5,16 @@ const PLOT_BG := Color("#0B1422")
 const GRID := Color("#26364D")
 const AXIS := Color("#8EA3BA")
 const MODEL := Color("#66D9E8")
-const MEASURED := Color("#F1C47C")
+const REFERENCE := Color("#F1C47C")
 
 var _primary: Array = []
-var _reference: Array = []
+var _reference: Dictionary = {}
 var _primary_title := "Model output"
-var _reference_title := "Measured reference"
 var _primary_x_label := "x"
 var _primary_y_label := "y"
 
 
-func configure(primary: Array, reference: Array = []) -> void:
+func configure(primary: Array, reference: Dictionary = {}) -> void:
     _primary = primary.duplicate(true)
     _reference = reference.duplicate(true)
     if not _primary.is_empty():
@@ -26,17 +25,30 @@ func configure(primary: Array, reference: Array = []) -> void:
 
 
 func _draw() -> void:
-    var font := ThemeDB.fallback_font
-    if font == null:
+    if ThemeDB.fallback_font == null:
         return
     draw_rect(Rect2(Vector2.ZERO, size), PLOT_BG, true)
     var panel_height := size.y
     if not _reference.is_empty():
         panel_height = size.y * 0.54
-    _draw_series_panel(Rect2(10.0, 10.0, size.x - 20.0, panel_height - 16.0), _primary, _primary_title, MODEL, _primary_x_label, _primary_y_label)
+    _draw_series_panel(
+        Rect2(10.0, 10.0, size.x - 20.0, panel_height - 16.0),
+        _primary,
+        _primary_title,
+        MODEL,
+        _primary_x_label,
+        _primary_y_label
+    )
     if not _reference.is_empty():
-        var ref_points: Array = [{"label": "Archived sensor trace", "points": _reference}]
-        _draw_series_panel(Rect2(10.0, panel_height + 2.0, size.x - 20.0, size.y - panel_height - 10.0), ref_points, "REAL LAB SENSOR DATA  /  0.236 m PENDULUM, AIR ONLY", MEASURED, "time (s)", "angle (°)")
+        var reference_series: Array = [{"label": str(_reference.get("label", "Source reference")), "points": _reference.get("points", [])}]
+        _draw_series_panel(
+            Rect2(10.0, panel_height + 2.0, size.x - 20.0, size.y - panel_height - 10.0),
+            reference_series,
+            str(_reference.get("label", "Source reference")),
+            REFERENCE,
+            str(_reference.get("x_unit", "x")),
+            str(_reference.get("y_unit", "y"))
+        )
 
 
 func _draw_series_panel(rect: Rect2, series: Array, heading: String, color: Color, x_label: String, y_label: String) -> void:

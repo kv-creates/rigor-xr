@@ -18,7 +18,7 @@ func run_experiment(mission_id: StringName, parameters: Dictionary, prediction: 
         &"beam":
             result = _run_beam(parameters)
         &"reaction_landscape":
-            result = _run_reaction_landscape(parameters)
+            result = _run_reaction_kinetics(parameters)
         &"diffusion":
             result = _run_diffusion(parameters)
         _:
@@ -48,9 +48,7 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
             }
         &"reaction_landscape":
             bounds = {
-                "activation_energy_kj_mol": Vector2(10.0, 180.0),
-                "reaction_enthalpy_kj_mol": Vector2(-120.0, 120.0),
-                "reaction_progress": Vector2(0.0, 100.0)
+                "temperature_k": Vector2(1100.0, 3550.0)
             }
         &"diffusion":
             bounds = {
@@ -116,7 +114,7 @@ func _run_pendulum(p: Dictionary) -> Dictionary:
         "metrics": metrics,
         "assumptions": assumptions,
         "series": [{"label": "Ideal finite-amplitude model", "x_unit": "s", "y_unit": "angle (°)", "points": points}],
-        "reference_series": _load_experimental_pendulum_trace()
+        "reference_series": {"label": "PASCO measured sensor trace  /  0.236 m pendulum, air only", "x_unit": "time (s)", "y_unit": "angle (°)", "points": _load_experimental_pendulum_trace()}
     }
     return result
 
@@ -205,43 +203,67 @@ func _run_beam(p: Dictionary) -> Dictionary:
     }
 
 
-func _run_reaction_landscape(p: Dictionary) -> Dictionary:
-    var activation := float(p["activation_energy_kj_mol"])
-    var enthalpy := float(p["reaction_enthalpy_kj_mol"])
-    var progress := float(p["reaction_progress"]) / 100.0
-    var energy_at_progress := _reaction_energy(progress, activation, enthalpy)
+func _run_reaction_kinetics(p: Dictionary) -> Dictionary:
+    const PRE_EXPONENTIAL_FACTOR := 1.26e-10
+    const ACTIVATION_ENERGY_J_MOL := 58700.0
+    const GAS_CONSTANT := 8.314462618
+    var temperature := float(p["temperature_k"])
+    var rate_constant := PRE_EXPONENTIAL_FACTOR * exp(-ACTIVATION_ENERGY_J_MOL / (GAS_CONSTANT * temperature))
     var points: Array[Dictionary] = []
     for index in range(101):
-        var x := float(index) / 100.0
-        points.append({"x": x * 100.0, "y": _reaction_energy(x, activation, enthalpy)})
+        var sample_temperature := 1100.0 + 2450.0 * float(index) / 100.0
+        var sample_rate := PRE_EXPONENTIAL_FACTOR * exp(-ACTIVATION_ENERGY_J_MOL / (GAS_CONSTANT * sample_temperature))
+        points.append({"x": sample_temperature, "y": sample_rate})
+
+    var reference_points: Array[Dictionary] = [
+        {"x": 1100.0, "y": 2.06e-13},
+        {"x": 1200.0, "y": 3.52e-13},
+        {"x": 1300.0, "y": 5.53e-13},
+        {"x": 1400.0, "y": 8.15e-13},
+        {"x": 1500.0, "y": 1.14e-12},
+        {"x": 1600.0, "y": 1.53e-12},
+        {"x": 1700.0, "y": 1.98e-12},
+        {"x": 1800.0, "y": 2.50e-12},
+        {"x": 1900.0, "y": 3.07e-12},
+        {"x": 2000.0, "y": 3.70e-12},
+        {"x": 2100.0, "y": 4.38e-12},
+        {"x": 2200.0, "y": 5.10e-12},
+        {"x": 2300.0, "y": 5.86e-12},
+        {"x": 2400.0, "y": 6.66e-12},
+        {"x": 2500.0, "y": 7.49e-12},
+        {"x": 2600.0, "y": 8.35e-12},
+        {"x": 2700.0, "y": 9.24e-12},
+        {"x": 2800.0, "y": 1.01e-11},
+        {"x": 2900.0, "y": 1.11e-11},
+        {"x": 3000.0, "y": 1.20e-11},
+        {"x": 3100.0, "y": 1.29e-11},
+        {"x": 3200.0, "y": 1.39e-11},
+        {"x": 3300.0, "y": 1.49e-11},
+        {"x": 3400.0, "y": 1.58e-11},
+        {"x": 3500.0, "y": 1.68e-11},
+        {"x": 3550.0, "y": 1.73e-11}
+    ]
+
     return {
         "status": "ok",
-        "summary": "The profile has a " + String.num(activation, 1) + " kJ/mol forward activation barrier and a reaction enthalpy of " + String.num(enthalpy, 1) + " kJ/mol.",
+        "summary": "At " + String.num(temperature, 0) + " K, the NIST-recorded Arrhenius expression gives k = " + String.num_scientific(rate_constant) + " cm³ molecule⁻¹ s⁻¹.",
         "metrics": {
-            "forward_activation_energy_kJ_mol": activation,
-            "reaction_enthalpy_kJ_mol": enthalpy,
-            "energy_at_selected_progress_kJ_mol": energy_at_progress,
-            "reverse_activation_energy_kJ_mol": activation - enthalpy
+            "temperature_K": temperature,
+            "rate_constant_cm3_molecule_s": rate_constant,
+            "pre_exponential_factor_cm3_molecule_s": PRE_EXPONENTIAL_FACTOR,
+            "activation_energy_kJ_mol": ACTIVATION_ENERGY_J_MOL / 1000.0,
+            "reaction_order": 2.0
         },
         "assumptions": [
-            "This is a parameterized reaction-coordinate teaching profile, not measured spectroscopy or a quantum-chemistry calculation.",
-            "Reactant energy is the zero reference; product energy is the specified reaction enthalpy.",
-            "A piecewise smooth cubic profile places the transition-state maximum at the specified forward activation barrier.",
-            "The profile communicates energy relationships only; it does not predict reaction rates or mechanisms."
+            "Source reaction: O₂ + H· → ·OH + O·; gas-phase bimolecular elementary reaction.",
+            "Arrhenius expression: k = A exp(−Ea/RT), with A = 1.26×10⁻¹⁰ cm³ molecule⁻¹ s⁻¹ and Ea = 58.7 kJ/mol.",
+            "NIST record reports a shock-tube study at 1100–3550 K and 2.39–3.53 bar, with argon bath gas.",
+            "The reference markers are NIST tabulated rate values calculated from the same fitted expression; they are not independent raw sensor readings.",
+            "This is a gas-phase high-temperature kinetics record, not a prediction for room-temperature chemistry or a solution-phase reaction."
         ],
-        "series": [{"label": "Parameterized reaction-coordinate profile", "x_unit": "reaction progress (%)", "y_unit": "relative energy (kJ/mol)", "points": points}]
+        "series": [{"label": "Arrhenius rate expression", "x_unit": "temperature (K)", "y_unit": "rate constant (cm³ molecule⁻¹ s⁻¹)", "points": points}],
+        "reference_series": {"label": "NIST tabulated values from the fitted expression", "x_unit": "temperature (K)", "y_unit": "rate constant (cm³ molecule⁻¹ s⁻¹)", "points": reference_points}
     }
-
-
-func _reaction_energy(progress: float, activation: float, enthalpy: float) -> float:
-    var x := clampf(progress, 0.0, 1.0)
-    if x <= 0.5:
-        var u := x * 2.0
-        var smooth := u * u * (3.0 - 2.0 * u)
-        return activation * smooth
-    var v := (x - 0.5) * 2.0
-    var smooth_product := v * v * (3.0 - 2.0 * v)
-    return activation + (enthalpy - activation) * smooth_product
 
 
 func _run_diffusion(p: Dictionary) -> Dictionary:

@@ -72,7 +72,7 @@ func show_result(result: Dictionary) -> void:
         for assumption: Variant in assumptions:
             summary += "\n• " + str(assumption)
     _result_label.text = summary
-    _chart.configure(result.get("series", []), result.get("reference_series", []))
+    _chart.configure(result.get("series", []), result.get("reference_series", {}))
     _notice_label.text = "EXPERIMENT COMPLETE  /  REVIEW THE RESULT, EVIDENCE, AND MODEL ASSUMPTIONS"
 
 

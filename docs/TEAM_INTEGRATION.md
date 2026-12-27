@@ -12,7 +12,7 @@ A successful result contains status = "ok", learner-facing summary, numeric metr
 
 - pendulum: length_m, initial_angle_deg, gravity_m_s2.
 - beam: span_m, load_n, youngs_modulus_gpa, second_moment_m4.
-- reaction_landscape: activation_energy_kj_mol, reaction_enthalpy_kj_mol, reaction_progress.
+- reaction_landscape: temperature_k.
 - diffusion: diffusivity_m2_s, domain_length_m, initial_concentration, elapsed_s.
 
 ## Capsule handover

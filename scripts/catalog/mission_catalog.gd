@@ -34,14 +34,12 @@ static func get_all() -> Array[RigorMissionDefinition]:
     ))
     missions.append(_create_mission(
         &"reaction_landscape",
-        "The reaction landscape",
+        "Measured gas-phase reaction kinetics",
         "CHEMISTRY",
-        "Read a reaction-coordinate energy profile. Move the reaction conditions and distinguish the activation barrier from the overall enthalpy change.",
-        "Interpret activation energy and reaction enthalpy without confusing a conceptual energy profile with a quantum-chemistry calculation.",
+        "Explore a real NIST-compiled Arrhenius rate expression for O₂ + H → OH + O. Change temperature and compare the calculated rate constant with NIST-published tabulated values from the same experimental fit.",
+        "Explain how temperature changes an experimentally fitted gas-phase reaction rate and identify the conditions and limits of the source record.",
         [
-            {"id": "activation_energy_kj_mol", "label": "Activation barrier", "unit": "kJ/mol", "min": 10.0, "max": 180.0, "step": 1.0, "default": 75.0},
-            {"id": "reaction_enthalpy_kj_mol", "label": "Reaction enthalpy", "unit": "kJ/mol", "min": -120.0, "max": 120.0, "step": 1.0, "default": -20.0},
-            {"id": "reaction_progress", "label": "Reaction progress", "unit": "%", "min": 0.0, "max": 100.0, "step": 1.0, "default": 50.0}
+            {"id": "temperature_k", "label": "Reaction temperature", "unit": "K", "min": 1100.0, "max": 3550.0, "step": 25.0, "default": 1500.0}
         ]
     ))
     missions.append(_create_mission(

@@ -19,3 +19,7 @@ No external 3D model, image, font, sound, or texture packs are included in this 
 ## Licence separation
 
 The root MIT licence applies to original RIGOR source and documentation. It does not replace the Apache-2.0 licence on the third-party dataset. Preserve each source's notices when redistributing.
+
+## NIST Chemical Kinetics Database
+
+The chemistry mission uses the single cited reaction record 1994YAN/GAR449-453:2 from NIST Standard Reference Database 17: https://kinetics.nist.gov/kinetics/Detail?id=1994YAN%2FGAR449-453%3A2 . The app encodes the reported Arrhenius parameters and NIST-tabulated values from that record with attribution; it does not vendor or mirror the NIST database. The source record is publicly accessible; consult NIST's current usage terms before redistributing database extracts.
