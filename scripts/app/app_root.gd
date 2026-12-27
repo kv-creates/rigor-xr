@@ -71,7 +71,7 @@ func _build_persistent_xr_rig() -> void:
     left_controller.tracker = &"left_hand"
     left_controller.position = Vector3(-0.5, 1.0, -0.5)
     _xr_origin.add_child(left_controller)
-    var left_pointer := XRPointerScene.instantiate()
+    var left_pointer: Node3D = XRPointerScene.instantiate() as Node3D
     left_pointer.name = "UIFunctionPointer"
     left_controller.add_child(left_pointer)
 
@@ -80,7 +80,7 @@ func _build_persistent_xr_rig() -> void:
     right_controller.tracker = &"right_hand"
     right_controller.position = Vector3(0.5, 1.0, -0.5)
     _xr_origin.add_child(right_controller)
-    var right_pointer := XRPointerScene.instantiate()
+    var right_pointer: Node3D = XRPointerScene.instantiate() as Node3D
     right_pointer.name = "UIFunctionPointer"
     right_controller.add_child(right_pointer)
 
