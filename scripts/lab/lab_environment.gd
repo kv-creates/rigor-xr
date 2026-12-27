@@ -27,7 +27,6 @@ func _ready() -> void:
     add_child(_hud_layer)
     _hud = HUDScript.new() as RigorExperimentHUD
     _hud_layer.add_child(_hud)
-    _build_file_dialog()
     _hud.back_requested.connect(_on_back_requested)
     _hud.prediction_locked.connect(_on_prediction_locked)
     _hud.run_requested.connect(_on_run_requested)
@@ -41,6 +40,8 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_hud):
         _hud.configure(_mission)
+    if _file_dialog == null:
+        _build_file_dialog()
     _build_mission_apparatus()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
