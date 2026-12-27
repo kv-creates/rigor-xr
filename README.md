@@ -98,3 +98,6 @@ No Git submodules are required; the OpenXR action map is included in the reposit
 
 
 CI release artifacts are built only after the headless validation job passes. The Android job creates a generic ARM64 OpenXR debug APK; it does not substitute for installation and runtime testing on a physical headset.
+
+
+Chemistry mission update: the former conceptual energy-profile placeholder has been replaced with a cited NIST reaction-kinetics record and its published Arrhenius fit; the mission's limits and source-data provenance are documented.
