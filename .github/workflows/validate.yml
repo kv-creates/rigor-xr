@@ -22,7 +22,13 @@ jobs:
       - name: Import and parse project (desktop/headless)
         run: godot --headless --xr-mode off --editor --path . --quit
       - name: Run science, capsule, and XR UI smoke tests
-        run: godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --path . --script res://tests/run_tests.gd 2>&1 | tee godot-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-tests.log; then
+            echo "::error::Godot emitted a runtime or test error."
+            exit 1
+          fi
 
   windows-desktop-export:
     runs-on: ubuntu-latest

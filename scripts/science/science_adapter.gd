@@ -868,13 +868,13 @@ func _run_battery_ocv(p: Dictionary) -> Dictionary:
     var soc_percent := int(round(float(p["soc_percent"])))
     var metadata: Dictionary = BATTERY_METADATA[battery_index]
     var selected := _load_battery_ocv_trace(battery_index, conditioning_code, soc_percent)
-    var points: Array[Dictionary] = selected.get("points", [])
+    var points: Array = selected.get("points", [])
     if points.size() != 1441:
         return _error(str(selected.get("message", "The selected battery/SOC combination is not present in the source dataset.")))
 
     var opposite_code := 1 - conditioning_code
     var opposite := _load_battery_ocv_trace(battery_index, opposite_code, soc_percent)
-    var opposite_points: Array[Dictionary] = opposite.get("points", [])
+    var opposite_points: Array = opposite.get("points", [])
     var initial_voltage := float(points[0]["y"])
     var one_hour_voltage := _battery_voltage_at(points, 1.0)
     var six_hour_voltage := _battery_voltage_at(points, 6.0)
@@ -967,7 +967,7 @@ func _load_battery_ocv_trace(battery_index: int, conditioning_code: int, soc_per
     return {"points": points, "source_column": column_name, "path": path}
 
 
-func _battery_voltage_at(points: Array[Dictionary], hour: float) -> float:
+func _battery_voltage_at(points: Array, hour: float) -> float:
     var closest_value := float(points[0]["y"])
     var closest_delta := INF
     for point: Dictionary in points:

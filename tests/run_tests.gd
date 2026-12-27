@@ -27,7 +27,7 @@ func _run_suite() -> void:
         push_error("RIGOR XR tests failed: " + str(_failure_count) + " check(s).")
         quit(1)
         return
-    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, seven mission entries, HUD and result rendering, and return navigation).")
+    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, nine mission entries, HUD and result rendering, and return navigation).")
     quit(0)
 
 
