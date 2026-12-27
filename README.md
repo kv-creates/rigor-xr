@@ -50,7 +50,7 @@ The current desktop shell and science models work offline. The headset UI is ren
 - **Windows:** use the Godot Windows Desktop export preset after configuring matching export templates.
 - **Android headset:** configure OpenJDK 17, Android Studio/SDK, an Android OpenXR export preset, and the target headset runtime/vendor feature set. Renderer choice must be tested on the actual device; see docs/BUILD_WINDOWS_ANDROID.md.
 
-GitHub Actions exports a Windows x86_64 build artifact after the automated smoke suite passes. A desktop CI pass does not certify an Android APK. The Android preset creates an unsigned generic OpenXR debug APK when Android SDK/JDK paths and export templates are configured. No signed APK or headset compatibility claim is published until the APK is exported and tested on the target headset.
+GitHub Actions exports a Windows x86_64 build artifact after the automated smoke suite passes. A desktop CI pass does not certify an Android APK. GitHub Actions also exports a generic Android OpenXR ARM64 debug APK when the Android SDK/JDK and export templates are available. The debug APK uses the standard debug signing configuration. No signed APK or headset compatibility claim is published until the APK is exported and tested on the target headset.
 
 ## Validation
 

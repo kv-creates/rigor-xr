@@ -22,7 +22,7 @@ The Windows renderer uses Forward+ for desktop visual quality. Do not add ray tr
 
 ## Android OpenXR headset
 
-A generic Android OpenXR debug preset is also included in export_presets.cfg (ARM64, OpenXR mode, unsigned debug APK). It intentionally does not enable a Meta/Pico vendor extension because the target headset model has not been confirmed. Godot 4.6+ supports a generic OpenXR loader on most Android-compatible headsets; device-specific vendor features can be added after hardware confirmation.
+A generic Android OpenXR debug preset is also included in export_presets.cfg (ARM64, OpenXR mode, debug signing). GitHub Actions installs the SDK/JDK, exports the APK, and uploads it as an artifact when the job passes. It intentionally does not enable a Meta/Pico vendor extension because the target headset model has not been confirmed. Godot 4.6+ supports a generic OpenXR loader on most Android-compatible headsets; device-specific vendor features can be added after hardware confirmation.
 
 1. Install OpenJDK 17 and Android Studio with Android SDK/build tools.
 2. Configure Android SDK and Java paths in Godot Editor Settings.
