@@ -113,3 +113,6 @@ The blind-protocol picker is embedded inside the shared HUD so it can follow the
 
 
 The capsule file picker is instantiated after mission configuration so the HUD rebuild cannot discard it.
+
+
+The automated suite verifies the capsule picker by checking its runtime node reference and parent rather than assuming a generated node name.
