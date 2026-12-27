@@ -90,3 +90,6 @@ The biology diffusion defaults use molecular/tissue-scale parameter bounds; the 
 
 
 The OpenXR rig and pointer scenes are included in the automated headless scene-construction tests; physical controller tracking and trigger behaviour remain target-headset checks.
+
+
+The XR Tools submodule is mounted at the standard Godot addons directory; clone with recursive submodules enabled.
