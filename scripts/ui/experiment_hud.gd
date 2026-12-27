@@ -272,9 +272,9 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
-    if absf(value) < 0.001:
-        decimals = 8
-    elif absf(value) < 0.1:
+    if absf(value) > 0.0 and absf(value) < 0.0001:
+        return String.num_scientific(value) + ("" if unit.is_empty() else " " + unit)
+    if absf(value) < 0.1:
         decimals = 6
     var formatted := String.num(value, decimals)
     return formatted if unit.is_empty() else formatted + " " + unit

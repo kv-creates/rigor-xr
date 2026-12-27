@@ -14,7 +14,7 @@ static func get_all() -> Array[RigorMissionDefinition]:
         "A pendulum is simple until the swing gets wide. Compare the small-angle prediction with finite-amplitude motion and inspect when the approximation stops being useful.",
         "Explain why the small-angle approximation has a limited domain and identify how initial angle changes the period.",
         [
-            {"id": "length_m", "label": "Pendulum length", "unit": "m", "min": 0.35, "max": 2.0, "step": 0.05, "default": 1.0},
+            {"id": "length_m", "label": "Pendulum length", "unit": "m", "min": 0.2, "max": 2.0, "step": 0.05, "default": 1.0},
             {"id": "initial_angle_deg", "label": "Initial angle", "unit": "°", "min": 5.0, "max": 85.0, "step": 1.0, "default": 35.0},
             {"id": "gravity_m_s2", "label": "Gravitational field", "unit": "m/s²", "min": 1.0, "max": 20.0, "step": 0.01, "default": 9.81}
         ]
@@ -51,8 +51,8 @@ static func get_all() -> Array[RigorMissionDefinition]:
         "Follow a bounded concentration gradient as diffusion proceeds. The quantitative model remains separate from illustrative particles and visual effects.",
         "Describe how diffusivity, domain length, and elapsed time change a one-dimensional or compartment-based concentration profile.",
         [
-            {"id": "diffusivity_m2_s", "label": "Diffusivity", "unit": "m²/s", "min": 0.0000001, "max": 0.00001, "step": 0.0000001, "default": 0.000001},
-            {"id": "domain_length_m", "label": "Domain length", "unit": "m", "min": 0.001, "max": 0.1, "step": 0.001, "default": 0.02},
+            {"id": "diffusivity_m2_s", "label": "Diffusivity", "unit": "m²/s", "min": 0.000000000001, "max": 0.00000001, "step": 0.000000000001, "default": 0.0000000001},
+            {"id": "domain_length_m", "label": "Domain length", "unit": "m", "min": 0.000001, "max": 0.001, "step": 0.000001, "default": 0.0002},
             {"id": "initial_concentration", "label": "Initial concentration", "unit": "relative", "min": 0.1, "max": 2.0, "step": 0.05, "default": 1.0},
             {"id": "elapsed_s", "label": "Elapsed time", "unit": "s", "min": 0.1, "max": 120.0, "step": 0.1, "default": 10.0}
         ]

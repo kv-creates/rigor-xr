@@ -20,19 +20,23 @@ Maximum midspan deflection: δmax = PL³/(48EI).
 
 The curve uses the standard piecewise Euler–Bernoulli elastic deflection expression for a simply supported prismatic beam under a central point load. Assumptions: small deflection, linear elasticity, homogeneous material, no shear deformation, no self-weight, no plasticity. This is not a design code calculation or structural safety assessment.
 
+The repository documents an open cantilever-vibration dataset as a related source, but it is not the same beam support/loading case and is not used to claim direct validation.
+
 ## 3. Chemistry — reaction-coordinate profile
 
 **Inputs:** forward activation barrier Ea (kJ/mol), reaction enthalpy ΔH (kJ/mol), and selected progress (%).
 
 The model constructs a piecewise cubic smoothstep profile with reactants at zero reference energy, transition state at Ea, and products at ΔH. The reverse barrier is Ea − ΔH. This is a transparent conceptual teaching profile. It is not experimental spectroscopy, a measured reaction, an ab initio calculation, or a kinetic rate model. No real-world chemical reaction is claimed.
 
+An open quantum-chemistry dataset is catalogued in OPEN_DATA_SOURCES.md for a future data-backed reaction mission; it is not currently ingested by this model.
+
 ## 4. Biology — one-dimensional diffusion
 
 **Inputs:** diffusivity D (m²/s), domain length L (m), initial concentration C₀ (relative units), and elapsed time t (s).
 
-The initial condition is a step: C₀ in the left half and zero in the right half. A cosine-series solution is used for Fick's second law with zero-flux boundaries: ∂C/∂t = D∂²C/∂x².
+The current educational parameter bounds target molecular/tissue-scale diffusion: D = 10⁻¹² to 10⁻⁸ m²/s, L = 1 μm to 1 mm, with a 200 μm default domain. The initial condition is a step: C₀ in the left half and zero in the right half. A cosine-series solution is used for Fick's second law with zero-flux boundaries: ∂C/∂t = D∂²C/∂x².
 
-The truncated 100-term Fourier series conserves the domain mean (C₀/2) for the stated no-flux problem. This is a continuum transport teaching model, not measured cellular data, particle tracking, or a clinical prediction.
+The truncated 100-term Fourier series conserves the domain mean (C₀/2) for the stated no-flux problem. This is a continuum transport teaching model, not measured cellular data, particle tracking, or a clinical prediction. Open microscopy and diffusion-coefficient datasets are catalogued in OPEN_DATA_SOURCES.md but are not currently fitted to this model.
 
 ## Validation cases
 

@@ -54,8 +54,8 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
             }
         &"diffusion":
             bounds = {
-                "diffusivity_m2_s": Vector2(0.0000001, 0.00001),
-                "domain_length_m": Vector2(0.001, 0.1),
+                "diffusivity_m2_s": Vector2(0.000000000001, 0.00000001),
+                "domain_length_m": Vector2(0.000001, 0.001),
                 "initial_concentration": Vector2(0.1, 2.0),
                 "elapsed_s": Vector2(0.1, 120.0)
             }

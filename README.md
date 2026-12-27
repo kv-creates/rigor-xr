@@ -68,6 +68,7 @@ GitHub Actions runs these checks on pushes and pull requests. The tests validate
 - Experiment capsule format: docs/EXPERIMENT_CAPSULES.md
 - XR and science integration: docs/TEAM_INTEGRATION.md
 - QA and release gates: docs/QA_RELEASE.md
+- Open scientific data sources and licensing: docs/OPEN_DATA_SOURCES.md
 - Third-party notices: THIRD_PARTY_NOTICES.md
 
 ## Open source and licensing

@@ -73,7 +73,7 @@ func _test_science_models() -> void:
     _near(float(chemistry.metrics.energy_at_selected_progress_kJ_mol), 75.0, 1e-8, "Transition-state energy should equal activation barrier.")
     _near(float(chemistry.metrics.reverse_activation_energy_kJ_mol), 95.0, 1e-8, "Reverse barrier must equal forward barrier minus reaction enthalpy.")
 
-    var diffusion := science.run_experiment(&"diffusion", {"diffusivity_m2_s": 0.000001, "domain_length_m": 0.02, "initial_concentration": 1.0, "elapsed_s": 10.0})
+    var diffusion := science.run_experiment(&"diffusion", {"diffusivity_m2_s": 0.0000000001, "domain_length_m": 0.0002, "initial_concentration": 1.0, "elapsed_s": 10.0})
     _check(diffusion.status == "ok", "Diffusion model should complete.")
     _near(float(diffusion.metrics.initial_mean_concentration_relative), 0.5, 1e-12, "No-flux diffusion mean must remain conserved.")
     _check(diffusion.series[0].points.size() == 101, "Diffusion profile should expose 101 spatial samples.")
