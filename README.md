@@ -110,3 +110,6 @@ Release validation also checks the Android APK signature, application package ID
 
 
 The blind-protocol picker is embedded inside the shared HUD so it can follow the UI when reparented between the desktop canvas and headset SubViewport.
+
+
+The capsule file picker is instantiated after mission configuration so the HUD rebuild cannot discard it.
