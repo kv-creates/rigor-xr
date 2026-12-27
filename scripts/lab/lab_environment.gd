@@ -10,6 +10,8 @@ const CapsuleManagerScript = preload("res://scripts/core/capsule_manager.gd")
 
 var _mission: RigorMissionDefinition
 var _hud: RigorExperimentHUD
+var _hud_layer: CanvasLayer
+var _xr_ui_viewport: SubViewport
 var _desktop_camera: RigorDesktopOrbitCamera
 var _science_adapter: RigorScienceAdapter
 var _prediction: Dictionary = {}
@@ -21,11 +23,11 @@ func _ready() -> void:
     _build_cameras()
     _build_file_dialog()
 
-    var hud_layer := CanvasLayer.new()
-    hud_layer.layer = 20
-    add_child(hud_layer)
+    _hud_layer = CanvasLayer.new()
+    _hud_layer.layer = 20
+    add_child(_hud_layer)
     _hud = HUDScript.new() as RigorExperimentHUD
-    hud_layer.add_child(_hud)
+    _hud_layer.add_child(_hud)
     _hud.back_requested.connect(_on_back_requested)
     _hud.prediction_locked.connect(_on_prediction_locked)
     _hud.run_requested.connect(_on_run_requested)
@@ -34,18 +36,29 @@ func _ready() -> void:
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 
 
-func configure(mission: RigorMissionDefinition, xr_enabled: bool) -> void:
+func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
     _mission = mission
+    _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     _build_mission_apparatus()
-    set_xr_mode(xr_enabled)
+    set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
 
 
-func set_xr_mode(enabled: bool) -> void:
+func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
+    if xr_ui_viewport != null:
+        _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_desktop_camera):
         _desktop_camera.current = not enabled
+    if not is_instance_valid(_hud):
+        return
+    if enabled and is_instance_valid(_xr_ui_viewport):
+        _hud.reparent(_xr_ui_viewport)
+        _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    elif is_instance_valid(_hud_layer):
+        _hud.reparent(_hud_layer)
+        _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _build_file_dialog() -> void:

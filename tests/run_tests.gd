@@ -143,6 +143,15 @@ func _test_application_flow() -> void:
     var app := packed_scene.instantiate()
     root.add_child(app)
     await process_frame
+    var xr_origin := app.get_node_or_null("PersistentXROrigin") as XROrigin3D
+    _check(xr_origin != null, "Persistent OpenXR origin must be created.")
+    var xr_screen: Node3D = xr_origin.get_node_or_null("XRWorldSpaceInterface") if xr_origin != null else null
+    _check(xr_screen != null, "World-space XR interface panel must be created.")
+    var xr_viewport: SubViewport = xr_screen.get_node_or_null("Viewport") as SubViewport if xr_screen != null else null
+    _check(xr_viewport != null, "World-space UI SubViewport must be created.")
+    if xr_origin != null:
+        _check(xr_origin.get_node_or_null("LeftHand/UIFunctionPointer") != null, "Left controller laser pointer must be attached.")
+        _check(xr_origin.get_node_or_null("RightHand/UIFunctionPointer") != null, "Right controller laser pointer must be attached.")
     var dashboard: Control = null
     for child in app.get_children():
         if child is CanvasLayer:
@@ -186,6 +195,11 @@ func _test_application_flow() -> void:
             await process_frame
             _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
             _check(hud.get("_chart") != null, "Result chart should be attached for " + String(mission_id))
+            if xr_viewport != null:
+                lab.call("set_xr_mode", true, xr_viewport)
+                _check(hud.get_parent() == xr_viewport, "Experiment HUD should reparent to the 3D XR viewport.")
+                lab.call("set_xr_mode", false, xr_viewport)
+                _check(hud.get_parent() is CanvasLayer, "Experiment HUD should return to the desktop canvas layer.")
         lab.emit_signal("exit_requested")
         await process_frame
         _check(dashboard.visible, "Returning from " + String(mission_id) + " should reveal dashboard.")

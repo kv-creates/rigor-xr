@@ -15,3 +15,8 @@ No external 3D model, image, font, sound, or texture packs are included in this 
 ## Licence separation
 
 The root MIT licence applies to original RIGOR source and documentation. It does not replace the Apache-2.0 licence on the third-party dataset. Preserve each source's notices when redistributing.
+
+
+## Godot XR Tools 4.5.2
+
+Pinned as a Git submodule at commit 6366586be10484c7affd21685a279d7d71b74437 from https://github.com/GodotVR/godot-xr-tools . The upstream project licenses code under MIT and images under CC0 unless otherwise noted. The submodule retains its own LICENSE and attribution files. The RIGOR project uses its Viewport2Din3D, FunctionPointer, and OpenXR action-map resources.

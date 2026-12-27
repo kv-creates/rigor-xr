@@ -7,7 +7,7 @@ The scientific engine owns numeric truth. Rendering displays results but never c
 ## Runtime
 
     Godot AppRoot
-     ├─ Persistent OpenXR origin / camera / left and right controllers
+     ├─ Persistent OpenXR origin / camera / left and right controllers\n │   ├─ XR Tools controller laser pointers\n │   └─ XR Tools world-space SubViewport panel
      ├─ Dashboard / mission atlas
      └─ Lab environment
          ├─ discipline-specific schematic apparatus

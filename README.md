@@ -38,12 +38,12 @@ RIGOR is designed so the scientific model is independent from the renderer and h
 ## Run locally
 
 1. Install **Godot 4.8.0 Standard** and matching export templates.
-2. Clone this repository and import project.godot.
-3. Press F5.
-4. Open a mission, enter a prediction, lock it, and run the experiment.
-5. Export a blind protocol. Another learner can open the same mission and import the JSON capsule.
+2. Clone this repository with submodules: git clone --recurse-submodules https://github.com/kv-creates/rigor-xr.git\n3. Import project.godot.
+4. Press F5.
+5. Open a mission, enter a prediction, lock it, and run the experiment.
+6. Export a blind protocol. Another learner can open the same mission and import the JSON capsule.
 
-The current desktop shell and science models work offline. The 3D apparatus views are intentionally labelled **schematic / not to scale**; they are procedural representations, not photographs or claimed 3D scans. They are not used as scientific evidence.
+The current desktop shell and science models work offline. The headset UI is rendered on a world-space 3D panel with controller laser pointers for direct UI interaction, using the pinned official Godot XR Tools addon. The 3D apparatus views are intentionally labelled **schematic / not to scale**; they are procedural representations, not photographs or claimed 3D scans. They are not used as scientific evidence.
 
 ## Build targets
 
@@ -75,7 +75,7 @@ GitHub Actions runs these checks on pushes and pull requests. The tests validate
 
 RIGOR XR source code and original documentation: **MIT License**. Third-party data retains its own licence and attribution. The included pendulum dataset is licensed under **Apache License 2.0**, reproduced in data/experimental/pendulum/LICENSE-APACHE-2.0.txt. See THIRD_PARTY_NOTICES.md.
 
-No external asset packs, proprietary SDKs, AI-generated images, or remotely fetched assets are required by the current project.
+The XR interaction dependency is the official Godot XR Tools 4.5.2 submodule (MIT code; included third-party materials retain their upstream licences). No proprietary SDK, AI-generated image, or remote asset service is required.
 
 
 ---

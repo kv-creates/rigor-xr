@@ -2,6 +2,8 @@
 
 ## Pinned baseline
 
+Clone with submodules enabled so the pinned Godot XR Tools 4.5.2 addon is present: git clone --recurse-submodules https://github.com/kv-creates/rigor-xr.git. The addon provides the world-space 2D UI surface and controller laser-pointer interaction.
+
 - Godot **4.8.0 Standard** and matching export templates.
 - JDK 17 and Android Studio/SDK for Android exports.
 - No external asset pack is required by the current repository.
