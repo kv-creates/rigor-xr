@@ -73,6 +73,12 @@ This is a generic OpenXR debug APK, not a vendor-store release. Its signature, p
 
 The Windows desktop app runs without an OpenXR runtime. Headset mode is activated from the dashboard when a compatible runtime is present.
 
+## Visual evidence outputs
+
+The GitHub Actions pipeline also publishes **RIGOR-XR-Real-Data-Preview-Pack**. It contains seven PNG charts and a PDF report rendered directly from the committed source CSVs and tables. These are authentic source-data visualisations; they are not fake sensor images, AI art, or screenshots of the running Godot app. The current application builds its interactive 3D apparatus at runtime.
+
+Download the preview pack from the same successful Actions run as the Windows and Android artifacts.
+
 ## Validation
 
 Run the automated suite locally:

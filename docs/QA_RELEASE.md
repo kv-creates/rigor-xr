@@ -39,6 +39,10 @@ The smoke suite covers seven catalogue tracks, reference calculations for analyt
 - [ ] ZIP artifacts include SHA-256 checksums.
 - [ ] Windows executable launches outside the editor.
 
+## Visual evidence output
+
+CI generates seven source-data PNG charts and RIGOR-XR-Evidence-Preview-Report.pdf from the committed experimental CSVs and reference tables. The output is a data-visualisation report, not an application screenshot collection. Verify the PDF render and every PNG before attaching them to a competition submission.
+
 ## Physical Android headset acceptance
 
 CI cannot emulate a real OpenXR headset. On the target device, record the headset model/runtime, Godot version, APK SHA-256 and renderer, then test:
