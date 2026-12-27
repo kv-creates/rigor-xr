@@ -104,3 +104,6 @@ Chemistry mission update: the former conceptual energy-profile placeholder has b
 
 
 Android export uses the project's ETC2/ASTC import setting and a generic ARM64 OpenXR preset. Windows export runs on the Linux CI runner using Godot's Windows export template, then verifies the executable exists before upload.
+
+
+Release validation also checks the Android APK signature, application package ID, ARM64 Godot runtime library, and bundled OpenXR action map; both platform artifacts include SHA-256 checksums.
