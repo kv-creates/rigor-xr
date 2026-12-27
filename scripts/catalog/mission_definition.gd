@@ -1,0 +1,34 @@
+extends Resource
+class_name RigorMissionDefinition
+
+@export var mission_id: StringName
+@export var title: String
+@export var discipline: String
+@export_multiline var description: String
+@export_multiline var learning_outcome: String
+@export var level: String = "CORE TRACK"
+@export var parameters: Array[Dictionary] = []
+
+
+func is_valid() -> bool:
+    if mission_id == &"" or title.strip_edges().is_empty():
+        return false
+    if discipline.strip_edges().is_empty() or parameters.is_empty():
+        return false
+
+    var seen_ids: Dictionary = {}
+    for parameter: Dictionary in parameters:
+        var parameter_id := StringName(str(parameter.get("id", "")))
+        if parameter_id == &"" or seen_ids.has(parameter_id):
+            return false
+        seen_ids[parameter_id] = true
+
+        var minimum := float(parameter.get("min", 0.0))
+        var maximum := float(parameter.get("max", 0.0))
+        var default_value := float(parameter.get("default", minimum))
+        var step := float(parameter.get("step", 0.0))
+        if maximum <= minimum or step <= 0.0:
+            return false
+        if default_value < minimum or default_value > maximum:
+            return false
+    return true

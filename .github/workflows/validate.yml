@@ -1,0 +1,25 @@
+name: Validate Godot project
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  godot-smoke-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install pinned Godot engine
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Import and parse project (desktop/headless)
+        run: godot --headless --xr-mode off --editor --path . --quit
+      - name: Run mission catalogue smoke tests
+        run: godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
