@@ -1,118 +1,91 @@
 # RIGOR XR
+**Scientific Discovery & Reproducibility Lab**
 
-**Scientific Discovery & Reproducibility Lab** — a local-first desktop and OpenXR learning environment built around transparent scientific models, published experimental evidence, and blind replication.
+[![Validation and builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
 
-[![Validate Godot project](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+RIGOR is a local-first science learning environment for Windows desktop and Android OpenXR headsets. Its core loop is:
 
-## Product workflow
+**Predict → Experiment → Interrogate evidence → Export blind protocol → Independently replicate.**
 
-1. **Predict** — record and lock a learner hypothesis before running.
-2. **Experiment** — adjust documented parameters and execute the local scientific model.
-3. **Interrogate** — inspect plotted output, units, model assumptions, and limitations.
-4. **Hand over** — export a portable **blind protocol capsule** containing the mission and parameters, but not the original learner's prediction or result.
-5. **Replicate** — another learner imports the protocol, makes their own prediction, and independently reruns it.
+The same scientific models run offline on both targets. There is no account, cloud service, remote AI, or network dependency in the experiment workflow.
 
-RIGOR is designed so the scientific model is independent from the renderer and headset runtime. It requires no account, cloud service, network connection, or remote AI service.
+## Four missions
 
-## Mission atlas
-
-| Mission | Quantitative model | Evidence / boundary |
+| Discipline | Mission | Scientific basis and evidence |
 |---|---|---|
-| Physics — pendulum | Exact finite-amplitude period via complete elliptic integral (AGM) and RK4 trajectory | Includes a 6,000-row real sensor dataset from a published university laboratory experiment (Apache-2.0). |
-| Engineering — beam | Euler–Bernoulli simply supported beam with central point load | Transparent closed-form solution; educational linear-elastic assumptions, not a structural safety tool. |
-| Chemistry — reaction landscape | NIST-recorded Arrhenius rate expression for O₂ + H → OH + O, from a shock-tube study | Real named high-temperature gas-phase reaction; NIST table markers are calculated from the same fitted expression, not independent raw measurements. |
-| Biology — diffusion | Analytical Fourier-series solution of 1D Fickian diffusion with no-flux boundaries | Deterministic continuum transport model, not fabricated particle observations or clinical data. |
+| Physics | Finite-amplitude pendulum | Elliptic-integral period and RK4 trajectory, alongside an unchanged 6,000-row PASCO sensor trace from an openly licensed university-lab dataset. |
+| Engineering | Simply supported beam | Euler–Bernoulli solution for a prismatic beam under a central point load. A bounded, transparent analytical model; not a structural safety tool. |
+| Chemistry | Measured gas-phase reaction kinetics | NIST-recorded Arrhenius expression for O₂ + H → OH + O from a shock-tube study. NIST tabulated markers are calculated from the same fit, not independent raw sensor readings. |
+| Biology | One-dimensional diffusion | Fourier-series solution of Fick's second law with no-flux boundaries, using molecular/tissue-scale parameter ranges. A deterministic continuum model, not measured cell data. |
 
-**No simulated value is presented as an experimental measurement.** The only included experimental trace is the source CSV attributed in data/experimental/pendulum/README.md. Other missions are openly identified as mathematical teaching models; their outputs are calculated from equations, not invented sensor data.
+### Evidence integrity
 
-## What is in this repository
+- No fabricated sensor trace is presented as a measurement.
+- The pendulum CSV is bundled unchanged with its source attribution and Apache-2.0 licence.
+- Chemistry uses a cited NIST record and labels its tabulated values as fit-derived.
+- Beam and diffusion outputs are calculated from explicit equations and are labelled as model results.
+- The 3D apparatus meshes are schematic visual aids, not scans or experimental evidence. They are labelled as schematic / not to scale.
 
-- Godot 4.8 project shell, desktop dashboard, mission atlas, and experiment workspace.
-- Four deterministic local science models with parameter validation and documented assumptions.
-- Actual open-licensed pendulum sensor data and its original Apache-2.0 licence.
-- Data-driven result plots; real measured trace and calculated model are drawn in separate panels.
-- Blind protocol export/import using versioned JSON capsules.
-- Automated checks for model reference values, invalid inputs, dataset integrity, capsule privacy/schema, app boot, and mission navigation.
-- Windows desktop and Android OpenXR export and device acceptance guides.
+## Product features
 
-## Run locally
+- Desktop dashboard and four-mission atlas.
+- Mission-specific 3D schematic apparatus.
+- Experiment controls with parameter validation, prediction lock, units, assumptions, and plotted output.
+- Separate panels for calculated curves and sourced reference data.
+- Blind protocol capsules: JSON export/import carries mission and parameters but omits the original prediction and result.
+- Native OpenXR origin, camera, tracked left/right controllers, world-space UI panel, laser raycasting, and trigger-to-UI input bridge.
+- Local-first operation; capsules are stored under the app's user data directory.
+- Godot 4.8 project, Windows and Android export presets, and automated CI builds.
 
-1. Install **Godot 4.8.0 Standard** and matching export templates.
-2. Clone this repository with submodules: git clone --recurse-submodules https://github.com/kv-creates/rigor-xr.git\n3. Import project.godot.
+## Run from source
+
+1. Install **Godot 4.8.0 Standard**.
+2. Clone this repository:
+
+       git clone https://github.com/kv-creates/rigor-xr.git
+3. Import project.godot in Godot.
 4. Press F5.
-5. Open a mission, enter a prediction, lock it, and run the experiment.
-6. Export a blind protocol. Another learner can open the same mission and import the JSON capsule.
 
-The current desktop shell and science models work offline. The headset UI is rendered on a world-space 3D panel with controller laser pointers for direct UI interaction, using the pinned official Godot XR Tools addon. The 3D apparatus views are intentionally labelled **schematic / not to scale**; they are procedural representations, not photographs or claimed 3D scans. They are not used as scientific evidence.
+The desktop build does not require an OpenXR runtime. Headset mode is activated from the dashboard when a compatible OpenXR runtime is available.
 
-## Build targets
+## Build artifacts
 
-- **Windows:** use the Godot Windows Desktop export preset after configuring matching export templates.
-- **Android headset:** configure OpenJDK 17, Android Studio/SDK, an Android OpenXR export preset, and the target headset runtime/vendor feature set. Renderer choice must be tested on the actual device; see docs/BUILD_WINDOWS_ANDROID.md.
+GitHub Actions runs validation first, then exports:
 
-GitHub Actions exports a Windows x86_64 build artifact after the automated smoke suite passes. A desktop CI pass does not certify an Android APK. GitHub Actions also exports a generic Android OpenXR ARM64 debug APK when the Android SDK/JDK and export templates are available. The debug APK uses the standard debug signing configuration. No signed APK or headset compatibility claim is published until the APK is exported and tested on the target headset.
+- **Windows x86_64** executable and PCK.
+- **Android ARM64 generic OpenXR** debug APK.
 
-## Validation
+Open the [latest successful workflow run](https://github.com/kv-creates/rigor-xr/actions) and download the artifacts from its Artifacts section. The Android APK is a generic OpenXR build; it is not a vendor-specific store release. The APK signature, package ID, ARM64 runtime library, and bundled OpenXR action map are checked in CI. Both platform artifacts include SHA-256 checksums.
+
+**Hardware limitation:** CI can build and inspect the APK, but it cannot verify headset launch, controller tracking, UI comfort, thermal behaviour, or frame rate on a physical headset. Those checks are documented in docs/QA_RELEASE.md and remain required before calling this a device-certified release.
+
+## Automated validation
+
+Run locally:
 
     godot --headless --xr-mode off --editor --path . --quit
     godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-GitHub Actions runs these checks on pushes and pull requests. The tests validate numerical reference cases, real dataset ingestion, capsule schema/privacy, application startup, all four mission entries, and return navigation.
+The smoke suite checks:
+- Mission catalogue and parameter metadata.
+- Pendulum, beam, NIST reaction-kinetics, and diffusion calculations against reference values.
+- The real 6,000-row pendulum CSV and peak-marker count.
+- Invalid and non-finite input rejection.
+- Blind capsule schema, privacy rules, and JSON save/load round-trip.
+- Application boot, XR rig and controller pointer construction, world-space UI viewport, mission entry, HUD/result rendering, capsule picker ownership, and return navigation.
 
 ## Documentation
 
-- Architecture: docs/ARCHITECTURE.md
-- Scientific models and validation: docs/SCIENTIFIC_MODELS.md
-- Experimental data provenance and licence: data/experimental/pendulum/README.md
-- Windows and Android OpenXR build guide: docs/BUILD_WINDOWS_ANDROID.md
-- Experiment capsule format: docs/EXPERIMENT_CAPSULES.md
-- XR and science integration: docs/TEAM_INTEGRATION.md
-- QA and release gates: docs/QA_RELEASE.md
-- Open scientific data sources and licensing: docs/OPEN_DATA_SOURCES.md
-- Third-party notices: THIRD_PARTY_NOTICES.md
+- [Architecture](docs/ARCHITECTURE.md)
+- [Scientific models and validation](docs/SCIENTIFIC_MODELS.md)
+- [Open scientific data sources and licences](docs/OPEN_DATA_SOURCES.md)
+- [Pendulum dataset provenance](data/experimental/pendulum/README.md)
+- [Experiment capsule schema](docs/EXPERIMENT_CAPSULES.md)
+- [Windows and Android OpenXR build guide](docs/BUILD_WINDOWS_ANDROID.md)
+- [QA and release gates](docs/QA_RELEASE.md)
+- [Integration contract](docs/TEAM_INTEGRATION.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Open source and licensing
+## Licensing
 
-RIGOR XR source code and original documentation: **MIT License**. Third-party data retains its own licence and attribution. The included pendulum dataset is licensed under **Apache License 2.0**, reproduced in data/experimental/pendulum/LICENSE-APACHE-2.0.txt. See THIRD_PARTY_NOTICES.md.
-
-The OpenXR action map is adapted unchanged from the official Godot XR Tools 4.5.2 repository under its MIT licence; the controller pointer and world-space UI bridge are original RIGOR code.
-
-
----
-
-**Current implementation status:** scientific models, real pendulum reference data, blind protocol capsules, and desktop CI tests are integrated. Android headset interaction and physical-device export remain release gates.
-
-
-The biology diffusion defaults use molecular/tissue-scale parameter bounds; the documented open microscopy datasets are references, not silently substituted observations.
-
-
-**XR input:** Native OpenXR controllers point at a world-space 3D UI panel. A local ray-to-viewport bridge maps trigger presses into normal UI input, so the same dashboard and experiment controls work on desktop and in a headset.
-
-
-The OpenXR rig and pointer scenes are included in the automated headless scene-construction tests; physical controller tracking and trigger behaviour remain target-headset checks.
-
-
-No Git submodules are required; the OpenXR action map is included in the repository.
-
-**Build pipeline:** Windows x86_64 export is generated by CI after the automated science/XR UI test suite. The Android OpenXR Generic preset is included for ARM64 debug APK exports; physical headset verification remains a separate gate.
-
-
-CI release artifacts are built only after the headless validation job passes. The Android job creates a generic ARM64 OpenXR debug APK; it does not substitute for installation and runtime testing on a physical headset.
-
-
-Chemistry mission update: the former conceptual energy-profile placeholder has been replaced with a cited NIST reaction-kinetics record and its published Arrhenius fit; the mission's limits and source-data provenance are documented.
-
-
-Android export uses the project's ETC2/ASTC import setting and a generic ARM64 OpenXR preset. Windows export runs on the Linux CI runner using Godot's Windows export template, then verifies the executable exists before upload.
-
-
-Release validation also checks the Android APK signature, application package ID, ARM64 Godot runtime library, and bundled OpenXR action map; both platform artifacts include SHA-256 checksums.
-
-
-The blind-protocol picker is embedded inside the shared HUD so it can follow the UI when reparented between the desktop canvas and headset SubViewport.
-
-
-The capsule file picker is instantiated after mission configuration so the HUD rebuild cannot discard it.
-
-
-The automated suite verifies the capsule picker by checking its runtime node reference and parent rather than assuming a generated node name.
+Original RIGOR source code and documentation are MIT licensed. The bundled pendulum CSV retains its upstream Apache-2.0 licence and attribution. The NIST chemistry record is cited and not mirrored as a bulk database extract. See THIRD_PARTY_NOTICES.md before redistributing.
