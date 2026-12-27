@@ -146,7 +146,7 @@ jobs:
           include-templates: false
       - name: Import project and register global script classes
         run: godot --headless --xr-mode off --editor --path . --quit
-      - name: Capture dashboard and seven desktop mission workspaces
+      - name: Capture dashboard and nine desktop mission workspaces
         run: |
           mkdir -p artifacts/app-screenshots
           xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --resolution 1440x900 --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_screenshots.gd

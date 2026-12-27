@@ -230,12 +230,18 @@ func _build() -> void:
     _notice_label.add_theme_font_size_override("font_size", 10)
     content.add_child(_notice_label)
 
+    var result_scroll := ScrollContainer.new()
+    result_scroll.custom_minimum_size = Vector2(0, 178)
+    result_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    result_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    content.add_child(result_scroll)
     _result_label = Label.new()
     _result_label.text = "No experiment has been run in this session."
     _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _result_label.add_theme_color_override("font_color", TEXT_MAIN)
     _result_label.add_theme_font_size_override("font_size", 11)
-    content.add_child(_result_label)
+    result_scroll.add_child(_result_label)
 
     var chart_panel := PanelContainer.new()
     chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -284,10 +290,12 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var selected_index := 0
         for option in parameter.options:
-            selector.add_item(str(option))
+            var option_value: Variant = option.get("value", 0) if option is Dictionary else option
+            var option_label := str(option.get("label", option_value)) if option is Dictionary else str(option)
+            selector.add_item(option_label)
             var option_index := selector.item_count - 1
-            selector.set_item_metadata(option_index, option)
-            if float(option) == default_value:
+            selector.set_item_metadata(option_index, option_value)
+            if float(option_value) == default_value:
                 selected_index = option_index
         selector.select(selected_index)
         selector.item_selected.connect(func(index: int) -> void:

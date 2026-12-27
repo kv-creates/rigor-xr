@@ -182,6 +182,90 @@ def hydraulics_preview() -> Path:
     return save(fig, "07-openflume-measured-piv-profiles.png")
 
 
+def exoplanet_preview() -> Path:
+    rows = read_csv(DATA / "astronomy" / "nasa_pscomppars_2026-11-03.csv")
+    selected = []
+    method_counts: dict[str, int] = {}
+    for row in rows:
+        radius = float_value(row, "pl_rade")
+        period = float_value(row, "pl_orbper")
+        year = float_value(row, "disc_year")
+        method = row.get("discoverymethod", "Unknown").strip().strip('"') or "Unknown"
+        if radius is None or period is None or year is None or radius <= 0 or period <= 0:
+            continue
+        selected.append((math.log10(period), radius, method))
+        method_counts[method] = method_counts.get(method, 0) + 1
+    fig, ax = plt.subplots(figsize=(12, 6.2))
+    methods = sorted(method_counts, key=lambda m: method_counts[m], reverse=True)
+    cmap = plt.get_cmap("tab10")
+    for index, method in enumerate(methods[:9]):
+        points = [p for p in selected if p[2] == method]
+        if not points:
+            continue
+        ax.scatter([p[0] for p in points], [p[1] for p in points], s=10, alpha=0.62,
+                   color=cmap(index), label=f"{method} (n={len(points):,})")
+    ax.set_title("NASA Exoplanet Archive — confirmed planet population")
+    ax.set_xlabel("log10 orbital period (days)")
+    ax.set_ylabel("Planet radius (Earth radii)")
+    ax.set_ylim(bottom=0)
+    ax.grid(True, alpha=0.22)
+    ax.legend(loc="upper left", fontsize=8, ncol=2)
+    ax.text(0.01, 0.02, "PSCompPars snapshot 03 Nov 2026. Radius/period are archive composite parameters; a row may combine literature references. Catalogue population view, not an orbital simulation.", transform=ax.transAxes, fontsize=8)
+    return save(fig, "08-nasa-confirmed-exoplanet-population.png")
+
+
+def battery_ocv_preview() -> Path:
+    charge_path = DATA / "electrochemistry" / "ocv_relaxation_24h__24h_charge_apr.csv"
+    discharge_path = DATA / "electrochemistry" / "ocv_relaxation_24h__24h_discharge_apr.csv"
+    charge = read_csv(charge_path)
+    discharge = read_csv(discharge_path)
+    time_charge = [float_value(r, "Timestamp [h]") for r in charge]
+    charge_voltage = [float_value(r, "BATT_001_OCV_V_80-SOC") for r in charge]
+    time_discharge = [float_value(r, "Timestamp [h]") for r in discharge]
+    discharge_voltage = [float_value(r, "BATT_001_OCV_V_80-SOC") for r in discharge]
+    charge_points = [(x, y) for x, y in zip(time_charge, charge_voltage) if x is not None and y is not None]
+    discharge_points = [(x, y) for x, y in zip(time_discharge, discharge_voltage) if x is not None and y is not None]
+    fig, ax = plt.subplots(figsize=(12, 5.8))
+    ax.plot([p[0] for p in charge_points], [p[1] for p in charge_points], label="After charge conditioning — measured source trace", linewidth=1.6)
+    ax.plot([p[0] for p in discharge_points], [p[1] for p in discharge_points], label="After discharge conditioning — measured source trace", linewidth=1.6)
+    ax.set_title("LiFePO4 BATT_001 — 80% SOC, 24-hour measured OCV relaxation")
+    ax.set_xlabel("Time after source/load disconnection (h)")
+    ax.set_ylabel("Open-circuit voltage (V)")
+    ax.grid(True, alpha=0.25)
+    ax.legend()
+    ax.text(0.01, 0.02, "Voicila et al. (2026), IEEE DataPort DOI 10.21227/651q-8v82 / CC BY 4.0. Both traces are source measurements at 60-second intervals; no interpolation.", transform=ax.transAxes, fontsize=8)
+    return save(fig, "09-battery-apr-ocv-charge-discharge.png")
+
+
+def battery_chemistry_preview() -> Path:
+    cells = [
+        ("APR / LiFePO4", "apr", "BATT_001"),
+        ("BSE / LiFePO4", "bse", "BATT_002"),
+        ("Samsung / NMC", "sg", "BATT_003"),
+        ("LG / LiCoO2", "lg", "BATT_004"),
+        ("Shenzhen / LiCoO2", "oem", "BATT_005"),
+        ("Liter Energy / LiPo", "li", "BATT_006"),
+        ("ARTS Energy / NiCd", "ar", "BATT_007"),
+        ("Auchan / NiMH", "au", "BATT_008"),
+    ]
+    fig, ax = plt.subplots(figsize=(12, 6.0))
+    for label, code, cell_id in cells:
+        path = DATA / "electrochemistry" / f"ocv_relaxation_24h__24h_charge_{code}.csv"
+        rows = read_csv(path)
+        column = cell_id + "_OCV_V_100-SOC"
+        points = [(float_value(r, "Timestamp [h]"), float_value(r, column)) for r in rows]
+        points = [(x, y) for x, y in points if x is not None and y is not None]
+        if points:
+            ax.plot([p[0] for p in points], [p[1] for p in points], label=label, linewidth=1.3)
+    ax.set_title("Eight cells, six chemistries — measured full-charge OCV relaxation")
+    ax.set_xlabel("Time after source/load disconnection (h)")
+    ax.set_ylabel("Open-circuit voltage (V)")
+    ax.grid(True, alpha=0.25)
+    ax.legend(loc="best", fontsize=8, ncol=2)
+    ax.text(0.01, 0.02, "All curves are original 1-minute source measurements at their source-recorded full-charge condition. Different cell chemistries and nominal voltages are not directly interchangeable.", transform=ax.transAxes, fontsize=8)
+    return save(fig, "10-battery-cross-chemistry-ocv.png")
+
+
 def build_pdf(images: list[Path]) -> Path:
     pdf_path = OUT / "RIGOR-XR-Evidence-Preview-Report.pdf"
     doc = SimpleDocTemplate(str(pdf_path), pagesize=landscape(A4), rightMargin=10*mm, leftMargin=10*mm, topMargin=10*mm, bottomMargin=10*mm)
@@ -219,13 +303,16 @@ def main() -> None:
         climate_preview(),
         earthquake_preview(),
         hydraulics_preview(),
+        exoplanet_preview(),
+        battery_ocv_preview(),
+        battery_chemistry_preview(),
     ]
     report = build_pdf(images)
     readme = OUT / "README.txt"
     readme.write_text(
         "RIGOR XR REAL-DATA PREVIEW PACK\n\n"
         "PNG files are generated from the exact committed CSV/reference files. "
-        "The PDF assembles the same seven charts into a visual report. "
+        "The PDF assembles the same ten charts into a visual report. "
         "These are data-preview graphics, not screenshots of the Godot application.\n\n"
         "1. Pendulum: PASCO sensor measurements (Apache-2.0).\n"
         "2. Engineering: ARTS cantilever acceleration measurement (CC BY-SA 4.0).\n"
@@ -233,7 +320,10 @@ def main() -> None:
         "4. Biophysics: measured Alexa 647 diffusion coefficients and source standard deviations (CC BY 4.0).\n"
         "5. Climate: NOAA MLO raw monthly means, NOAA processed trend, and global marine-surface means (CC0).\n"
         "6. Geoscience: USGS ComCat-derived global M6+ event catalogue snapshot (CC BY 4.0).\n"
-        "7. Hydraulics: Brown University OpenFlume measured PIV profiles and source standard deviations (CC BY-SA 4.0).\n\n"
+        "7. Hydraulics: Brown University OpenFlume measured PIV profiles and source standard deviations (CC BY-SA 4.0).\n"
+        "8. Astronomy: NASA Exoplanet Archive confirmed-planet population snapshot (03 Nov 2026).\n"
+        "9. Electrochemistry: measured APR LiFePO4 charge/discharge OCV relaxation at 80% SOC (CC BY 4.0).\n"
+        "10. Electrochemistry: full-charge OCV relaxation measurements across eight cells and six chemistries (CC BY 4.0).\n\n"
         "See the repository's data/experimental/*/README.md and THIRD_PARTY_NOTICES.md for full provenance and licence terms.\n",
         encoding="utf-8"
     )

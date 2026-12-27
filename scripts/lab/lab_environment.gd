@@ -159,6 +159,27 @@ func _build_mission_apparatus() -> void:
             _earthquake_globe = EvidenceApparatusScript.build_earthquake(self)
         &"openflume_piv":
             EvidenceApparatusScript.build_hydraulics(self, 22)
+        &"exoplanet_population":
+            var planet_defaults := _default_mission_parameters()
+            var planet_result := _science_adapter.run_experiment(_mission.mission_id, planet_defaults)
+            if str(planet_result.get("status", "")) == "ok":
+                EvidenceApparatusScript.build_exoplanet_atlas(self, planet_result.get("visualization_planets", []))
+        &"battery_ocv":
+            var battery_defaults := _default_mission_parameters()
+            var battery_result := _science_adapter.run_experiment(_mission.mission_id, battery_defaults)
+            if str(battery_result.get("status", "")) == "ok":
+                EvidenceApparatusScript.build_battery_array(self, int(battery_result.get("visualization_battery_index", 1)))
+
+
+func _default_mission_parameters() -> Dictionary:
+    var defaults: Dictionary = {}
+    if _mission == null:
+        return defaults
+    for parameter: Dictionary in _mission.parameters:
+        defaults[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
+    return defaults
+
+
 
 
 func _build_pendulum_apparatus() -> void:
@@ -302,6 +323,10 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
     elif mission_id == &"openflume_piv":
         EvidenceApparatusScript.draw_openflume_profile(self, int(round(float(parameters.get("gate_condition_code", 22.0)))))
     _hud.show_result(result)
+    if mission_id == &"exoplanet_population":
+        EvidenceApparatusScript.build_exoplanet_atlas(self, result.get("visualization_planets", []))
+    elif mission_id == &"battery_ocv":
+        EvidenceApparatusScript.build_battery_array(self, int(result.get("visualization_battery_index", 1)))
 
 
 func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionary) -> void:

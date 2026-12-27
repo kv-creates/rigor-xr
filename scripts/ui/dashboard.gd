@@ -79,7 +79,7 @@ func _build() -> void:
     section_title.add_theme_font_size_override("font_size", 18)
     copy.add_child(section_title)
     var section_subtitle := Label.new()
-    section_subtitle.text = "Seven disciplines. Traceable evidence. Independent replication."
+    section_subtitle.text = "Nine domain families. Traceable evidence. Independent replication."
     section_subtitle.add_theme_color_override("font_color", TEXT_MUTED)
     section_subtitle.add_theme_font_size_override("font_size", 11)
     copy.add_child(section_subtitle)
@@ -243,7 +243,7 @@ func _build_stats() -> Control:
     row.add_child(_stat_card(str(_all_missions.size()).pad_zeros(2), "EVIDENCE TRACKS"))
     row.add_child(_stat_card("02", "DEVICE TARGETS"))
     row.add_theme_constant_override("separation", 8)
-    row.add_child(_stat_card("07", "DOMAIN FAMILIES"))
+    row.add_child(_stat_card("09", "DOMAIN FAMILIES"))
     row.add_child(_stat_card("01", "BLIND REPLICATION WORKFLOW"))
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -284,7 +284,7 @@ func _build_footer() -> Control:
     var row := HBoxContainer.new()
     row.add_theme_constant_override("separation", 12)
     _notice_label = Label.new()
-    _notice_label.text = "READY  /  7 OFFLINE-CAPABLE EVIDENCE TRACKS  /  SOURCE ATTRIBUTION INCLUDED"
+    _notice_label.text = "READY  /  9 OFFLINE-CAPABLE EVIDENCE TRACKS  /  SOURCE ATTRIBUTION INCLUDED"
     _notice_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _notice_label.add_theme_color_override("font_color", Color("#8295AC"))
     _notice_label.add_theme_font_size_override("font_size", 9)

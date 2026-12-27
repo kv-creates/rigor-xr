@@ -39,3 +39,12 @@ The file openxr_action_map.tres is copied unchanged from GodotVR/godot-xr-tools 
 ## Original RIGOR assets and licence separation
 
 The apparatus is built from native Godot primitives at runtime; no stock/photographic image pack or proprietary 3D asset pack is bundled. Original RIGOR source code and documentation are MIT licensed. That root MIT licence does not replace third-party Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 1.0 or NIST source terms listed above. Preserve each source's attribution and ShareAlike obligations when redistributing the combined data.
+
+
+## NASA Exoplanet Archive population snapshot
+
+The file data/experimental/astronomy/nasa_pscomppars_2026-11-03.csv contains a selected extract from the NASA Exoplanet Archive Planetary Systems Composite Parameters (PSCompPars) table. Source portal: https://exoplanetarchive.ipac.caltech.edu/. Snapshot date, exact query, retained fields, source row count and scientific cautions are documented in the adjacent README. RIGOR does not redistribute NASA website code or assets. Because PSCompPars compiles parameters across published sources, consult the individual source references when using a planet's parameters scientifically. No unsupported blanket CC0 declaration is made for the compiled literature values.
+
+## Battery open-circuit-voltage relaxation dataset
+
+The 16 files under data/experimental/electrochemistry/ are the original CSV data files from Voicila et al., *24-hour raw OCV relaxation dataset for rechargeable batteries with different chemistries*, IEEE DataPort v1, DOI 10.21227/651q-8v82. Authors: Iulian-Teodor Voicila, Bogdan-Adrian Enache, Irina Vilciu, and George-Calin Seritan, National University of Science and Technology POLITEHNICA Bucharest. The dataset is CC BY 4.0; full licence text is included as LICENSE-CC-BY-4.0.txt. Source values are included unchanged. Preserve attribution to the authors, DOI and licence when redistributing.

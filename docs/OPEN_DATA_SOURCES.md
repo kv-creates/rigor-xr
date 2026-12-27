@@ -11,6 +11,8 @@ Only sources with identifiable origin and reusable terms are bundled. Every obse
 | Climate science | NOAA Global Monitoring Laboratory CO₂ trends: https://gml.noaa.gov/ccgg/trends/ and NOAA ERDDAP | NOAA GML CC0 1.0 / U.S. Government data; cite NOAA and Scripps contributions | Monthly Mauna Loa and global marine-surface CSV files preserved in source column format. Invalid/sentinel observations are excluded from calculations, not rewritten in source files. |
 | Geoscience | Live Atlas “USGS Earthquake Catalogs in CSV”, derived from USGS ComCat: https://github.com/liveatlasearth/earthquake-catalogs | CC BY 4.0 | Worldwide M6+ preferred-magnitude catalogue snapshot frozen 29 October 2026: 14,477 events plus header. Source event values preserved; sampled only for display. |
 | Hydraulics | Brown University Harris Lab OpenFlume PIV measurements: https://github.com/harrislab-brown/OpenFlume | CC BY-SA 4.0 | Seven original 58-row PIV speed-sweep profiles concatenated. Only source-condition code and row ordinal were added; measurements and standard deviations are unchanged. |
+| Astronomy | NASA Exoplanet Archive, Planetary Systems Composite Parameters (PSCompPars): https://exoplanetarchive.ipac.caltech.edu/ | NASA archive public-data portal; no blanket CC0 claim is made here for underlying literature parameters | Fixed 3 November 2026 snapshot of 6,451 confirmed-planet rows with selected archive fields. Exact query, source snapshot and composite-parameter cautions are beside the CSV. |
+| Electrochemistry | Voicila et al., 24-hour raw OCV relaxation dataset, IEEE DataPort DOI https://doi.org/10.21227/651q-8v82 | CC BY 4.0 | All 16 original charge/discharge CSVs included unchanged: 30 measured OCV traces across eight cells and six chemistries, with 1,441 samples per trace at one-minute intervals. |
 
 ## Evidence integrity rules
 
@@ -21,5 +23,7 @@ Only sources with identifiable origin and reusable terms are bundled. Every obse
 - NOAA MLO monthly observations are a station series; the global marine-surface mean is a different product.
 - Earthquake catalogues are observational records, not earthquake prediction systems.
 - OpenFlume source rows have no coordinate field. Row order must never be mislabelled as a physical depth or channel coordinate.
+- NASA PSCompPars is a composite population table; parameters for one planet may originate from different references and need not form one self-consistent solution. The bundled snapshot is fixed-date, not live.
+- Battery data are measured OCV readings after the source/load is disconnected. An unavailable cell/SOC/conditioning combination must not be interpolated or synthesized.
 - The OpenFlume derived concatenated CSV remains CC BY-SA 4.0; preserve attribution and ShareAlike terms.
 - No 3D apparatus is advertised as a photogrammetry scan. The current 3D laboratory apparatus is a labelled schematic visual aid.

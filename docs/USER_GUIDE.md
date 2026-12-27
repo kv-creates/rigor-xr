@@ -52,7 +52,29 @@ The APK is generic Android ARM64 OpenXR debug output. Test it on the actual head
 5. The second learner makes and locks their own prediction before running.
 6. Compare the second result with the original record independently. The capsule itself does not expose the original prediction or result.
 
-## F. What the application does not claim
+## F. Astronomy — confirmed exoplanet catalogue
+
+1. Open **The confirmed exoplanet population**.
+2. Set the earliest discovery year to focus the archive on a particular era.
+3. Choose a discovery method: all methods, transit, radial velocity, microlensing, direct imaging, transit-timing variations, eclipse-timing variations or other methods.
+4. Adjust maximum planet radius and orbital period.
+5. Press Run. Read the number of complete matching archive rows and the median radius/orbital period. Inspect the scatter plot and the annual discovery-count aggregation.
+6. Inspect the 3D atlas for representative planet records selected from the filtered rows.
+
+This is a fixed NASA Exoplanet Archive snapshot downloaded on 3 November 2026, not a live feed. PSCompPars is a composite population table: parameters for one planet can come from different published sources. The 3D catalogue index is not a to-scale orbital simulation.
+
+## G. Electrochemistry — battery OCV relaxation
+
+1. Open **Battery chemistry & 24-hour OCV relaxation**.
+2. Select one of the eight source cells. Each option identifies the battery and chemistry.
+3. Choose charge or discharge conditioning.
+4. Choose one of the source-recorded SOC levels.
+5. Press Run. Read the initial, 1-hour, 6-hour and 24-hour OCV values and the total measured relaxation change.
+6. Where the same cell and SOC were measured under the opposite conditioning, compare that source trace in the separate reference panel.
+
+Not every battery was measured at every SOC. When a selected combination is absent from the original CSV, the app rejects it instead of filling the gap. These are open-circuit-voltage measurements after the source/load was disconnected; they are not loaded discharge curves and are not an SOC, SOH, remaining-useful-life or safety estimator.
+
+## H. What the application does not claim
 
 - It does not predict earthquakes.
 - It does not produce future climate forecasts.
@@ -60,3 +82,5 @@ The APK is generic Android ARM64 OpenXR debug output. Test it on the actual head
 - It does not claim that the cantilever vibration trace validates the simply-supported static beam formula.
 - It does not claim that a modelled diffusion profile is a biological cell measurement.
 - It does not invent missing source coordinates or fill missing measurements with zero.
+- It does not present the NASA catalogue as a live feed, a self-consistent physical solution for every planet, or an orbital-mechanics simulation.
+- It does not estimate battery SOC, SOH, remaining useful life or cell safety from OCV relaxation.

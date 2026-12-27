@@ -27,7 +27,7 @@ func _run_suite() -> void:
         push_error("RIGOR XR tests failed: " + str(_failure_count) + " check(s).")
         quit(1)
         return
-    print("RIGOR XR tests: PASS (catalogue, seven evidence tracks, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, seven mission entries, HUD and result rendering, and return navigation).")
+    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, seven mission entries, HUD and result rendering, and return navigation).")
     quit(0)
 
 
@@ -43,7 +43,7 @@ func _near(actual: float, expected: float, tolerance: float, message: String) ->
 
 func _test_mission_catalog() -> void:
     var missions: Array = MissionCatalogScript.get_all()
-    _check(missions.size() == 7, "Expected exactly seven source-backed mission tracks.")
+    _check(missions.size() == 9, "Expected exactly nine evidence-backed mission tracks.")
     var seen_ids: Dictionary = {}
     for mission in missions:
         _check(mission.is_valid(), "Mission definition failed validation: " + String(mission.mission_id))
@@ -115,6 +115,63 @@ func _test_science_models() -> void:
     _near(float(hydraulics.series[0].points[0].y_error), 0.598576912102224, 1e-10, "OpenFlume first standard deviation must be preserved.")
     var invalid_flume_condition := science.run_experiment(&"openflume_piv", {"gate_condition_code": 20.0})
     _check(invalid_flume_condition.status == "error", "Unsupported OpenFlume condition codes must be rejected.")
+    var exoplanets := science.run_experiment(&"exoplanet_population", {
+        "minimum_discovery_year": 1992.0,
+        "discovery_method_code": 0.0,
+        "maximum_radius_earth": 50.0,
+        "maximum_orbital_period_days": 36500.0
+    })
+    _check(exoplanets.status == "ok", "NASA Exoplanet Archive catalogue should load and filter.")
+    _check(int(exoplanets.metrics.source_catalogue_rows) == 6451, "NASA snapshot must contain 6,451 confirmed-planet rows.")
+    _check(int(exoplanets.metrics.filtered_planet_count) > 5000, "NASA population filter should preserve thousands of complete measured planet records.")
+    _check(exoplanets.series[0].style == "scatter", "NASA catalogue radii and periods should render as a scatter plot.")
+    _check(exoplanets.series[0].points.size() > 5000, "Exoplanet scatter should include the valid filtered source catalogue.")
+    _check(exoplanets.additional_series[0].points.size() > 25, "Exoplanet discovery counts should cover the source observation years.")
+    _check(exoplanets.visualization_planets.size() >= 3, "3D exoplanet atlas should receive multiple real catalogue planet records.")
+    var transit_exoplanets := science.run_experiment(&"exoplanet_population", {
+        "minimum_discovery_year": 1992.0,
+        "discovery_method_code": 1.0,
+        "maximum_radius_earth": 50.0,
+        "maximum_orbital_period_days": 36500.0
+    })
+    _check(transit_exoplanets.status == "ok", "Transit-only exoplanet filter should return archive records.")
+    _check(int(transit_exoplanets.metrics.filtered_planet_count) < int(exoplanets.metrics.filtered_planet_count), "Discovery-method filter should reduce the NASA catalogue population.")
+
+    var battery := science.run_experiment(&"battery_ocv", {
+        "battery_index": 1.0,
+        "conditioning_code": 0.0,
+        "soc_percent": 80.0
+    })
+    _check(battery.status == "ok", "Measured battery OCV relaxation trace should load.")
+    _check(battery.series[0].points.size() == 1441, "Battery source trace should preserve all 1,441 one-minute measurements.")
+    _check(battery.reference_series.points.size() == 1441, "Matching opposite-conditioning battery trace should be shown separately.")
+    _check(str(battery.metrics.chemistry) == "LiFePO4", "Battery cell chemistry must match source metadata.")
+    _near(float(battery.metrics.source_sampling_interval_minutes), 1.0, 1e-12, "Battery source sampling interval should remain one minute.")
+    _near(float(battery.metrics.ocv_after_24h_V), float(battery.series[0].points.back().y), 1e-12, "24-hour OCV metric must be read from the final measured source row.")
+    for cell_index in range(1, 9):
+        var cell_result := science.run_experiment(&"battery_ocv", {
+            "battery_index": float(cell_index),
+            "conditioning_code": 0.0,
+            "soc_percent": 100.0
+        })
+        _check(cell_result.status == "ok", "Full-charge source trace must load for battery index " + str(cell_index))
+        if cell_result.status == "ok":
+            _check(cell_result.series[0].points.size() == 1441, "Every cell trace should preserve 1,441 source rows.")
+            _check(not str(cell_result.metrics.chemistry).is_empty(), "Every measured cell should retain its source chemistry label.")
+
+    var nimh_battery := science.run_experiment(&"battery_ocv", {
+        "battery_index": 8.0,
+        "conditioning_code": 0.0,
+        "soc_percent": 100.0
+    })
+    _check(nimh_battery.status == "ok", "NiMH full-charge source trace should load.")
+    _check(str(nimh_battery.metrics.chemistry) == "NiMH", "NiMH source metadata should not be confused with lithium-ion chemistry.")
+    var unavailable_battery_soc := science.run_experiment(&"battery_ocv", {
+        "battery_index": 1.0,
+        "conditioning_code": 0.0,
+        "soc_percent": 0.0
+    })
+    _check(unavailable_battery_soc.status == "error", "Unavailable battery/SOC combinations must be rejected, never interpolated.")
     var invalid := science.run_experiment(&"beam", {"span_m": -1.0})
     _check(invalid.status == "error", "Invalid physical parameters must be rejected.")
     var unknown := science.run_experiment(&"unknown", {})
@@ -150,6 +207,37 @@ func _test_experimental_dataset() -> void:
     _check(_count_nonempty_lines(EARTHQUAKE_PATH) == 14478, "USGS catalogue must contain a header plus 14,477 event rows.")
     _check(_count_nonempty_lines("res://data/experimental/chemistry/nist_2008_bentz_striebel_rate_table.csv") == 18, "NIST acetaldehyde table must contain 17 source values plus header.")
     _check(_count_nonempty_lines("res://data/experimental/diffusion/measured_alexa647_coefficients.csv") == 4, "Alexa 647 table must contain three measurements plus header.")
+    _check(_count_nonempty_lines("res://data/experimental/astronomy/nasa_pscomppars_2026-11-03.csv") == 6452, "NASA PSCompPars snapshot must contain a header plus 6,451 source planets.")
+    var expected_battery_columns := {
+        "charge_apr": ["BATT_001_OCV_V_20-SOC", "BATT_001_OCV_V_40-SOC", "BATT_001_OCV_V_50-SOC", "BATT_001_OCV_V_60-SOC", "BATT_001_OCV_V_80-SOC", "BATT_001_OCV_V_100-SOC"],
+        "discharge_apr": ["BATT_001_OCV_V_00-SOC", "BATT_001_OCV_V_20-SOC", "BATT_001_OCV_V_40-SOC", "BATT_001_OCV_V_50-SOC", "BATT_001_OCV_V_60-SOC", "BATT_001_OCV_V_80-SOC"],
+        "charge_bse": ["BATT_002_OCV_V_50-SOC", "BATT_002_OCV_V_60-SOC", "BATT_002_OCV_V_100-SOC"],
+        "discharge_bse": ["BATT_002_OCV_V_00-SOC", "BATT_002_OCV_V_50-SOC", "BATT_002_OCV_V_60-SOC"],
+        "charge_sg": ["BATT_003_OCV_V_100-SOC"], "discharge_sg": ["BATT_003_OCV_V_00-SOC"],
+        "charge_lg": ["BATT_004_OCV_V_100-SOC"], "discharge_lg": ["BATT_004_OCV_V_00-SOC"],
+        "charge_oem": ["BATT_005_OCV_V_100-SOC"], "discharge_oem": ["BATT_005_OCV_V_00-SOC"],
+        "charge_li": ["BATT_006_OCV_V_100-SOC"], "discharge_li": ["BATT_006_OCV_V_00-SOC"],
+        "charge_ar": ["BATT_007_OCV_V_100-SOC"], "discharge_ar": ["BATT_007_OCV_V_00-SOC"],
+        "charge_au": ["BATT_008_OCV_V_100-SOC"], "discharge_au": ["BATT_008_OCV_V_00-SOC"]
+    }
+    var verified_battery_traces := 0
+    for source_key: String in expected_battery_columns:
+        var source_path := "res://data/experimental/electrochemistry/ocv_relaxation_24h__24h_" + source_key + ".csv"
+        var source_file := FileAccess.open(source_path, FileAccess.READ)
+        if source_file == null:
+            _check(false, "Could not open battery source columns: " + source_path)
+            continue
+        var source_headers := source_file.get_csv_line()
+        source_file.close()
+        for expected_column: String in expected_battery_columns[source_key]:
+            verified_battery_traces += 1
+            _check(source_headers.has(expected_column), "Battery source header missing recorded trace " + expected_column + " in " + source_key)
+    _check(verified_battery_traces == 30, "Battery OCV test must verify all 30 source traces.")
+
+    for source_code in ["apr", "bse", "sg", "lg", "oem", "li", "ar", "au"]:
+        for condition in ["charge", "discharge"]:
+            var battery_path := "res://data/experimental/electrochemistry/ocv_relaxation_24h__24h_" + condition + "_" + source_code + ".csv"
+            _check(_count_nonempty_lines(battery_path) == 1442, "Battery OCV source file must retain header plus 1,441 measurement samples: " + battery_path)
 
 
 func _count_nonempty_lines(path: String) -> int:
@@ -234,7 +322,7 @@ func _test_application_flow() -> void:
         await process_frame
         return
 
-    var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv"]
+    var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
     for mission_id: StringName in mission_ids:
         app.call("_open_mission", mission_id)
         await process_frame
@@ -254,6 +342,10 @@ func _test_application_flow() -> void:
             _check(lab.get_node_or_null("EarthquakeGlobe") is MeshInstance3D, "Earthquake 3D globe should be created.")
         elif mission_id == &"openflume_piv":
             _check(lab.get_node_or_null("MeasuredPIVProfile") is Node3D, "Measured PIV profile visualisation should be created.")
+        elif mission_id == &"exoplanet_population":
+            _check(lab.get_node_or_null("ExoplanetPopulationAtlas") is Node3D, "NASA catalogue-driven 3D planetary atlas should be created.")
+        elif mission_id == &"battery_ocv":
+            _check(lab.get_node_or_null("BatteryChemistryArray") is Node3D, "Eight-cell electrochemistry stage should be created.")
         var hud: RigorExperimentHUD = null
         for child in lab.get_children():
             if child is CanvasLayer:
@@ -283,6 +375,16 @@ func _test_application_flow() -> void:
                 _check((hud.get("_parameter_controls") as Dictionary).has("minimum_magnitude"), "Earthquake magnitude filter control should exist.")
             elif mission_id == &"climate_co2":
                 _check((hud.get("_parameter_controls") as Dictionary).has("baseline_year"), "Climate baseline-year control should exist.")
+            elif mission_id == &"exoplanet_population":
+                var exoplanet_controls: Dictionary = hud.get("_parameter_controls")
+                _check(exoplanet_controls.get("discovery_method_code") is OptionButton, "Exoplanet discovery method should be a labelled dropdown.")
+                _check((exoplanet_controls["discovery_method_code"] as OptionButton).get_item_text(0) == "All methods", "Exoplanet method dropdown should use human-readable labels.")
+            elif mission_id == &"battery_ocv":
+                var battery_controls: Dictionary = hud.get("_parameter_controls")
+                _check(battery_controls.get("battery_index") is OptionButton, "Battery cell selector should be a dropdown.")
+                _check(battery_controls.get("conditioning_code") is OptionButton, "Battery conditioning selector should be a dropdown.")
+                _check(battery_controls.get("soc_percent") is OptionButton, "Battery SOC selector should be a dropdown.")
+                _check((battery_controls["battery_index"] as OptionButton).get_item_text(0).contains("LiFePO4"), "Battery dropdown should show the actual cell chemistry, not a numeric ID.")
             if xr_viewport != null:
                 lab.call("set_xr_mode", true, xr_viewport)
                 _check(hud.get_parent() == xr_viewport, "Experiment HUD should reparent to the 3D XR viewport.")

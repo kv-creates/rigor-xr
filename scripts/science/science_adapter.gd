@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RigorScienceAdapter
 
-const MODEL_VERSION := "rigor-science-1.3.0"
+const MODEL_VERSION := "rigor-science-1.4.0"
 const EXPERIMENTAL_PENDULUM_PATH := "res://data/experimental/pendulum/len1_cond1_1.csv"
 const EXPERIMENTAL_BEAM_PATH := "res://data/experimental/beam/cantilever_acceleration_downsampled.csv"
 const EXPERIMENTAL_CHEMISTRY_PATH := "res://data/experimental/chemistry/nist_2008_bentz_striebel_rate_table.csv"
@@ -10,6 +10,19 @@ const NOAA_MLO_PATH := "res://data/experimental/environment/noaa_mlo_monthly_co2
 const NOAA_GLOBAL_PATH := "res://data/experimental/environment/noaa_global_monthly_co2.csv"
 const EARTHQUAKE_PATH := "res://data/experimental/geoscience/usgs_world_m6_plus_since_1900.csv"
 const OPENFLUME_PIV_PATH := "res://data/experimental/hydraulics/openflume_piv_speed_profiles.csv"
+const NASA_EXOPLANET_PATH := "res://data/experimental/astronomy/nasa_pscomppars_2026-11-03.csv"
+const BATTERY_DATA_DIR := "res://data/experimental/electrochemistry"
+const BATTERY_SOURCE_CODES := ["", "apr", "bse", "sg", "lg", "oem", "li", "ar", "au"]
+const BATTERY_METADATA := {
+    1: {"cell_id":"BATT_001", "name":"Lithium Werks APR", "chemistry":"LiFePO4", "capacity_mah":1100.0, "nominal_voltage_v":3.3, "internal_resistance_mohm":12.6, "form_factor":"18650"},
+    2: {"cell_id":"BATT_002", "name":"BSE", "chemistry":"LiFePO4", "capacity_mah":1500.0, "nominal_voltage_v":3.2, "internal_resistance_mohm":35.0, "form_factor":"18650"},
+    3: {"cell_id":"BATT_003", "name":"Samsung SG", "chemistry":"NMC", "capacity_mah":2500.0, "nominal_voltage_v":3.6, "internal_resistance_mohm":18.0, "form_factor":"18650"},
+    4: {"cell_id":"BATT_004", "name":"LG", "chemistry":"LiCoO2", "capacity_mah":1500.0, "nominal_voltage_v":3.65, "internal_resistance_mohm":20.0, "form_factor":"18650"},
+    5: {"cell_id":"BATT_005", "name":"Shenzhen OEM", "chemistry":"LiCoO2", "capacity_mah":1200.0, "nominal_voltage_v":3.7, "internal_resistance_mohm":30.0, "form_factor":"18650"},
+    6: {"cell_id":"BATT_006", "name":"Liter Energy LI", "chemistry":"LiPo", "capacity_mah":2500.0, "nominal_voltage_v":3.7, "internal_resistance_mohm":47.0, "form_factor":"10450"},
+    7: {"cell_id":"BATT_007", "name":"ARTS Energy AR", "chemistry":"NiCd", "capacity_mah":800.0, "nominal_voltage_v":1.2, "internal_resistance_mohm":30.0, "form_factor":"AA"},
+    8: {"cell_id":"BATT_008", "name":"Auchan AU", "chemistry":"NiMH", "capacity_mah":1500.0, "nominal_voltage_v":1.2, "internal_resistance_mohm":35.0, "form_factor":"AA"}
+}
 
 
 func run_experiment(mission_id: StringName, parameters: Dictionary, prediction: Dictionary = {}) -> Dictionary:
@@ -33,6 +46,10 @@ func run_experiment(mission_id: StringName, parameters: Dictionary, prediction: 
             result = _run_earthquake_catalog(parameters)
         &"openflume_piv":
             result = _run_openflume_piv(parameters)
+        &"exoplanet_population":
+            result = _run_exoplanet_population(parameters)
+        &"battery_ocv":
+            result = _run_battery_ocv(parameters)
         _:
             return _error("Unknown mission ID: " + String(mission_id))
 
@@ -76,6 +93,19 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
             }
         &"openflume_piv":
             bounds = {"gate_condition_code": Vector2(9.0, 40.0)}
+        &"exoplanet_population":
+            bounds = {
+                "minimum_discovery_year": Vector2(1992.0, 2026.0),
+                "discovery_method_code": Vector2(0.0, 7.0),
+                "maximum_radius_earth": Vector2(0.2, 50.0),
+                "maximum_orbital_period_days": Vector2(1.0, 36500.0)
+            }
+        &"battery_ocv":
+            bounds = {
+                "battery_index": Vector2(1.0, 8.0),
+                "conditioning_code": Vector2(0.0, 1.0),
+                "soc_percent": Vector2(0.0, 100.0)
+            }
         _:
             return {"ok": false, "message": "No validated model exists for this mission."}
 
@@ -90,6 +120,15 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
             return {"ok": false, "message": key + " is outside the validated educational range."}
     if mission_id == &"openflume_piv" and not [9, 13, 17, 22, 27, 33, 40].has(int(round(float(p["gate_condition_code"])))):
         return {"ok": false, "message": "Select one of the seven measured OpenFlume source condition codes."}
+    if mission_id == &"exoplanet_population" and not [0, 1, 2, 3, 4, 5, 6, 7].has(int(round(float(p["discovery_method_code"])))):
+        return {"ok": false, "message": "Select a discovery-method code listed in the catalogue control."}
+    if mission_id == &"battery_ocv":
+        if not [1, 2, 3, 4, 5, 6, 7, 8].has(int(round(float(p["battery_index"])))):
+            return {"ok": false, "message": "Select one of the eight battery cells in the source dataset."}
+        if not [0, 1].has(int(round(float(p["conditioning_code"])))):
+            return {"ok": false, "message": "Conditioning must be charge (0) or discharge (1)."}
+        if not [0, 20, 40, 50, 60, 80, 100].has(int(round(float(p["soc_percent"])))):
+            return {"ok": false, "message": "Select a source-recorded SOC level: 0, 20, 40, 50, 60, 80, or 100 percent."}
     return {"ok": true}
 
 
@@ -649,6 +688,296 @@ func _load_openflume_piv_profile(condition_code: int) -> Array[Dictionary]:
     file.close()
     return points
 
+
+
+
+
+func _run_exoplanet_population(p: Dictionary) -> Dictionary:
+    if not FileAccess.file_exists(NASA_EXOPLANET_PATH):
+        return _error("The NASA Exoplanet Archive snapshot is missing.")
+    var file := FileAccess.open(NASA_EXOPLANET_PATH, FileAccess.READ)
+    if file == null:
+        return _error("The NASA Exoplanet Archive snapshot could not be opened.")
+    var header := file.get_csv_line()
+    var name_index := header.find("pl_name")
+    var year_index := header.find("disc_year")
+    var method_index := header.find("discoverymethod")
+    var radius_index := header.find("pl_rade")
+    var period_index := header.find("pl_orbper")
+    var distance_index := header.find("sy_dist")
+    var temperature_index := header.find("pl_eqt")
+    if min(name_index, year_index, method_index, radius_index, period_index) < 0:
+        file.close()
+        return _error("NASA catalogue schema does not match the documented PSCompPars snapshot.")
+
+    var minimum_year := int(round(float(p["minimum_discovery_year"])))
+    var method_code := int(round(float(p["discovery_method_code"])))
+    var maximum_radius := float(p["maximum_radius_earth"])
+    var maximum_period := float(p["maximum_orbital_period_days"])
+    var selected_method := _exoplanet_method_from_code(method_code)
+    var points: Array[Dictionary] = []
+    var visual_records: Array[Dictionary] = []
+    var radii: Array[float] = []
+    var periods: Array[float] = []
+    var annual_counts: Dictionary = {}
+    var method_counts: Dictionary = {}
+    var total_catalogue_rows := 0
+    var filtered_rows := 0
+
+    while not file.eof_reached():
+        var columns := file.get_csv_line()
+        if columns.size() <= max(radius_index, period_index, method_index, year_index, name_index):
+            continue
+        if not columns[year_index].is_valid_int():
+            continue
+        total_catalogue_rows += 1
+        var year := int(columns[year_index])
+        var method := str(columns[method_index]).strip_edges()
+        if year < minimum_year:
+            continue
+        if method_code > 0 and method != selected_method and not (method_code == 7 and not ["Transit", "Radial Velocity", "Microlensing", "Imaging", "Transit Timing Variations", "Eclipse Timing Variations"].has(method)):
+            continue
+        if not columns[radius_index].is_valid_float() or not columns[period_index].is_valid_float():
+            continue
+        var radius := float(columns[radius_index])
+        var period := float(columns[period_index])
+        if radius <= 0.0 or radius > maximum_radius or period <= 0.0 or period > maximum_period:
+            continue
+
+        filtered_rows += 1
+        annual_counts[year] = int(annual_counts.get(year, 0)) + 1
+        method_counts[method] = int(method_counts.get(method, 0)) + 1
+        radii.append(radius)
+        periods.append(period)
+        points.append({
+            "x": log(period) / log(10.0),
+            "y": radius,
+            "size": clampf(sqrt(radius) * 2.4, 2.0, 8.0)
+        })
+
+        if visual_records.size() < 6451:
+            var visual_record := {
+                "name": str(columns[name_index]),
+                "radius_earth": radius,
+                "orbital_period_days": period,
+                "discovery_method": method,
+                "discovery_year": year
+            }
+            if distance_index >= 0 and columns.size() > distance_index and columns[distance_index].is_valid_float():
+                visual_record["system_distance_pc"] = float(columns[distance_index])
+            if temperature_index >= 0 and columns.size() > temperature_index and columns[temperature_index].is_valid_float():
+                visual_record["equilibrium_temperature_k"] = float(columns[temperature_index])
+            visual_records.append(visual_record)
+    file.close()
+
+    if filtered_rows < 2:
+        return _error("No complete NASA catalogue rows match the selected filters.")
+
+    radii.sort()
+    periods.sort()
+    var median_radius := _median_float_array(radii)
+    var median_period := _median_float_array(periods)
+    var years: Array = annual_counts.keys()
+    years.sort()
+    var annual_points: Array[Dictionary] = []
+    for year in years:
+        annual_points.append({"x": float(year), "y": float(annual_counts[year])})
+
+    var representative_planets: Array[Dictionary] = []
+    var bands: Array = [Vector2(0.2, 1.5), Vector2(1.5, 2.5), Vector2(2.5, 4.0), Vector2(4.0, 50.0)]
+    var band_names := ["Terrestrial-size", "Super-Earth-size", "Sub-Neptune-size", "Giant-size"]
+    for band_index in range(bands.size()):
+        var band: Vector2 = bands[band_index]
+        for record: Dictionary in visual_records:
+            var radius := float(record["radius_earth"])
+            if radius >= band.x and radius < band.y:
+                var picked := record.duplicate(true)
+                picked["display_class"] = band_names[band_index]
+                representative_planets.append(picked)
+                break
+
+    var method_summary := ""
+    for method_name in method_counts:
+        method_summary += str(method_name) + ": " + str(method_counts[method_name]) + "  "
+    return {
+        "status": "ok",
+        "summary": str(filtered_rows) + " NASA catalogue planets match the selected filters. Median radius is " + String.num(median_radius, 2) + " Earth radii; median orbital period is " + String.num(median_period, 2) + " days.",
+        "metrics": {
+            "source_catalogue_rows": total_catalogue_rows,
+            "filtered_planet_count": filtered_rows,
+            "median_planet_radius_earth": median_radius,
+            "median_orbital_period_days": median_period,
+            "minimum_discovery_year": minimum_year,
+            "discovery_method_filter": "All" if method_code == 0 else selected_method if method_code < 7 else "Other methods",
+            "discovery_method_counts": method_counts,
+            "method_distribution_summary": method_summary.strip_edges()
+        },
+        "assumptions": [
+            "Source is the NASA Exoplanet Archive PSCompPars confirmed-planet composite table snapshot downloaded 2026-11-03 (6,451 source rows).",
+            "PSCompPars provides one composite row per planet for population analysis. NASA cautions that parameters within a row may be selected from different literature references and may not form one self-consistent published solution.",
+            "The displayed x-axis is log10 of the source orbital period in days; the original source values are not altered.",
+            "Catalogue rows without a positive radius and orbital period, or outside the requested filters, are excluded from the scatter plot. Missing values are not imputed.",
+            "Discovery counts are aggregate counts of this fixed archive snapshot, not rates of future discoveries.",
+            "Discovery methods have different selection biases. This catalogue is not an unbiased census of all planetary systems.",
+            "The 3D atlas selects real catalogue rows but uses logarithmic visual spacing and non-physical planet scales. It is a visual index, not an orbital mechanics simulation."
+        ],
+        "series": [{
+            "label": "NASA CONFIRMED EXOPLANET CATALOGUE",
+            "x_unit": "log10 orbital period (days)",
+            "y_unit": "planet radius (Earth radii)",
+            "points": points,
+            "style": "scatter",
+            "evidence_type": "catalogue"
+        }],
+        "additional_series": [{
+            "label": "NASA catalogue discoveries by year",
+            "x_unit": "discovery year",
+            "y_unit": "confirmed planets in snapshot",
+            "points": annual_points,
+            "style": "line",
+            "evidence_type": "catalogue aggregation"
+        }],
+        "visualization_planets": representative_planets,
+        "evidence_source": "NASA Exoplanet Archive / Planetary Systems Composite Parameters / snapshot 2026-11-03"
+    }
+
+
+func _exoplanet_method_from_code(code: int) -> String:
+    match code:
+        1: return "Transit"
+        2: return "Radial Velocity"
+        3: return "Microlensing"
+        4: return "Imaging"
+        5: return "Transit Timing Variations"
+        6: return "Eclipse Timing Variations"
+        _: return ""
+
+
+func _median_float_array(values: Array[float]) -> float:
+    if values.is_empty():
+        return 0.0
+    var middle := values.size() / 2
+    if values.size() % 2 == 1:
+        return values[middle]
+    return (values[middle - 1] + values[middle]) * 0.5
+
+
+func _run_battery_ocv(p: Dictionary) -> Dictionary:
+    var battery_index := int(round(float(p["battery_index"])))
+    var conditioning_code := int(round(float(p["conditioning_code"])))
+    var soc_percent := int(round(float(p["soc_percent"])))
+    var metadata: Dictionary = BATTERY_METADATA[battery_index]
+    var selected := _load_battery_ocv_trace(battery_index, conditioning_code, soc_percent)
+    var points: Array[Dictionary] = selected.get("points", [])
+    if points.size() != 1441:
+        return _error(str(selected.get("message", "The selected battery/SOC combination is not present in the source dataset.")))
+
+    var opposite_code := 1 - conditioning_code
+    var opposite := _load_battery_ocv_trace(battery_index, opposite_code, soc_percent)
+    var opposite_points: Array[Dictionary] = opposite.get("points", [])
+    var initial_voltage := float(points[0]["y"])
+    var one_hour_voltage := _battery_voltage_at(points, 1.0)
+    var six_hour_voltage := _battery_voltage_at(points, 6.0)
+    var final_voltage := float(points.back()["y"])
+    var duration_hours := float(points.back()["x"])
+    var condition_label := "charge-conditioned" if conditioning_code == 0 else "discharge-conditioned"
+    var reference: Dictionary = {}
+    if opposite_points.size() == 1441:
+        reference = {
+            "label": "OPPOSITE CONDITIONING / REAL SOURCE MEASUREMENTS",
+            "x_unit": "relaxation time (h)",
+            "y_unit": "open-circuit voltage (V)",
+            "points": opposite_points,
+            "style": "line",
+            "evidence_type": "observed"
+        }
+    var summary := str(metadata["cell_id"]) + " / " + str(metadata["chemistry"]) + " / " + str(soc_percent) + "% SOC / " + condition_label + ". Measured OCV changes from " + String.num(initial_voltage, 4) + " V to " + String.num(final_voltage, 4) + " V across " + String.num(duration_hours, 1) + " h."
+    if opposite_points.is_empty():
+        summary += " No opposite-conditioning trace exists for this SOC in the published source file."
+    return {
+        "status": "ok",
+        "summary": summary,
+        "metrics": {
+            "battery_index": battery_index,
+            "battery_id": str(metadata["cell_id"]),
+            "chemistry": str(metadata["chemistry"]),
+            "manufacturer_source_code": BATTERY_SOURCE_CODES[battery_index],
+            "nominal_capacity_mAh": float(metadata["capacity_mah"]),
+            "nominal_voltage_V": float(metadata["nominal_voltage_v"]),
+            "internal_resistance_mOhm": float(metadata["internal_resistance_mohm"]),
+            "conditioning": "charge" if conditioning_code == 0 else "discharge",
+            "soc_percent": soc_percent,
+            "initial_ocv_V": initial_voltage,
+            "ocv_after_1h_V": one_hour_voltage,
+            "ocv_after_6h_V": six_hour_voltage,
+            "ocv_after_24h_V": final_voltage,
+            "total_relaxation_change_mV": (final_voltage - initial_voltage) * 1000.0,
+            "source_samples": points.size(),
+            "source_sampling_interval_minutes": 1.0
+        },
+        "assumptions": [
+            "Every point in the plot is read directly from the selected 24-hour OCV source CSV. No point is generated, smoothed, resampled, or interpolated.",
+            "The source measurement starts after charge/discharge conditioning when the source/load is disconnected; this is an OCV relaxation trace, not a load-under-current voltage curve.",
+            "The source reports ambient temperature 23 °C ± 2 °C, ambient relative humidity 65 ± 20% RH, a 60-second sampling interval, and 10 GΩ instrument input impedance.",
+            "Cell chemistry, nominal capacity, nominal voltage and internal resistance are source-reported metadata; they are not recalculated by RIGOR.",
+            "Where a same-cell, same-SOC opposite-conditioning trace exists, it is shown as a separate source-measured comparison. Missing SOC traces are not estimated.",
+            "The app does not claim to estimate state of charge, state of health, remaining useful life, or battery safety from this relaxation record."
+        ],
+        "series": [{
+            "label": "MEASURED OPEN-CIRCUIT VOLTAGE / " + str(metadata["cell_id"]) + " / " + str(soc_percent) + "% SOC",
+            "x_unit": "relaxation time (h)",
+            "y_unit": "open-circuit voltage (V)",
+            "points": points,
+            "style": "line",
+            "evidence_type": "observed"
+        }],
+        "reference_series": reference,
+        "battery_metadata": metadata,
+        "visualization_battery_index": battery_index,
+        "evidence_source": "Voicila et al. / IEEE DataPort DOI 10.21227/651q-8v82 / CC BY 4.0"
+    }
+
+
+func _load_battery_ocv_trace(battery_index: int, conditioning_code: int, soc_percent: int) -> Dictionary:
+    if battery_index < 1 or battery_index >= BATTERY_SOURCE_CODES.size():
+        return {"points": [], "message": "Unknown battery index."}
+    var condition := "charge" if conditioning_code == 0 else "discharge"
+    var code := str(BATTERY_SOURCE_CODES[battery_index])
+    var path := BATTERY_DATA_DIR.path_join("ocv_relaxation_24h__24h_" + condition + "_" + code + ".csv")
+    if not FileAccess.file_exists(path):
+        return {"points": [], "message": "The selected source CSV is missing."}
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null:
+        return {"points": [], "message": "The selected source CSV could not be opened."}
+    var headers := file.get_csv_line()
+    var column_name := str(BATTERY_METADATA[battery_index]["cell_id"]) + "_OCV_V_" + ("%02d" % soc_percent) + "-SOC"
+    var value_index := headers.find(column_name)
+    if value_index < 0:
+        file.close()
+        return {"points": [], "message": "This cell and conditioning mode do not contain a measured " + str(soc_percent) + "% SOC trace. Select an SOC level listed in that CSV's source README."}
+    var points: Array[Dictionary] = []
+    while not file.eof_reached():
+        var columns := file.get_csv_line()
+        if columns.size() <= value_index or columns.is_empty():
+            continue
+        if not columns[0].is_valid_float() or not columns[value_index].is_valid_float():
+            continue
+        points.append({"x": float(columns[0]), "y": float(columns[value_index])})
+    file.close()
+    return {"points": points, "source_column": column_name, "path": path}
+
+
+func _battery_voltage_at(points: Array[Dictionary], hour: float) -> float:
+    var closest_value := float(points[0]["y"])
+    var closest_delta := INF
+    for point: Dictionary in points:
+        var delta := absf(float(point["x"]) - hour)
+        if delta < closest_delta:
+            closest_delta = delta
+            closest_value = float(point["y"])
+        if delta < 0.0001:
+            break
+    return closest_value
 
 
 

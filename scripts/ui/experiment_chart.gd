@@ -25,12 +25,18 @@ func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, size), PLOT_BG, true)
     var panel_series: Array = []
     if not _primary.is_empty():
-        panel_series.append({"series": _primary, "heading": "CALCULATED / PRIMARY SERIES", "colour": MODEL})
+        var primary_type := str(_primary[0].get("evidence_type", "calculated"))
+        var primary_heading := "CALCULATED / PRIMARY SERIES"
+        if primary_type == "observed":
+            primary_heading = "OBSERVED / SOURCE MEASUREMENTS"
+        elif primary_type == "catalogue":
+            primary_heading = "MEASURED CATALOGUE / SOURCE PARAMETERS"
+        panel_series.append({"series": _primary, "heading": primary_heading, "colour": MODEL})
     if not _reference.is_empty() and not Array(_reference.get("points", [])).is_empty():
         panel_series.append({"series": [{"label": str(_reference.get("label", "SOURCE REFERENCE")), "points": _reference.get("points", []), "style": str(_reference.get("style", "line"))}], "heading": "SOURCE MEASUREMENTS / REFERENCE", "colour": REFERENCE})
     for additional: Variant in _additional:
         if additional is Dictionary and not Array(additional.get("points", [])).is_empty():
-            panel_series.append({"series": [additional], "heading": "PROCESSED SOURCE SERIES / SEPARATE", "colour": Color("#9DADF2")})
+            panel_series.append({"series": [additional], "heading": "SOURCE-DERIVED AGGREGATION / SEPARATE", "colour": Color("#9DADF2")})
     if panel_series.is_empty():
         return
     var panel_gap := 4.0

@@ -37,7 +37,8 @@ func is_valid() -> bool:
                 return false
             var default_is_available := false
             for option: Variant in options:
-                if (option is int or option is float) and is_equal_approx(float(option), default_value):
+                var option_value: Variant = option.get("value", null) if option is Dictionary else option
+                if (option_value is int or option_value is float) and is_equal_approx(float(option_value), default_value):
                     default_is_available = true
                     break
             if not default_is_available:

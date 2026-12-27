@@ -28,10 +28,12 @@ Invalid input returns status = "error" and a message. Do not clamp invalid input
 - climate_co2: baseline_year
 - earthquake_catalog: start_year, minimum_magnitude
 - openflume_piv: gate_condition_code (only the seven source codes)
+- exoplanet_population: minimum_discovery_year, discovery_method_code, maximum_radius_earth, maximum_orbital_period_days
+- battery_ocv: battery_index, conditioning_code (0 = charge, 1 = discharge), soc_percent (recorded source levels only)
 
 ## Data rule
 
-Every source file and its licence/provenance README lives under data/experimental/. Do not create substitute measurements, synthetic traces, or synthetic physical coordinate axes. Where the CSV does not supply a coordinate (OpenFlume PIV), use row index only and label the limitation.
+Every source file and its licence/provenance README lives under data/experimental/. Do not create substitute measurements, synthetic traces, or synthetic physical coordinate axes. Where the CSV does not supply a coordinate (OpenFlume PIV), use row index only and label the limitation. NASA uses a dated PSCompPars snapshot, not a live query. Battery cell/SOC combinations must be checked against the actual CSV header; unavailable traces must be rejected.
 
 ## Blind replication
 

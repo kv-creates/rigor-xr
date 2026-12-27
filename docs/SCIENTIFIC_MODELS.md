@@ -62,6 +62,30 @@ The learner selects one of the source condition codes (09, 13, 17, 22, 27, 33 or
 
 **Critical coordinate boundary:** the source CSV files contain no physical coordinate column. The x-axis is source row order only. RIGOR does not label this as depth, channel height, wall distance or millimetres. The error bars are the source's reported standard deviation, not confidence intervals or standard errors.
 
+## 8. Astronomy — NASA confirmed exoplanet population
+
+**Archive evidence:** the bundled NASA Exoplanet Archive Planetary Systems Composite Parameters (PSCompPars) snapshot contains 6,451 confirmed-planet rows and was downloaded on 3 November 2026. Retained fields include planet designation, discovery year, discovery method/facility, planet radius (Earth radii), orbital period (days), system distance (parsecs), and equilibrium-temperature estimate (kelvin). The exact SQL/TAP selection is recorded in the data README.
+
+**Population analysis:** users filter by earliest discovery year, discovery method, maximum planet radius, and maximum orbital period. Missing or invalid radius/period values are excluded and not imputed. The app calculates median radius and period, groups archive rows by discovery year and method, and plots log10(orbital period in days) against planet radius.
+
+**Critical archive boundary:** PSCompPars is a composite population table. NASA cautions that values for a planet can be compiled from different source references and may not constitute one self-consistent solution from one paper. This mission analyses discovery-population patterns; it does not replace the cited literature solution for a specific planet.
+
+**3D catalogue atlas:** the atlas selects actual planet rows from the filtered NASA snapshot. Log-spaced orbit placement and displayed radii are schematic, not to scale. It is not a dynamical simulation and does not claim that the selected planets orbit one star.
+
+Source: NASA Exoplanet Archive, Planetary Systems Composite Parameters, https://exoplanetarchive.ipac.caltech.edu/. Snapshot: 3 November 2026. Query and fields are documented in data/experimental/astronomy/README.md.
+
+## 9. Electrochemistry — battery open-circuit-voltage relaxation
+
+**Measured evidence:** the included IEEE DataPort dataset contains 30 measured 24-hour open-circuit-voltage relaxation traces across eight rechargeable cells and six chemistries: LiFePO4, NMC, LiCoO2, LiPo, NiCd and NiMH. Each trace has 1,441 timestamped observations at one-minute intervals from 0 to 24 hours. The source reports 23 °C ± 2 °C and 65 ± 20% RH, with 10 GΩ instrument input impedance. All 16 original charge/discharge CSVs are included unchanged under CC BY 4.0.
+
+**Interactive investigation:** the learner selects a source cell, charge or discharge conditioning, and one of the recorded SOC levels. The parser reads the exact cell/SOC column. Where a same-cell/same-SOC opposite-conditioning trace exists, it is shown in a separate reference panel. A combination absent from the source files is rejected; RIGOR does not interpolate or invent a missing trace.
+
+**Source-derived summaries:** initial OCV, OCV at 1 h, 6 h and 24 h, and total relaxation change in mV are calculated from the actual CSV rows. Cell chemistry, manufacturer/source code, form factor, capacity, nominal voltage and internal resistance are source-reported metadata.
+
+**Limitations:** this investigates OCV relaxation after disconnecting the source/load. It is not a loaded discharge curve, BMS algorithm, SOC estimator, state-of-health estimator, remaining-useful-life predictor or battery-safety assessment. Do not compare voltage magnitude across different chemistries as if the cells had identical nominal voltage and capacity.
+
+Source: Voicila, I.-T.; Enache, B.-A.; Vilciu, I.; Seritan, G.-C. (2026), *24-hour raw OCV relaxation dataset for rechargeable batteries with different chemistries*, IEEE DataPort v1, DOI 10.21227/651q-8v82. CC BY 4.0.
+
 ## Validation suite
 
 The automated tests compare implementations against independent equations or source-record values and check source-file integrity:
@@ -72,7 +96,9 @@ The automated tests compare implementations against independent equations or sou
 - NOAA MLO/global monthly row counts, baseline calculation and realistic source range;
 - earthquake catalogue row count, threshold filtering, and actual epicentre sample generation;
 - OpenFlume 58-point condition selection and exact first source velocity/standard deviation;
+- NASA snapshot row count, filter behaviour, catalogue scatter population and annual grouping;
+- all 16 battery CSV row counts, exact measured APR charge/discharge traces, chemistry metadata and rejection of unavailable SOC combinations;
 - source CSV row counts, invalid parameters, capsule save/load and omission of the original prediction/outcome;
-- desktop app boot, all seven mission entries, HUD creation, world-space XR interface, mission-specific visual roots and return navigation.
+- desktop app boot, all nine mission entries, HUD creation, world-space XR interface, mission-specific visual roots and return navigation.
 
 These tests do not replace peer review, laboratory calibration, or a physical-headset comfort/performance test.

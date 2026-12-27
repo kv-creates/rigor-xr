@@ -10,7 +10,7 @@ The pinned Godot 4.8.0 pipeline performs:
 5. APK signature, package ID, ARM64 native runtime, and bundled OpenXR action-map inspection;
 6. SHA-256 generation and artifact upload.
 
-The smoke suite covers seven catalogue tracks, reference calculations for analytical models, source-row integrity for the real datasets, source-value regression checks, all seven mission entries, evidence panels, headset UI construction, and blind protocol round-trip.
+The smoke suite covers nine catalogue tracks, reference calculations for analytical models, source-row integrity for the real datasets, source-value regression checks, all nine mission entries, evidence panels, headset UI construction, and blind protocol round-trip.
 
 ## Local validation commands
 
@@ -21,14 +21,16 @@ The smoke suite covers seven catalogue tracks, reference calculations for analyt
 
 - [ ] Fresh clone imports using Godot 4.8.0 Standard.
 - [ ] Dashboard search and discipline filter narrow the catalogue correctly.
-- [ ] Seven mission cards show the source/evidence description.
+- [ ] Nine mission cards show the source/evidence description.
 - [ ] Every mission opens and returns to the dashboard.
 - [ ] Prediction must be entered and locked before running.
 - [ ] All parameter controls change the intended source filters or model inputs.
 - [ ] Result metrics, assumptions, source labels and charts are readable.
 - [ ] Source measurements and calculated model curves remain distinct.
 - [ ] PIV profile shows source standard deviations and states the row-order axis limitation.
-- [ ] Capsule export/import works for all seven mission IDs and keeps prediction/outcome blind.
+- [ ] NASA archive filters produce non-empty source-derived population results and annual counts.
+- [ ] Battery cell, conditioning and SOC selectors load source traces and reject missing combinations.
+- [ ] Capsule export/import works for all nine mission IDs and keeps prediction/outcome blind.
 - [ ] No network is required for mission execution.
 
 ## Build outputs
@@ -41,7 +43,7 @@ The smoke suite covers seven catalogue tracks, reference calculations for analyt
 
 ## Visual evidence output
 
-CI generates seven source-data PNG charts and a landscape RIGOR-XR-Evidence-Preview-Report.pdf from the committed experiment CSVs/reference tables. A separate Xvfb/Mesa job launches the Godot app and captures the dashboard plus all seven mission workspaces. These are actual desktop application captures, not headset-camera footage. Verify each screenshot and PDF before using them in a competition submission.
+CI generates ten source-data PNG charts and a landscape RIGOR-XR-Evidence-Preview-Report.pdf from the committed experiment CSVs/reference tables. A separate Xvfb/Mesa job launches the Godot app and captures the dashboard plus all nine mission workspaces. These are actual desktop application captures, not headset-camera footage. Verify each screenshot and PDF before using them in a competition submission.
 
 ## Physical Android headset acceptance
 
@@ -49,7 +51,7 @@ CI cannot emulate a real OpenXR headset. On the target device, record the headse
 - [ ] cold launch and OpenXR session initialization;
 - [ ] head pose and left/right controller tracking;
 - [ ] world-space panel placement, legibility, controller ray hits and trigger clicks;
-- [ ] all seven labs open/exit without app loss;
+- [ ] all nine labs open/exit without app loss;
 - [ ] sustained ten-minute thermal and frame-rate test;
 - [ ] APK installation and offline run.
 

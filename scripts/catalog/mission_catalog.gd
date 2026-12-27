@@ -60,6 +60,26 @@ static func get_all() -> Array[RigorMissionDefinition]:
         "Interpret measured flow profiles and dispersion, inspect PIV uncertainty, and distinguish source-measured velocity from a numerically simulated fluid field.",
         [{"id":"gate_condition_code","label":"Source condition code","unit":"source ID","min":9.0,"max":40.0,"step":1.0,"default":22.0,"options":[9,13,17,22,27,33,40]}],
         "REAL PARTICLE-IMAGE-VELOCIMETRY / MEASURED VELOCITY + STD DEV", "Brown University Harris Lab OpenFlume / CC BY-SA 4.0"))
+
+    missions.append(_create_mission(&"exoplanet_population", "The confirmed exoplanet population", "ASTRONOMY",
+        "Explore 6,451 confirmed planets from the NASA Exoplanet Archive snapshot. Filter the real catalogue by discovery era and method, compare planet radius with orbital period, inspect discovery counts, and open a 3D atlas of representative archive records. The atlas uses log-scaled visual spacing and is not an orbital mechanics simulation.",
+        "Interpret how discovery method, survey era and selection bias shape the planets found; distinguish an archive's composite parameters from a fully self-consistent published solution for any one planet.",
+        [
+            {"id":"minimum_discovery_year","label":"Earliest discovery year","unit":"year","min":1992.0,"max":2026.0,"step":1.0,"default":1992.0},
+            {"id":"discovery_method_code","label":"Discovery method","unit":"catalogue filter","min":0.0,"max":7.0,"step":1.0,"default":0.0,"options":[{"value":0,"label":"All methods"},{"value":1,"label":"Transit"},{"value":2,"label":"Radial velocity"},{"value":3,"label":"Microlensing"},{"value":4,"label":"Direct imaging"},{"value":5,"label":"Transit timing variations"},{"value":6,"label":"Eclipse timing variations"},{"value":7,"label":"Other methods"}]},
+            {"id":"maximum_radius_earth","label":"Maximum planet radius","unit":"Earth radii","min":0.2,"max":50.0,"step":0.1,"default":50.0},
+            {"id":"maximum_orbital_period_days","label":"Maximum orbital period","unit":"days","min":1.0,"max":36500.0,"step":1.0,"default":36500.0}
+        ], "6,451 NASA CONFIRMED PLANETS / FIXED SNAPSHOT 03 NOV 2026", "NASA Exoplanet Archive / PSCompPars / source query and snapshot recorded in the data README"))
+
+    missions.append(_create_mission(&"battery_ocv", "Battery chemistry & 24-hour OCV relaxation", "ELECTROCHEMISTRY",
+        "Interrogate 30 real open-circuit-voltage relaxation traces from eight rechargeable cells across six chemistries. Select the source cell, charge or discharge conditioning, and a measured state-of-charge level. Compare opposite conditioning where the same cell/SOC trace exists. The app refuses unavailable source combinations rather than filling gaps.",
+        "Explain why terminal voltage relaxes after a cell is disconnected, compare charge/discharge hysteresis at the same SOC, and distinguish measured open-circuit voltage from state-of-charge or state-of-health estimates.",
+        [
+            {"id":"battery_index","label":"Battery cell / chemistry","unit":"source cell","min":1.0,"max":8.0,"step":1.0,"default":1.0,"options":[{"value":1,"label":"APR · LiFePO4 · BATT_001"},{"value":2,"label":"BSE · LiFePO4 · BATT_002"},{"value":3,"label":"Samsung SG · NMC · BATT_003"},{"value":4,"label":"LG · LiCoO₂ · BATT_004"},{"value":5,"label":"Shenzhen OEM · LiCoO₂ · BATT_005"},{"value":6,"label":"Liter Energy · LiPo · BATT_006"},{"value":7,"label":"ARTS Energy · NiCd · BATT_007"},{"value":8,"label":"Auchan · NiMH · BATT_008"}]},
+            {"id":"conditioning_code","label":"Conditioning procedure","unit":"source protocol","min":0.0,"max":1.0,"step":1.0,"default":0.0,"options":[{"value":0,"label":"After charge conditioning"},{"value":1,"label":"After discharge conditioning"}]},
+            {"id":"soc_percent","label":"Target state of charge","unit":"%","min":0.0,"max":100.0,"step":1.0,"default":80.0,"options":[{"value":0,"label":"0% SOC"},{"value":20,"label":"20% SOC"},{"value":40,"label":"40% SOC"},{"value":50,"label":"50% SOC"},{"value":60,"label":"60% SOC"},{"value":80,"label":"80% SOC"},{"value":100,"label":"100% SOC"}]}
+        ], "30 REAL 24-HOUR OCV MEASUREMENTS / 8 CELLS / 6 CHEMISTRIES", "Voicila et al. / IEEE DataPort DOI 10.21227/651q-8v82 / CC BY 4.0"))
+
     return missions
 
 
