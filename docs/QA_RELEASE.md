@@ -21,6 +21,12 @@ CI must pass before merging. The smoke suite covers catalogue metadata, scientif
 - [ ] Imported protocol sets parameters and asks the replicating learner for a new prediction.
 - [ ] App runs without internet access.
 
+## Build artifact acceptance
+
+- [ ] Windows x86_64 export job completes and uploads RIGOR-XR-Windows-x86_64.
+- [ ] Exported Windows executable launches outside the editor.
+- [ ] Android OpenXR Generic preset exports an ARM64 APK with the intended OpenXR mode.
+
 ## Android headset acceptance
 
 A CI parse test does not validate OpenXR. Test on the actual headset and record:

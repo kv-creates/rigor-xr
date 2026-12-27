@@ -8,6 +8,8 @@
 
 ## Windows desktop
 
+A pinned Windows Desktop export preset is committed as export_presets.cfg. GitHub Actions builds a Windows x86_64 executable and uploads it as the RIGOR-XR-Windows-x86_64 artifact after the headless smoke suite passes.
+
 1. Install Godot 4.8.0 Standard.
 2. Import project.godot and run the project.
 3. Run the automated smoke suite.
@@ -19,6 +21,8 @@
 The Windows renderer uses Forward+ for desktop visual quality. Do not add ray tracing or post-processing without profiling.
 
 ## Android OpenXR headset
+
+A generic Android OpenXR debug preset is also included in export_presets.cfg (ARM64, OpenXR mode, unsigned debug APK). It intentionally does not enable a Meta/Pico vendor extension because the target headset model has not been confirmed. Godot 4.6+ supports a generic OpenXR loader on most Android-compatible headsets; device-specific vendor features can be added after hardware confirmation.
 
 1. Install OpenJDK 17 and Android Studio with Android SDK/build tools.
 2. Configure Android SDK and Java paths in Godot Editor Settings.
