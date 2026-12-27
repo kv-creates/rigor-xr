@@ -1,8 +1,9 @@
 extends RefCounted
 class_name RigorCapsuleManager
 
+const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const SCHEMA_VERSION := 1
-const VALID_MISSIONS := [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv"]
+const MAX_CAPSULE_BYTES := 262144
 
 
 static func build_blind_protocol(mission_id: StringName, parameters: Dictionary) -> Dictionary:
@@ -19,19 +20,48 @@ static func build_blind_protocol(mission_id: StringName, parameters: Dictionary)
 static func validate_protocol(protocol: Dictionary) -> Dictionary:
     if str(protocol.get("format", "")) != "rigor-blind-protocol":
         return {"ok": false, "message": "This is not a RIGOR blind protocol."}
-    if int(protocol.get("schema_version", -1)) != SCHEMA_VERSION:
+    var raw_version: Variant = protocol.get("schema_version", null)
+    var valid_version := (raw_version is int and int(raw_version) == SCHEMA_VERSION) or (raw_version is float and is_equal_approx(float(raw_version), float(SCHEMA_VERSION)))
+    if not valid_version:
         return {"ok": false, "message": "Unsupported capsule schema version."}
+    if protocol.has("prediction") or protocol.has("result"):
+        return {"ok": false, "message": "Blind protocol must not contain a prediction or result."}
     var mission_id := StringName(str(protocol.get("mission_id", "")))
-    if not VALID_MISSIONS.has(mission_id):
+    var mission := MissionCatalogScript.get_by_id(mission_id)
+    if mission == null:
         return {"ok": false, "message": "Capsule contains an unknown mission ID."}
     var parameters: Variant = protocol.get("parameters", null)
     if not (parameters is Dictionary) or parameters.is_empty():
         return {"ok": false, "message": "Capsule parameters are missing."}
+    var param_specs: Dictionary = {}
+    for spec: Dictionary in mission.parameters:
+        param_specs[str(spec.get("id", ""))] = spec
     for key: Variant in parameters:
-        if not (parameters[key] is float or parameters[key] is int):
+        if not (key is String) or not param_specs.has(str(key)):
+            return {"ok": false, "message": "Capsule contains an unknown parameter key: " + str(key)}
+        var raw_value: Variant = parameters[key]
+        if not (raw_value is float or raw_value is int):
             return {"ok": false, "message": "Capsule parameter values must be numeric."}
-        if not is_finite(float(parameters[key])):
+        var value := float(raw_value)
+        if not is_finite(value):
             return {"ok": false, "message": "Capsule contains a non-finite parameter."}
+        var spec: Dictionary = param_specs[str(key)]
+        var min_val := float(spec.get("min", -INF))
+        var max_val := float(spec.get("max", INF))
+        if value < min_val or value > max_val:
+            return {"ok": false, "message": "Capsule parameter '" + str(key) + "' is outside the validated range."}
+        if spec.has("options"):
+            var matched := false
+            for option: Variant in spec.options:
+                var option_value := float(option.get("value", 0.0)) if option is Dictionary else float(option)
+                if is_equal_approx(value, option_value):
+                    matched = true
+                    break
+            if not matched:
+                return {"ok": false, "message": "Capsule parameter '" + str(key) + "' is not a valid option."}
+    for required_key: String in param_specs:
+        if not parameters.has(required_key):
+            return {"ok": false, "message": "Capsule is missing required parameter: " + required_key}
     return {"ok": true, "message": "Protocol validated."}
 
 
@@ -53,6 +83,9 @@ static func load_protocol(path: String) -> Dictionary:
     var file := FileAccess.open(path, FileAccess.READ)
     if file == null:
         return {"ok": false, "message": "Could not read capsule."}
+    if file.get_length() > MAX_CAPSULE_BYTES:
+        file.close()
+        return {"ok": false, "message": "Capsule file is too large (max 256 KB)."}
     var parser := JSON.new()
     var parse_error := parser.parse(file.get_as_text())
     file.close()

@@ -31,6 +31,7 @@ func _ready() -> void:
     _hud_layer.add_child(_hud)
     _hud.back_requested.connect(_on_back_requested)
     _hud.prediction_locked.connect(_on_prediction_locked)
+    _hud.prediction_cleared.connect(_on_prediction_cleared)
     _hud.run_requested.connect(_on_run_requested)
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
@@ -56,6 +57,7 @@ func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
         _desktop_camera.current = not enabled
     if not is_instance_valid(_hud):
         return
+    _hud.set_desktop_layout(not enabled)
     if enabled and is_instance_valid(_xr_ui_viewport):
         _hud.reparent(_xr_ui_viewport)
         _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -158,7 +160,8 @@ func _build_mission_apparatus() -> void:
         &"earthquake_catalog":
             _earthquake_globe = EvidenceApparatusScript.build_earthquake(self)
         &"openflume_piv":
-            EvidenceApparatusScript.build_hydraulics(self, 22)
+            var piv_defaults := _default_mission_parameters()
+            EvidenceApparatusScript.build_hydraulics(self, int(round(float(piv_defaults.get("gate_condition_code", 22.0)))))
         &"exoplanet_population":
             var planet_defaults := _default_mission_parameters()
             var planet_result := _science_adapter.run_experiment(_mission.mission_id, planet_defaults)
@@ -310,7 +313,14 @@ func _on_prediction_locked(mission_id: StringName, prediction: Dictionary) -> vo
     _prediction = prediction.duplicate(true)
 
 
+func _on_prediction_cleared() -> void:
+    _prediction.clear()
+
+
 func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
+    if str(_prediction.get("statement", "")).strip_edges().is_empty():
+        _hud.show_notice("LOCK YOUR PREDICTION BEFORE RUNNING THE EXPERIMENT.")
+        return
     if _science_adapter == null:
         _hud.show_notice("SCIENCE ENGINE FAILED TO INITIALISE.")
         return
@@ -353,6 +363,9 @@ func _on_import_protocol_requested() -> void:
 
 
 func _on_protocol_file_selected(path: String) -> void:
+    if _mission == null:
+        _hud.show_notice("CAPSULE IMPORT FAILED  /  NO MISSION IS OPEN.")
+        return
     var loaded := CapsuleManagerScript.load_protocol(path)
     if not bool(loaded.get("ok", false)):
         _hud.show_notice("CAPSULE IMPORT FAILED  /  " + str(loaded.get("message", "Invalid file.")))

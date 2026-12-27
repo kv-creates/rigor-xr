@@ -1,7 +1,6 @@
 extends SceneTree
 
 const AppScene = preload("res://scenes/app_root.tscn")
-const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const MISSION_IDS: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
 
 var _output_dir := ""
@@ -33,12 +32,14 @@ func _run_capture_suite() -> void:
             _capture_failures += 1
             push_error("Screenshot capture could not open mission: " + String(mission_id))
             continue
-        var mission := MissionCatalogScript.get_by_id(mission_id)
-        var parameters: Dictionary = {}
-        for parameter: Dictionary in mission.parameters:
-            parameters[str(parameter.id)] = float(parameter.default)
-        lab.call("_on_prediction_locked", mission_id, {"statement": "Screenshot validation hypothesis; this is not a scientific observation."})
-        lab.call("_on_run_requested", mission_id, parameters)
+        var hud := lab.get("_hud") as RigorExperimentHUD
+        if hud == null:
+            _capture_failures += 1
+            push_error("Screenshot capture could not find HUD: " + String(mission_id))
+            continue
+        (hud.get("_prediction_input") as LineEdit).text = "The selected parameters will produce the displayed result."
+        hud.call("_on_lock_prediction")
+        hud.call("_on_run_experiment")
         await process_frame
         await process_frame
         await RenderingServer.frame_post_draw
