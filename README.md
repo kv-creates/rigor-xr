@@ -89,3 +89,6 @@ The smoke suite checks:
 ## Licensing
 
 Original RIGOR source code and documentation are MIT licensed. The bundled pendulum CSV retains its upstream Apache-2.0 licence and attribution. The NIST chemistry record is cited and not mirrored as a bulk database extract. See THIRD_PARTY_NOTICES.md before redistributing.
+
+
+The headset UI panel is side-mounted so the 3D apparatus remains visible in the user's forward view; its dimensions and placement are covered by the automated scene test.
