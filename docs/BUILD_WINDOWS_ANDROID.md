@@ -1,48 +1,55 @@
-# Windows and Android XR build guide
+# Windows and Android OpenXR build guide
 
-The source project is structured for both targets, but an APK/installer is not produced by a source commit. Export templates, SDKs, runtime support, signing, and on-device validation are separate release requirements.
+## Pinned baseline
 
-## Pinned project baseline
-
-- Godot **4.8.0 Standard**.
-- No third-party asset pack is required for the current procedural shell.
-- The project currently selects the **Mobile** renderer as a starting point for modern XR. Godot's Android XR deployment guide still warns that Compatibility can be the safer choice on some Android XR devices, while its general XR setup guide recommends Mobile for standalone XR. Treat renderer selection as a device test, not an assumption: create clean Mobile and Compatibility test exports and keep the one that passes the target headset's launch, visual, and sustained-frame tests.
+- Godot **4.8.0 Standard** and matching export templates.
+- JDK 17 and Android Studio/SDK for Android exports.
+- No external asset pack is required by the current repository.
 
 ## Windows desktop
 
-1. Install Godot 4.8.0 Standard and matching export templates.
-2. Open `project.godot` and wait for the editor import to finish.
-3. Run the project and verify the mission atlas.
-4. Open each mission and verify the orbit camera, parameter controls, prediction lock, and graceful missing-adapter message.
-5. In **Project → Export**, add **Windows Desktop** and export to a clean `dist/windows/` directory.
-6. Test on a second Windows machine without the editor. Confirm the app starts, the UI scales, and the lab can be exited/re-entered.
+1. Install Godot 4.8.0 Standard.
+2. Import project.godot and run the project.
+3. Run the automated smoke suite.
+4. In Project → Export, add Windows Desktop.
+5. Export to a clean dist/windows/ directory.
+6. Test the exported application on a second Windows machine without the editor.
+7. Record the binary SHA-256, engine version, and test date.
+
+The Windows renderer can use Forward+ for desktop visual quality; Android should use its own tested platform override. Do not add ray tracing or post-processing without profiling.
 
 ## Android OpenXR headset
 
-1. Install OpenJDK 17 and Android Studio with the Android SDK platform/build tools required by Godot 4.8.
-2. In Godot Editor → **Editor Settings → Export → Android**, configure the SDK and Java paths.
-3. Configure the Android OpenXR path. Godot 4.6+ supports direct export to many Android-compatible OpenXR devices; install the Godot OpenXR vendor plugin when your target needs vendor-specific loaders/extensions or store integration.
-4. Use a unique package name (the suggested starting identifier is `org.rigorxr.lab`). Configure the correct orientation, architectures, minimum SDK, and headset vendor requirements.
-5. Add an Android export preset. Enable the Gradle build when required by the device/plugin. Select XR Mode = OpenXR and the target device's XR feature.
-6. Export a debug APK and install it on the actual headset. Do not treat an emulator launch as a headset validation.
-7. Verify OpenXR session start/stop, tracked head pose, controller discovery, readable UI at headset resolution, seated/standing comfort, and at least ten minutes of thermal/performance behaviour.
-8. Only then prepare a signed release APK/AAB. Keep keystores and passwords outside Git and CI logs.
+1. Install OpenJDK 17 and Android Studio with Android SDK/build tools.
+2. Configure Android SDK and Java paths in Godot Editor Settings.
+3. Configure the target headset runtime and Android OpenXR support.
+4. Create an Android export preset with XR Mode = OpenXR and the appropriate headset feature set.
+5. Godot 4.6+ can export directly to many Android-compatible OpenXR devices; the OpenXR vendor plugin is optional but recommended for device-specific extensions and store release integration.
+6. Export a debug APK, install on the physical headset, and verify launch and tracking.
+7. Compare renderer configurations on the target hardware. Godot's Android XR documentation currently advises that the Compatibility renderer may be safer on Android XR devices, while general XR guidance recommends Mobile for standalone headsets. Do not assume either setting works universally.
+8. Test UI readability, controller input, session start/stop, and at least ten minutes of sustained operation.
+9. Only after passing the device checks should a signed release APK/AAB be produced. Keep keystores and passwords outside Git.
 
 ## Device acceptance checklist
 
-- [ ] Cold launch works with no internet connection.
-- [ ] Desktop mode works without a usable OpenXR runtime.
-- [ ] Headset mode reports a useful failure when the runtime is absent.
-- [ ] OpenXR initializes on the target device and the camera tracks correctly.
-- [ ] Left/right controller nodes are tracked; interaction bindings are tested on-device.
+- [ ] Cold launch works offline.
+- [ ] Desktop mode works without an OpenXR runtime.
+- [ ] Missing OpenXR runtime produces a clear message.
+- [ ] Headset mode initializes on the target hardware.
+- [ ] Head pose and both controller poses track correctly.
+- [ ] Controller UI interaction is tested on-device.
 - [ ] Text is readable and reachable without forced camera movement.
-- [ ] Mobile and Compatibility renderer exports have been compared on the actual target.
-- [ ] Ten-minute headset test shows no crash or thermal shutdown.
-- [ ] Every mission opens and returns to the atlas.
-- [ ] Science results include units, assumptions, and model version.
+- [ ] Renderer comparison is completed on the actual target.
+- [ ] Ten-minute thermal/performance test passes.
+- [ ] All four missions open and return.
+- [ ] Science results include units and assumptions.
+- [ ] APK hash, export preset, and test record are stored with the release.
 
 ## Important
 
-This guide is not proof of a successful export. Record the exact headset model, Godot version, Android SDK/build-tools versions, renderer, export preset, APK hash, and test date with each release candidate.
+A passing desktop CI job is not evidence of Android export success. The current repository does not claim a built or signed APK or Windows installer until the actual artifacts are exported and tested.
 
-Reference: [Godot 4.8 — Deploying to Android](https://docs.godotengine.org/en/4.8/tutorials/xr/deploying_to_android.html) and [Godot 4.8 — Setting up XR](https://docs.godotengine.org/en/4.8/tutorials/xr/setting_up_xr.html).
+References:
+- [Godot 4.8 — Deploying to Android](https://docs.godotengine.org/en/4.8/tutorials/xr/deploying_to_android.html)
+- [Godot 4.8 — OpenXR Settings](https://docs.godotengine.org/en/4.8/tutorials/xr/openxr_settings.html)
+- [Godot 4.8 — Introducing XR Tools](https://docs.godotengine.org/en/4.8/tutorials/xr/introducing_xr_tools.html)

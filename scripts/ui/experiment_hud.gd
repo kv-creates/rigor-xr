@@ -5,16 +5,21 @@ const PANEL_BG := Color(0.047, 0.09, 0.15, 0.96)
 const TEXT_MAIN := Color("#F1F5FB")
 const TEXT_MUTED := Color("#A0AEC1")
 const ACCENT := Color("#66D9E8")
+const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
 
 signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
 signal run_requested(mission_id: StringName, parameters: Dictionary)
+signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
+signal import_protocol_requested
 
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
+var _parameter_sliders: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
 var _result_label: Label
+var _chart: RigorExperimentChart
 var _lock_button: Button
 var _run_button: Button
 
@@ -22,9 +27,32 @@ var _run_button: Button
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
     _parameter_values.clear()
+    _parameter_sliders.clear()
     for parameter: Dictionary in _mission.parameters:
         _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
     _build()
+
+
+func get_mission_id() -> StringName:
+    return _mission.mission_id if _mission != null else &""
+
+
+func apply_blind_protocol(protocol: Dictionary) -> void:
+    if _mission == null or StringName(str(protocol.get("mission_id", ""))) != _mission.mission_id:
+        show_notice("CAPSULE MISSION DOES NOT MATCH THE OPEN LAB.")
+        return
+    var parameters: Dictionary = protocol.get("parameters", {})
+    for key: Variant in parameters:
+        if _parameter_sliders.has(str(key)):
+            var slider := _parameter_sliders[str(key)] as HSlider
+            slider.value = float(parameters[key])
+            _parameter_values[str(key)] = float(parameters[key])
+    _prediction_input.text = ""
+    _prediction_input.editable = true
+    _lock_button.disabled = false
+    _run_button.disabled = false
+    _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
+    show_notice("BLIND PROTOCOL IMPORTED  /  ORIGINAL PREDICTION AND RESULT WERE NOT INCLUDED")
 
 
 func show_notice(message: String) -> void:
@@ -39,15 +67,19 @@ func show_result(result: Dictionary) -> void:
     var metrics: Variant = result.get("metrics", {})
     if metrics is Dictionary and not metrics.is_empty():
         summary += "\n" + JSON.stringify(metrics, "  ")
+    var assumptions: Variant = result.get("assumptions", [])
+    if assumptions is Array:
+        for assumption: Variant in assumptions:
+            summary += "\n• " + str(assumption)
     _result_label.text = summary
-    _notice_label.text = "EXPERIMENT COMPLETE  /  REVIEW THE RESULT AND MODEL ASSUMPTIONS"
+    _chart.configure(result.get("series", []), result.get("reference_series", []))
+    _notice_label.text = "EXPERIMENT COMPLETE  /  REVIEW THE RESULT, EVIDENCE, AND MODEL ASSUMPTIONS"
 
 
 func _build() -> void:
     for child: Node in get_children():
         remove_child(child)
         child.queue_free()
-
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
     var margin := MarginContainer.new()
@@ -62,7 +94,7 @@ func _build() -> void:
     margin.add_child(row)
 
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(420, 0)
+    panel.custom_minimum_size = Vector2(430, 0)
     panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = PANEL_BG
@@ -77,19 +109,17 @@ func _build() -> void:
     row.add_child(panel)
 
     var content := VBoxContainer.new()
-    content.add_theme_constant_override("separation", 10)
+    content.add_theme_constant_override("separation", 9)
     panel.add_child(content)
 
     var top_row := HBoxContainer.new()
     content.add_child(top_row)
-
     var kicker := Label.new()
     kicker.text = "RIGOR  /  EXPERIMENT WORKSPACE"
     kicker.add_theme_color_override("font_color", ACCENT)
     kicker.add_theme_font_size_override("font_size", 10)
     kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top_row.add_child(kicker)
-
     var back_button := Button.new()
     back_button.text = "← Atlas"
     back_button.pressed.connect(func() -> void: back_requested.emit())
@@ -108,10 +138,7 @@ func _build() -> void:
     description.add_theme_color_override("font_color", TEXT_MUTED)
     description.add_theme_font_size_override("font_size", 12)
     content.add_child(description)
-
-    var separator := HSeparator.new()
-    separator.add_theme_color_override("separator", Color("#34465B"))
-    content.add_child(separator)
+    content.add_child(HSeparator.new())
 
     var parameters_heading := Label.new()
     parameters_heading.text = "01  /  EXPERIMENT PARAMETERS"
@@ -120,16 +147,14 @@ func _build() -> void:
     content.add_child(parameters_heading)
 
     var parameter_scroll := ScrollContainer.new()
-    parameter_scroll.custom_minimum_size = Vector2(0, 230)
+    parameter_scroll.custom_minimum_size = Vector2(0, 185)
     parameter_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     parameter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     content.add_child(parameter_scroll)
-
     var parameter_list := VBoxContainer.new()
     parameter_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     parameter_list.add_theme_constant_override("separation", 12)
     parameter_scroll.add_child(parameter_list)
-
     for parameter: Dictionary in _mission.parameters:
         parameter_list.add_child(_build_parameter_control(parameter))
 
@@ -143,7 +168,6 @@ func _build() -> void:
     _prediction_input.placeholder_text = "What do you expect to happen?"
     _prediction_input.custom_minimum_size.y = 38
     content.add_child(_prediction_input)
-
     _lock_button = Button.new()
     _lock_button.text = "Lock prediction"
     _lock_button.pressed.connect(_on_lock_prediction)
@@ -151,7 +175,6 @@ func _build() -> void:
 
     var action_row := HBoxContainer.new()
     content.add_child(action_row)
-
     _run_button = Button.new()
     _run_button.text = "Run experiment  →"
     _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -161,8 +184,23 @@ func _build() -> void:
     _run_button.pressed.connect(_on_run_experiment)
     action_row.add_child(_run_button)
 
+    var capsule_row := HBoxContainer.new()
+    content.add_child(capsule_row)
+    var export_button := Button.new()
+    export_button.text = "Export blind protocol"
+    export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    export_button.pressed.connect(func() -> void:
+        if _mission != null:
+            export_protocol_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
+    )
+    capsule_row.add_child(export_button)
+    var import_button := Button.new()
+    import_button.text = "Import protocol"
+    import_button.pressed.connect(func() -> void: import_protocol_requested.emit())
+    capsule_row.add_child(import_button)
+
     _notice_label = Label.new()
-    _notice_label.text = "READY  /  MODEL OUTPUT IS SUPPLIED BY THE SCIENCE ADAPTER"
+    _notice_label.text = "READY  /  SCIENTIFIC OUTPUT IS COMPUTED LOCALLY"
     _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _notice_label.add_theme_color_override("font_color", Color("#F1C47C"))
     _notice_label.add_theme_font_size_override("font_size", 10)
@@ -172,14 +210,29 @@ func _build() -> void:
     _result_label.text = "No experiment has been run in this session."
     _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _result_label.add_theme_color_override("font_color", TEXT_MAIN)
-    _result_label.add_theme_font_size_override("font_size", 12)
+    _result_label.add_theme_font_size_override("font_size", 11)
     content.add_child(_result_label)
+
+    var chart_panel := PanelContainer.new()
+    chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    chart_panel.custom_minimum_size = Vector2(300, 300)
+    var chart_style := StyleBoxFlat.new()
+    chart_style.bg_color = Color("#0B1422")
+    chart_style.border_color = Color("#26364D")
+    chart_style.set_border_width_all(1)
+    chart_style.set_corner_radius_all(12)
+    chart_panel.add_theme_stylebox_override("panel", chart_style)
+    row.add_child(chart_panel)
+    _chart = ChartScript.new() as RigorExperimentChart
+    _chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    chart_panel.add_child(_chart)
 
 
 func _build_parameter_control(parameter: Dictionary) -> Control:
     var container := VBoxContainer.new()
     container.add_theme_constant_override("separation", 5)
-
     var parameter_id := str(parameter.get("id", ""))
     var parameter_label := str(parameter.get("label", parameter_id))
     var unit := str(parameter.get("unit", ""))
@@ -190,14 +243,12 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
 
     var header := HBoxContainer.new()
     container.add_child(header)
-
     var label := Label.new()
     label.text = parameter_label
     label.add_theme_color_override("font_color", TEXT_MAIN)
     label.add_theme_font_size_override("font_size", 12)
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(label)
-
     var value_label := Label.new()
     value_label.text = _format_value(default_value, unit)
     value_label.add_theme_color_override("font_color", ACCENT)
@@ -210,13 +261,12 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     slider.step = step
     slider.value = default_value
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    slider.value_changed.connect(
-        func(value: float) -> void:
-            _parameter_values[parameter_id] = value
-            value_label.text = _format_value(value, unit)
+    slider.value_changed.connect(func(value: float) -> void:
+        _parameter_values[parameter_id] = value
+        value_label.text = _format_value(value, unit)
     )
     container.add_child(slider)
-
+    _parameter_sliders[parameter_id] = slider
     return container
 
 
@@ -227,9 +277,7 @@ func _format_value(value: float, unit: String) -> String:
     elif absf(value) < 0.1:
         decimals = 6
     var formatted := String.num(value, decimals)
-    if unit.is_empty():
-        return formatted
-    return formatted + " " + unit
+    return formatted if unit.is_empty() else formatted + " " + unit
 
 
 func _on_lock_prediction() -> void:
@@ -239,11 +287,9 @@ func _on_lock_prediction() -> void:
     if statement.is_empty():
         show_notice("ADD A PREDICTION BEFORE LOCKING IT.")
         return
-
     _prediction_input.editable = false
     _lock_button.disabled = true
-    var prediction := {"statement": statement}
-    prediction_locked.emit(_mission.mission_id, prediction)
+    prediction_locked.emit(_mission.mission_id, {"statement": statement})
     show_notice("PREDICTION LOCKED  /  NOW RUN THE EXPERIMENT")
 
 
@@ -254,7 +300,7 @@ func _on_run_experiment() -> void:
         show_notice("LOCK YOUR PREDICTION BEFORE RUNNING THE EXPERIMENT.")
         return
     _run_button.disabled = true
-    show_notice("RUN REQUEST SENT  /  WAITING FOR THE SCIENCE ADAPTER")
+    show_notice("RUNNING LOCAL SCIENTIFIC MODEL...")
     run_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     _run_button.disabled = false
 

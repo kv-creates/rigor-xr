@@ -2,45 +2,43 @@
 
 ## Product rule
 
-The user interface and the scientific engine are separate. Rendering must never own scientific truth; scene geometry must never be the only representation of a measurement. Model outputs arrive as dictionaries with explicit units and assumptions.
+The scientific engine owns numeric truth. Rendering displays results but never calculates them. The measured pendulum dataset is stored separately from calculated model series. All model outputs include units and assumptions.
 
-## Runtime layers
+## Runtime
 
-```text
-Godot application root
-  ├── Dashboard (mission atlas / mode selection)
-  ├── Lab environment (3D room + cameras + stage)
-  │     ├── Desktop orbit camera
-  │     ├── XROrigin3D
-  │     │     ├── XRCamera3D
-  │     │     ├── left XRController3D
-  │     │     └── right XRController3D
-  │     └── Experiment HUD (same parameters and actions on both modes)
-  └── Science adapter boundary
-        └── Mission models (owned by science workstream)
-```
+    Godot AppRoot
+     ├─ Persistent OpenXR origin / camera / left and right controllers
+     ├─ Dashboard / mission atlas
+     └─ Lab environment
+         ├─ discipline-specific schematic apparatus
+         ├─ desktop orbit camera
+         ├─ experiment HUD
+         │   ├─ parameter controls
+         │   ├─ locked prediction
+         │   ├─ result summary and plot
+         │   └─ blind protocol import/export
+         └─ ScienceAdapter
+             ├─ pendulum (elliptic integral + RK4)
+             ├─ beam (Euler–Bernoulli)
+             ├─ reaction-coordinate profile
+             └─ diffusion (Fourier series)
 
-The dashboard and experiment console are Control-based views. The lab stage is generated from primitive meshes to keep the repository importable without external assets. Replace or enrich those primitives only after the target headset frame budget is known.
+## Science API
 
-## Data flow
+RigorScienceAdapter.run_experiment(mission_id, parameters, prediction) returns a dictionary with status, summary, metrics, assumptions, model_version, and plotted series. The adapter validates every required parameter and rejects unknown mission IDs, non-finite values, and values outside the mission's validated educational bounds.
 
-1. `MissionCatalog` provides stable mission IDs and UI parameter metadata.
-2. `ExperimentHUD` emits a mission ID, a dictionary of numeric parameter values, and a prediction payload.
-3. `LabEnvironment` passes the payload to the optional science adapter.
-4. The adapter returns a result dictionary. The HUD renders the summary and metrics without recalculating them.
-5. Later capsule support should consume the same request/result payload, not a second UI-specific data format.
+## Experimental data
 
-## Performance approach
+The real pendulum sensor CSV is bundled under data/experimental/pendulum/ with a separate licence and provenance record. It is parsed into a reference plot series and never combined with model output in the same series. The other mission outputs are equation-based teaching models and are not presented as real measurements.
 
-- Prefer baked/static lighting and simple materials on standalone XR.
-- Keep the mission apparatus low-poly and avoid costly post-processing in headset mode.
-- Do not enable ray tracing, path tracing, volumetric fog, motion blur, depth of field, or screen-space reflections for the Android headset target.
-- Profile on the actual target headset. Desktop visual quality and headset frame rate are separate acceptance gates.
-- Keep scientific plots 2D and data-driven where possible; do not use dense 3D particle clouds as a substitute for quantitative output.
+## Capsules
 
-## Failure behaviour
+RigorCapsuleManager creates and validates schema-versioned blind protocol JSON. It does not serialize prediction or outcome. Import is data-only; no executable scripts are accepted. Science adapter validates the imported parameter values again.
 
-- Missing OpenXR runtime: remain in desktop mode and display a clear notice.
-- Missing science adapter: keep the lab navigable but explicitly report that the model is not connected.
-- Invalid adapter response: display an integration error; never fabricate a result.
-- Missing mission ID: reject the navigation request and remain on the atlas.
+## Performance
+
+- Use baked/static lighting and low-cost materials on standalone XR.
+- Avoid expensive post-processing in headset mode.
+- Keep data plots 2D and numerical.
+- Do not assume desktop frame rate implies headset performance.
+- Renderer choice is a target-device test.

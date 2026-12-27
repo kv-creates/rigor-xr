@@ -1,7 +1,7 @@
 ; Engine configuration file.
 ; RIGOR XR — Scientific Discovery & Reproducibility Lab
-; OpenXR is enabled at startup for the Vulkan backend; the app routes output
-; to the headset only after the learner selects Headset mode.
+; Desktop uses Forward+; Android uses Compatibility as the documented
+; conservative starting point for Android OpenXR. Verify on target hardware.
 
 config_version=5
 
@@ -29,7 +29,7 @@ shaders/enabled=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.027, 0.035, 0.055, 1)
