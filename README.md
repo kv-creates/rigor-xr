@@ -79,6 +79,14 @@ The GitHub Actions pipeline also publishes **RIGOR-XR-Real-Data-Preview-Pack**. 
 
 Download the preview pack from the same successful Actions run as the Windows and Android artifacts.
 
+## Visual evidence outputs
+
+The GitHub Actions pipeline publishes **RIGOR-XR-Real-Data-Preview-Pack**: seven PNG charts and a landscape PDF rendered directly from the committed source CSVs and tables. These are source-faithful data previews, not fake sensor images or screenshots of the Godot app.
+
+A separate **RIGOR-XR-Desktop-App-Screenshots** artifact runs the actual Godot desktop app under a virtual display and captures the dashboard plus all seven mission workspaces. These are desktop UI captures, not headset-camera footage.
+
+Download both visual evidence artifacts from the same successful Actions run as the Windows and Android build artifacts.
+
 ## Validation
 
 Run the automated suite locally:

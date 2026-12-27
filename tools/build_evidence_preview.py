@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer
@@ -184,7 +184,7 @@ def hydraulics_preview() -> Path:
 
 def build_pdf(images: list[Path]) -> Path:
     pdf_path = OUT / "RIGOR-XR-Evidence-Preview-Report.pdf"
-    doc = SimpleDocTemplate(str(pdf_path), pagesize=A4, rightMargin=14*mm, leftMargin=14*mm, topMargin=14*mm, bottomMargin=14*mm)
+    doc = SimpleDocTemplate(str(pdf_path), pagesize=landscape(A4), rightMargin=10*mm, leftMargin=10*mm, topMargin=10*mm, bottomMargin=10*mm)
     styles = getSampleStyleSheet()
     title = ParagraphStyle("RigorTitle", parent=styles["Title"], alignment=TA_CENTER, fontSize=22, leading=28, spaceAfter=10)
     subtitle = ParagraphStyle("RigorSubtitle", parent=styles["Normal"], alignment=TA_CENTER, fontSize=10, leading=14, textColor=colors.HexColor("#526174"))
@@ -202,7 +202,7 @@ def build_pdf(images: list[Path]) -> Path:
     ]
     for i, image_path in enumerate(images):
         story.append(Paragraph(image_path.stem.replace("-", " ").replace("_", " ").title(), styles["Heading2"]))
-        story.append(Image(str(image_path), width=178*mm, height=95*mm, kind="proportional"))
+        story.append(Image(str(image_path), width=275*mm, height=150*mm, kind="proportional"))
         story.append(Paragraph("Source file and licence information is recorded in the matching data/experimental/*/README.md file in the repository. These are static data visualisations for inspection; the app also constructs 3D apparatus and interactive mission controls.", caption))
         if i != len(images)-1:
             story.append(PageBreak())

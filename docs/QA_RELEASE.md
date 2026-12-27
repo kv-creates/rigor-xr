@@ -41,7 +41,7 @@ The smoke suite covers seven catalogue tracks, reference calculations for analyt
 
 ## Visual evidence output
 
-CI generates seven source-data PNG charts and RIGOR-XR-Evidence-Preview-Report.pdf from the committed experimental CSVs and reference tables. The output is a data-visualisation report, not an application screenshot collection. Verify the PDF render and every PNG before attaching them to a competition submission.
+CI generates seven source-data PNG charts and a landscape RIGOR-XR-Evidence-Preview-Report.pdf from the committed experiment CSVs/reference tables. A separate Xvfb/Mesa job launches the Godot app and captures the dashboard plus all seven mission workspaces. These are actual desktop application captures, not headset-camera footage. Verify each screenshot and PDF before using them in a competition submission.
 
 ## Physical Android headset acceptance
 

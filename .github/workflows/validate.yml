@@ -125,3 +125,30 @@ jobs:
           name: RIGOR-XR-Real-Data-Preview-Pack
           path: artifacts/preview/
           if-no-files-found: error
+
+  application-screenshot-capture:
+    runs-on: ubuntu-latest
+    needs: godot-smoke-tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libegl1
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Capture dashboard and seven desktop mission workspaces
+        run: |
+          mkdir -p artifacts/app-screenshots
+          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --resolution 1440x900 --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_screenshots.gd
+      - name: Upload application screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Desktop-App-Screenshots
+          path: artifacts/app-screenshots/
+          if-no-files-found: error
