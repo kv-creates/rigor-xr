@@ -84,3 +84,6 @@ The XR interaction dependency is the official Godot XR Tools 4.5.2 submodule (MI
 
 
 The biology diffusion defaults use molecular/tissue-scale parameter bounds; the documented open microscopy datasets are references, not silently substituted observations.
+
+
+**XR input:** Godot XR Tools 4.5.2 is pinned as a recursive submodule. In headset mode, the active dashboard/experiment UI is displayed on a world-space panel and can be targeted with either tracked controller's laser pointer and trigger.
