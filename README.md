@@ -75,3 +75,8 @@ GitHub Actions runs these checks on pushes and pull requests. The tests validate
 RIGOR XR source code and original documentation: **MIT License**. Third-party data retains its own licence and attribution. The included pendulum dataset is licensed under **Apache License 2.0**, reproduced in data/experimental/pendulum/LICENSE-APACHE-2.0.txt. See THIRD_PARTY_NOTICES.md.
 
 No external asset packs, proprietary SDKs, AI-generated images, or remotely fetched assets are required by the current project.
+
+
+---
+
+**Current implementation status:** scientific models, real pendulum reference data, blind protocol capsules, and desktop CI tests are integrated. Android headset interaction and physical-device export remain release gates.
