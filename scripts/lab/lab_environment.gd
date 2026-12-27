@@ -32,6 +32,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool) -> void:
     _mission = mission
     if is_instance_valid(_hud):
         _hud.configure(_mission)
+    _build_mission_apparatus()
     set_xr_mode(xr_enabled)
     _update_signage()
 
@@ -85,15 +86,6 @@ func _build_lab() -> void:
     pedestal.position = Vector3(0.0, 0.96, -0.1)
     add_child(pedestal)
 
-    var centrepiece := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 0.22
-    sphere.height = 0.44
-    centrepiece.mesh = sphere
-    centrepiece.material_override = _material(Color("#66D9E8"), 0.28, 0.25)
-    centrepiece.position = Vector3(0.0, 1.22, -0.1)
-    add_child(centrepiece)
-
     var accent_light := OmniLight3D.new()
     accent_light.position = Vector3(0.0, 2.6, -0.1)
     accent_light.light_color = Color("#66D9E8")
@@ -107,8 +99,98 @@ func _build_lab() -> void:
     title.font_size = 32
     title.pixel_size = 0.006
     title.modulate = Color("#B9D7E9")
-    title.position = Vector3(0.0, 2.55, -2.0)
+    title.position = Vector3(0.0, 2.75, -2.0)
     add_child(title)
+
+    var schematic_note := Label3D.new()
+    schematic_note.name = "SchematicNote"
+    schematic_note.text = "SCHEMATIC VIEW  /  NOT TO SCALE"
+    schematic_note.font_size = 18
+    schematic_note.pixel_size = 0.005
+    schematic_note.modulate = Color("#8FA8BD")
+    schematic_note.position = Vector3(0.0, 2.43, -2.0)
+    add_child(schematic_note)
+
+
+func _build_mission_apparatus() -> void:
+    if _mission == null:
+        return
+
+    match _mission.mission_id:
+        &"pendulum":
+            _build_pendulum_apparatus()
+        &"beam":
+            _build_beam_apparatus()
+        &"reaction_landscape":
+            _build_reaction_apparatus()
+        &"diffusion":
+            _build_diffusion_apparatus()
+
+
+func _build_pendulum_apparatus() -> void:
+    var frame_color := Color("#50677F")
+    _add_box(Vector3(1.9, 0.1, 0.12), Vector3(0.0, 2.38, -0.1), frame_color)
+    _add_box(Vector3(0.1, 1.35, 0.12), Vector3(-0.85, 1.7, -0.1), frame_color)
+    _add_box(Vector3(0.1, 1.35, 0.12), Vector3(0.85, 1.7, -0.1), frame_color)
+
+    var pivot := Vector3(0.0, 2.32, -0.08)
+    var bob := Vector3(0.34, 1.35, -0.08)
+    _add_segment(pivot, bob, 0.025, Color("#B4C5D5"))
+    _add_sphere(0.045, pivot, Color("#F1C47C"), 0.12)
+    _add_sphere(0.14, bob, Color("#66D9E8"), 0.35)
+    _add_segment(Vector3(-0.25, 1.08, -0.08), Vector3(0.25, 1.08, -0.08), 0.012, Color("#4A6078"))
+
+
+func _build_beam_apparatus() -> void:
+    _add_box(Vector3(2.45, 0.1, 0.22), Vector3(0.0, 1.32, -0.1), Color("#7D9BB4"))
+    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(-1.08, 1.13, -0.1), Color("#D7A968"))
+    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(1.08, 1.13, -0.1), Color("#D7A968"))
+    _add_segment(Vector3(0.0, 1.9, -0.1), Vector3(0.0, 1.43, -0.1), 0.055, Color("#E5A36D"))
+    _add_sphere(0.09, Vector3(0.0, 1.98, -0.1), Color("#E5A36D"), 0.22)
+    for index in range(-4, 5):
+        var x := float(index) * 0.24
+        _add_segment(Vector3(x, 1.39, 0.04), Vector3(x, 1.45, 0.04), 0.012, Color("#B7C8D8"))
+
+
+func _build_reaction_apparatus() -> void:
+    var graph_z := -0.13
+    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
+    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
+
+    var previous := Vector3(-1.0, 1.34, graph_z)
+    for index in range(1, 25):
+        var progress := float(index) / 24.0
+        var x := -1.0 + 2.0 * progress
+        var barrier := exp(-pow((progress - 0.48) / 0.2, 2.0)) * 0.78
+        var downhill := 0.18 * progress
+        var point := Vector3(x, 1.34 + barrier - downhill, graph_z)
+        _add_segment(previous, point, 0.026, Color("#66D9E8"))
+        _add_sphere(0.025, point, Color("#9CEAF0"), 0.15)
+        previous = point
+
+    _add_sphere(0.07, Vector3(-1.0, 1.34, graph_z), Color("#8BD9B5"), 0.15)
+    _add_sphere(0.07, Vector3(1.0, 1.16, graph_z), Color("#E5A36D"), 0.15)
+
+
+func _build_diffusion_apparatus() -> void:
+    var chamber := MeshInstance3D.new()
+    var chamber_mesh := BoxMesh.new()
+    chamber_mesh.size = Vector3(1.9, 0.82, 0.28)
+    chamber.mesh = chamber_mesh
+    var glass := _material(Color(0.18, 0.48, 0.7, 0.16), 0.25)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    chamber.material_override = glass
+    chamber.position = Vector3(0.0, 1.57, -0.1)
+    add_child(chamber)
+
+    for column in range(7):
+        var progress := float(column) / 6.0
+        var particle_color := Color("#E7A56E").lerp(Color("#66D9E8"), progress)
+        for row in range(3):
+            var x := -0.72 + float(column) * 0.24
+            var y := 1.31 + float(row) * 0.25
+            var z := -0.1 + (0.035 if row % 2 == 0 else -0.035)
+            _add_sphere(0.045, Vector3(x, y, z), particle_color, 0.18)
 
 
 func _build_cameras() -> void:
@@ -116,7 +198,7 @@ func _build_cameras() -> void:
     _desktop_camera.name = "DesktopOrbitCamera"
     _desktop_camera.current = true
     add_child(_desktop_camera)
-    _desktop_camera.focus_on(Vector3(0.0, 1.15, 0.0))
+    _desktop_camera.focus_on(Vector3(0.0, 1.35, 0.0))
 
 
 func _add_box(size: Vector3, position: Vector3, color: Color) -> void:
@@ -127,6 +209,32 @@ func _add_box(size: Vector3, position: Vector3, color: Color) -> void:
     instance.material_override = _material(color, 0.74)
     instance.position = position
     add_child(instance)
+
+
+func _add_sphere(radius: float, position: Vector3, color: Color, emission_energy: float = 0.0) -> void:
+    var instance := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    instance.mesh = mesh
+    instance.material_override = _material(color, 0.3, emission_energy)
+    instance.position = position
+    add_child(instance)
+
+
+func _add_segment(start: Vector3, finish: Vector3, thickness: float, color: Color) -> void:
+    var direction := finish - start
+    if direction.length_squared() <= 0.000001:
+        return
+
+    var instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(thickness, thickness, direction.length())
+    instance.mesh = mesh
+    instance.material_override = _material(color, 0.5, 0.08)
+    instance.position = (start + finish) * 0.5
+    add_child(instance)
+    instance.look_at(finish, Vector3.FORWARD)
 
 
 func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> StandardMaterial3D:

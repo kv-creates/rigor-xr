@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run_suite() -> void:
     _test_mission_catalog()
     await _test_application_flow()
-    print("RIGOR XR smoke tests: PASS (catalogue, parameters, app boot, mission entry, and return).")
+    print("RIGOR XR smoke tests: PASS (catalogue, parameter metadata, app boot, all four lab entries, and return).")
     quit(0)
 
 
@@ -47,7 +47,7 @@ func _test_application_flow() -> void:
     root.add_child(app)
     await process_frame
 
-    var dashboard: Control
+    var dashboard: Control = null
     for child in app.get_children():
         if child is CanvasLayer:
             for view in child.get_children():
@@ -56,24 +56,32 @@ func _test_application_flow() -> void:
                     break
     assert(dashboard != null, "Dashboard did not initialise.")
 
-    app.call("_open_mission", &"pendulum")
-    await process_frame
+    var mission_ids: Array[StringName] = [
+        &"pendulum",
+        &"beam",
+        &"reaction_landscape",
+        &"diffusion"
+    ]
+    for mission_id: StringName in mission_ids:
+        app.call("_open_mission", mission_id)
+        await process_frame
 
-    var lab: Node
-    for child in app.get_children():
-        if child.has_signal("exit_requested") and child is Node3D:
-            lab = child
-            break
-    assert(lab != null, "Mission did not create a lab environment.")
-    assert(not dashboard.visible, "Dashboard should hide while a mission is open.")
+        var lab: Node3D = null
+        for child in app.get_children():
+            if child is Node3D and child.has_signal("exit_requested"):
+                lab = child
+                break
+        assert(lab != null, "Mission did not create a lab: " + String(mission_id))
+        assert(not dashboard.visible, "Dashboard should hide while a mission is open.")
+        assert(lab.get_node_or_null("LabSignage") != null, "Mission signage was not added.")
+        assert(lab.get_node_or_null("CanvasLayer") != null, "Experiment HUD canvas layer was not created.")
 
-    var hud_layer := lab.get_node_or_null("CanvasLayer")
-    assert(hud_layer != null, "Experiment HUD canvas layer was not created.")
-    assert(hud_layer.get_child_count() == 1, "Experiment HUD root was not attached.")
+        var hud_layer := lab.get_node("CanvasLayer")
+        assert(hud_layer.get_child_count() == 1, "Experiment HUD root was not attached.")
 
-    lab.emit_signal("exit_requested")
-    await process_frame
-    assert(dashboard.visible, "Returning from the lab should reveal the dashboard.")
+        lab.emit_signal("exit_requested")
+        await process_frame
+        assert(dashboard.visible, "Returning from a lab should reveal the dashboard.")
 
     app.queue_free()
     await process_frame
