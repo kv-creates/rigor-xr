@@ -59,11 +59,11 @@ func _build_world_lighting() -> void:
     _environment = Environment.new()
     _environment.background_mode = Environment.BG_SKY
     var procedural_sky := ProceduralSkyMaterial.new()
-    procedural_sky.sky_top_color = Color("#283E4B")
-    procedural_sky.sky_horizon_color = Color("#A8B8B0")
+    procedural_sky.sky_top_color = Color("#20333C")
+    procedural_sky.sky_horizon_color = Color("#879B95")
     procedural_sky.sky_curve = 0.18
-    procedural_sky.ground_bottom_color = Color("#26383A")
-    procedural_sky.ground_horizon_color = Color("#738681")
+    procedural_sky.ground_bottom_color = Color("#243533")
+    procedural_sky.ground_horizon_color = Color("#586E68")
     procedural_sky.ground_curve = 0.22
     procedural_sky.sun_angle_max = 18.0
     var sky := Sky.new()
@@ -71,7 +71,7 @@ func _build_world_lighting() -> void:
     _environment.sky = sky
     _environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     _environment.ambient_light_color = Color("#B8C4BA")
-    _environment.ambient_light_energy = 0.82
+    _environment.ambient_light_energy = 0.62
     _environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     _environment.glow_enabled = true
     _environment.glow_intensity = 0.20

@@ -72,7 +72,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         match _mission.mission_id:
             &"monsoon_city":
                 _desktop_camera.fov = 48.0
-                _desktop_camera.set_overview(to_global(Vector3(0.0, 0.75, -0.05)), 8.4, 0.52, 0.12)
+                _desktop_camera.set_overview(Vector3(0.0, 0.75, -0.05), 8.4, 0.52, 0.12)
             &"beam":
                 _desktop_camera.fov = 52.0
                 _desktop_camera.set_overview(to_global(Vector3(0.0, 1.32, -0.1)), 5.1, 0.20, 0.0)
@@ -287,7 +287,7 @@ func _build_lab() -> void:
     key.position = Vector3(-3.7, 5.7, 3.2)
     key.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
     key.light_color = Color("#FFF0D8")
-    key.light_energy = 5.0
+    key.light_energy = 2.2
     key.spot_range = 12.0
     key.spot_angle = 66.0
     key.shadow_enabled = true
@@ -298,7 +298,7 @@ func _build_lab() -> void:
     fill.position = Vector3(4.0, 5.2, 1.2)
     fill.rotation_degrees = Vector3(-54.0, 28.0, 0.0)
     fill.light_color = Color("#C7E3E0")
-    fill.light_energy = 3.0
+    fill.light_energy = 1.0
     fill.spot_range = 11.0
     fill.spot_angle = 72.0
     fill.shadow_enabled = false
@@ -307,7 +307,7 @@ func _build_lab() -> void:
     rim.name = "StageRimLight"
     rim.position = Vector3(0.0, 3.7, -5.7)
     rim.light_color = Color("#B1D6CE")
-    rim.light_energy = 1.5
+    rim.light_energy = 0.45
     rim.omni_range = 10.0
     add_child(rim)
 

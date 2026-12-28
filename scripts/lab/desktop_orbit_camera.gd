@@ -44,7 +44,7 @@ func _sync_transform() -> void:
         sin(_pitch),
         cos(_pitch) * cos(_yaw)
     )
-    global_position = target + direction * distance
+    position = target + direction * distance
     look_at(target, Vector3.UP)
 
 
