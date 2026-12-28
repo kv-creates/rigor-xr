@@ -62,9 +62,10 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
         draw_string(ThemeDB.fallback_font, rect.position + Vector2(8.0, 26.0), "No valid source observations available.", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, AXIS)
         return
 
+    var style_name := str(item.get("style", "line"))
     var min_x := INF
     var max_x := -INF
-    var min_y := INF
+    var min_y := 0.0 if style_name == "bar" else INF
     var max_y := -INF
     var valid_count := 0
     for point: Dictionary in points:
@@ -83,7 +84,10 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
     if valid_count < 2:
         draw_string(ThemeDB.fallback_font, rect.position + Vector2(8.0, 26.0), "No valid finite source observations available.", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, AXIS)
         return
-    if is_equal_approx(min_x, max_x):
+    if style_name == "bar":
+        min_x = -0.5
+        max_x = float(points.size()) - 0.5
+    elif is_equal_approx(min_x, max_x):
         max_x = min_x + 1.0
     if is_equal_approx(min_y, max_y):
         max_y = min_y + 1.0
@@ -104,10 +108,12 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
     draw_line(plot.position, Vector2(plot.position.x, plot.end.y), AXIS, 1.0)
     draw_line(Vector2(plot.position.x, plot.end.y), plot.end, AXIS, 1.0)
 
-    var style_name := str(item.get("style", "line"))
     var previous := Vector2.ZERO
     var first := true
-    for point: Dictionary in points:
+    var slot_width := plot.size.x / float(points.size())
+    var zero_y := plot.end.y - (0.0 - min_y) / (max_y - min_y) * plot.size.y
+    for point_index in range(points.size()):
+        var point: Dictionary = points[point_index]
         var x_value := float(point.get("x", 0.0))
         var y_value := float(point.get("y", 0.0))
         if not is_finite(x_value) or not is_finite(y_value):
@@ -115,24 +121,34 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
         var x := plot.position.x + (x_value - min_x) / (max_x - min_x) * plot.size.x
         var y := plot.end.y - (y_value - min_y) / (max_y - min_y) * plot.size.y
         var current := Vector2(x, y)
-        if style_name != "scatter" and not first:
-            draw_line(previous, current, color, 2.0, true)
-        if style_name == "scatter":
-            var marker_radius := 1.8 if points.size() > 1000 else clampf(float(point.get("size", 4.0)), 2.0, 5.0)
-            draw_circle(current, marker_radius, color)
-        var error_value := float(point.get("y_error", 0.0))
-        if is_finite(error_value) and error_value > 0.0:
-            var error_top := plot.end.y - (y_value + error_value - min_y) / (max_y - min_y) * plot.size.y
-            var error_bottom := plot.end.y - (y_value - error_value - min_y) / (max_y - min_y) * plot.size.y
-            draw_line(Vector2(x, error_top), Vector2(x, error_bottom), color, 1.2, true)
-            draw_line(Vector2(x - 3.0, error_top), Vector2(x + 3.0, error_top), color, 1.2, true)
-            draw_line(Vector2(x - 3.0, error_bottom), Vector2(x + 3.0, error_bottom), color, 1.2, true)
+        if style_name == "bar":
+            var bar_width := minf(34.0, slot_width * 0.54)
+            var bar_height := maxf(0.0, zero_y - y)
+            draw_rect(Rect2(Vector2(x - bar_width * 0.5, y), Vector2(bar_width, bar_height)), color, true)
+            draw_string(ThemeDB.fallback_font, Vector2(x - slot_width * 0.5, maxf(plot.position.y + 11.0, y - 5.0)), _axis_number(y_value), HORIZONTAL_ALIGNMENT_CENTER, slot_width, 9, color)
+            draw_string(ThemeDB.fallback_font, Vector2(x - slot_width * 0.5, plot.end.y + 13.0), str(point.get("label", str(point_index + 1))), HORIZONTAL_ALIGNMENT_CENTER, slot_width, 8, AXIS)
+        else:
+            if style_name != "scatter" and not first:
+                draw_line(previous, current, color, 2.0, true)
+            if style_name == "scatter":
+                var marker_radius := 1.8 if points.size() > 1000 else clampf(float(point.get("size", 4.0)), 2.0, 5.0)
+                draw_circle(current, marker_radius, color)
+            var error_value := float(point.get("y_error", 0.0))
+            if is_finite(error_value) and error_value > 0.0:
+                var error_top := plot.end.y - (y_value + error_value - min_y) / (max_y - min_y) * plot.size.y
+                var error_bottom := plot.end.y - (y_value - error_value - min_y) / (max_y - min_y) * plot.size.y
+                draw_line(Vector2(x, error_top), Vector2(x, error_bottom), color, 1.2, true)
+                draw_line(Vector2(x - 3.0, error_top), Vector2(x + 3.0, error_top), color, 1.2, true)
+                draw_line(Vector2(x - 3.0, error_bottom), Vector2(x + 3.0, error_bottom), color, 1.2, true)
         previous = current
         first = false
 
-    draw_string(ThemeDB.fallback_font, Vector2(plot.position.x, rect.end.y - 2.0), str(item.get("x_unit", "x")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, AXIS)
-    var bounds_text := _axis_number(min_x) + "  →  " + _axis_number(max_x)
-    draw_string(ThemeDB.fallback_font, Vector2(plot.end.x - 220.0, plot.end.y + 12.0), bounds_text, HORIZONTAL_ALIGNMENT_RIGHT, 220.0, 10, AXIS)
+    if style_name == "bar":
+        draw_string(ThemeDB.fallback_font, Vector2(plot.position.x, rect.end.y - 2.0), str(item.get("x_unit", "CATEGORY")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, AXIS)
+    else:
+        draw_string(ThemeDB.fallback_font, Vector2(plot.position.x, rect.end.y - 2.0), str(item.get("x_unit", "x")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, AXIS)
+        var bounds_text := _axis_number(min_x) + "  →  " + _axis_number(max_x)
+        draw_string(ThemeDB.fallback_font, Vector2(plot.end.x - 220.0, plot.end.y + 12.0), bounds_text, HORIZONTAL_ALIGNMENT_RIGHT, 220.0, 10, AXIS)
 
 
 func _axis_number(value: float) -> String:
