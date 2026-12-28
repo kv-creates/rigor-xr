@@ -510,7 +510,7 @@ func _test_application_flow() -> void:
 
         if mission_id == &"monsoon_city":
             var overview_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera
-            _check(overview_camera != null and float(overview_camera.get("_pitch")) >= 0.6 and overview_camera.distance >= 7.5, "MONSOON CITY should use a raised overview camera to keep the full district readable.")
+            _check(overview_camera != null and float(overview_camera.get("_pitch")) >= 0.45 and float(overview_camera.get("_pitch")) <= 0.60 and overview_camera.distance >= 8.0, "CITY UNDER RAIN should use a perspective overview camera that reveals streets and building facades.")
             _check(overview_camera.target.distance_to(lab.global_position) < 1.0, "MONSOON CITY overview camera must target the transformed lab stage, not the global origin.")
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
@@ -525,6 +525,10 @@ func _test_application_flow() -> void:
         elif mission_id == &"battery_ocv":
             _check(apparatus.get_node_or_null("BatteryChemistryArray") is Node3D, "Eight-cell electrochemistry stage should be created.")
 
+        var orbit_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera
+        _check(orbit_camera != null and orbit_camera.current, "Desktop learning worlds should frame their apparatus with a dedicated orbit camera.")
+        _check(lab.get_node_or_null("DesktopOrbitCamera") == orbit_camera, "The dedicated desktop camera should be owned by the active learning world.")
+        _check(player != null and not player.get_camera().current, "The hidden first-person camera should not compete with the active learning-world camera.")
         var hud := lab.get("_hud") as RigorExperimentHUD
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
         if hud == null:
@@ -632,9 +636,15 @@ func _test_application_flow() -> void:
         if mission_id == &"pendulum":
             _check(lab.get("_pendulum_rig") is Node3D and float(lab.get("_pendulum_period")) > 0.0, "Pendulum should be a live animated apparatus after a model run.")
         elif mission_id == &"beam":
-            _check((lab.get("_beam_segments") as Array).size() == 18, "Beam should be a segmented, deflectable apparatus.")
+            _check((lab.get("_beam_segments") as Array).size() == 24, "Bridge Builder should be a segmented, deflectable apparatus.")
         elif mission_id == &"diffusion":
-            _check((lab.get("_diffusion_columns") as Array).size() == 41, "Diffusion field should be a 3D profile driven by calculated concentration values.")
+            _check((lab.get("_diffusion_particles") as Array).size() == 180, "Particle Playground should render a representative 3D concentration cloud rather than graph columns.")
+            var diffusion_particles: Array = lab.get("_diffusion_particles")
+            var visible_particles := 0
+            for particle: MeshInstance3D in diffusion_particles:
+                if particle.visible:
+                    visible_particles += 1
+            _check(visible_particles > 100, "A successful diffusion run should spatially redistribute the concentration markers.")
 
         var controls: Dictionary = hud.get("_parameter_controls")
         var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
@@ -682,6 +692,8 @@ func _test_application_flow() -> void:
 
         lab.emit_signal("exit_requested")
         await process_frame
+        if player != null:
+            _check(player.get_camera().current, "Returning to the campus should restore the first-person camera.")
         await process_frame
         _check(campus_hud.visible and campus.visible, "Leaving a mission should return to the visible 3D campus.")
         _check(not dashboard.visible, "Returning from a lab should not replace the campus with the mission menu.")
