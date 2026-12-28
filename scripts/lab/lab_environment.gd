@@ -75,13 +75,13 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
                 _desktop_camera.set_overview(Vector3(0.0, 0.75, -0.05), 8.4, 0.52, 0.12)
             &"beam":
                 _desktop_camera.fov = 52.0
-                _desktop_camera.set_overview(to_global(Vector3(0.0, 1.32, -0.1)), 5.1, 0.20, 0.0)
+                _desktop_camera.set_overview(Vector3(0.0, 1.32, -0.1), 5.1, 0.20, 0.0)
             &"pendulum":
                 _desktop_camera.fov = 52.0
-                _desktop_camera.set_overview(to_global(Vector3(0.0, 1.55, -0.1)), 5.1, 0.10, 0.0)
+                _desktop_camera.set_overview(Vector3(0.0, 1.55, -0.1), 5.1, 0.10, 0.0)
             &"diffusion":
                 _desktop_camera.fov = 52.0
-                _desktop_camera.set_overview(to_global(Vector3(0.0, 1.55, -0.1)), 5.0, 0.16, 0.0)
+                _desktop_camera.set_overview(Vector3(0.0, 1.55, -0.1), 5.0, 0.16, 0.0)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
