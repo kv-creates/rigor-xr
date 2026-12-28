@@ -450,6 +450,13 @@ func _build_monsoon_city_apparatus() -> void:
     subtitle.modulate = Color("#BED0D8")
     subtitle.position = Vector3(0.0, 2.39, -0.18)
     _apparatus_root.add_child(subtitle)
+    var controls_hint := Label3D.new()
+    controls_hint.text = "DESKTOP  /  LEFT-DRAG TO ORBIT  ·  SCROLL TO ZOOM"
+    controls_hint.font_size = 10
+    controls_hint.pixel_size = 0.0038
+    controls_hint.modulate = Color("#AFC7D1")
+    controls_hint.position = Vector3(0.0, 2.18, -0.18)
+    _apparatus_root.add_child(controls_hint)
 
     _monsoon_status_label = Label3D.new()
     _monsoon_status_label.text = "AWAITING STORM RUN  /  MODEL OUTPUT ONLY"
