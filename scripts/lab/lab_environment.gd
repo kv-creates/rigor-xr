@@ -270,7 +270,7 @@ func _build_lab() -> void:
     _add_stage_box(Vector3(0.20, 6.8, 14.0), Vector3(7.0, 3.35, 0.0), _material(Color("#263438"), 0.92))
     for side in [-1.0, 1.0]:
         for index in range(3):
-            var fin_x := side * 6.80
+            var fin_x: float = float(side) * 6.80
             var fin_z := -4.6 + float(index) * 2.0
             _add_stage_box(Vector3(0.10, 4.8, 0.08), Vector3(fin_x, 2.6, fin_z), _material(Color("#53676A"), 0.52, 0.12))
     for index in range(5):
@@ -764,7 +764,7 @@ func _build_beam_apparatus() -> void:
     _add_box(Vector3(2.92, 0.055, 0.66), Vector3(0.0, 0.245, -0.1), Color("#64716C"))
 
     for side in [-1.0, 1.0]:
-        var support_x := side * 1.20
+        var support_x: float = float(side) * 1.20
         _add_box(Vector3(0.48, 0.12, 0.54), Vector3(support_x, 0.34, -0.1), Color("#596762"))
         _add_box(Vector3(0.28, 0.40, 0.30), Vector3(support_x, 0.60, -0.1), Color("#87958E"))
         _add_box(Vector3(0.42, 0.07, 0.38), Vector3(support_x, 0.84, -0.1), Color("#A5AFA6"))
