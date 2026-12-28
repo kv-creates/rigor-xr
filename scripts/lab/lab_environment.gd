@@ -36,6 +36,7 @@ var _monsoon_water_surface: MeshInstance3D
 var _monsoon_storage_fill: MeshInstance3D
 var _monsoon_status_label: Label3D
 var _monsoon_rain_drops: Array[MeshInstance3D] = []
+var _monsoon_green_tiles: Array[MeshInstance3D] = []
 var _monsoon_rain_speed := 1.0
 
 
@@ -409,6 +410,32 @@ func _build_monsoon_city_apparatus() -> void:
     _add_box(Vector3(0.88, 0.12, 0.42), Vector3(-2.0, 0.28, 1.95), Color("#377F82"))
     _add_box(Vector3(0.88, 0.12, 0.42), Vector3(2.0, 0.28, -2.00), Color("#377F82"))
 
+    # Eight discrete verge plots turn the green-infrastructure control into a
+    # visible land-cover intervention rather than a purely numeric slider.
+    for tile_index in range(8):
+        var side := -1.0 if tile_index < 4 else 1.0
+        var row := tile_index % 4
+        var tile := MeshInstance3D.new()
+        tile.name = "GreenInfrastructurePlot_%02d" % (tile_index + 1)
+        var tile_mesh := BoxMesh.new()
+        tile_mesh.size = Vector3(0.42, 0.065, 0.42)
+        tile.mesh = tile_mesh
+        tile.material_override = _material(Color("#5DAD7B"), 0.72)
+        tile.position = Vector3(side * 2.70, 0.265, -1.55 + float(row) * 1.03)
+        tile.visible = false
+        _apparatus_root.add_child(tile)
+        _monsoon_green_tiles.append(tile)
+        var planting := MeshInstance3D.new()
+        var planting_mesh := SphereMesh.new()
+        planting_mesh.radius = 0.12
+        planting_mesh.height = 0.24
+        planting.mesh = planting_mesh
+        planting.material_override = _material(Color("#8BCB90"), 0.48)
+        planting.position = tile.position + Vector3(0.0, 0.14, 0.0)
+        planting.visible = false
+        _apparatus_root.add_child(planting)
+        tile.set_meta("planting_node", planting)
+
     var tank := MeshInstance3D.new()
     tank.name = "DetentionStorageTank"
     var tank_mesh := CylinderMesh.new()
@@ -729,6 +756,15 @@ func _update_monsoon_city(result: Dictionary) -> void:
     if not is_instance_valid(_monsoon_water_surface):
         return
     var metrics: Dictionary = result.get("metrics", {})
+    var parameters: Dictionary = result.get("parameters", {})
+    var green_fraction := clampf(float(parameters.get("green_infrastructure_pct", 0.0)) / 50.0, 0.0, 1.0)
+    var green_plot_count := roundi(green_fraction * float(_monsoon_green_tiles.size()))
+    for index in range(_monsoon_green_tiles.size()):
+        var tile := _monsoon_green_tiles[index]
+        tile.visible = index < green_plot_count
+        var planting := tile.get_meta("planting_node") as MeshInstance3D
+        if is_instance_valid(planting):
+            planting.visible = tile.visible
     var runoff := maxf(float(metrics.get("generated_runoff_m3", 0.0)), 0.0)
     var overflow := maxf(float(metrics.get("overflow_volume_m3", 0.0)), 0.0)
     var rainfall := maxf(float(metrics.get("rainfall_volume_m3", 1.0)), 1.0)
