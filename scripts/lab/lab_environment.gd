@@ -20,6 +20,7 @@ var _prediction: Dictionary = {}
 var _file_dialog: FileDialog
 var _earthquake_globe: MeshInstance3D
 var _external_camera: Camera3D
+var _xr_enabled := false
 var _apparatus_root: Node3D
 var _room_shell: Node3D
 var _station_areas: Array[Area3D] = []
@@ -53,6 +54,7 @@ func _ready() -> void:
 
 func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null, desktop_camera: Camera3D = null) -> void:
     _mission = mission
+    _xr_enabled = xr_enabled
     _xr_ui_viewport = xr_ui_viewport
     _external_camera = desktop_camera
     _build_cameras(_external_camera)
@@ -67,6 +69,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
 
 
 func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
+    _xr_enabled = enabled
     if xr_ui_viewport != null:
         _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_desktop_camera):
