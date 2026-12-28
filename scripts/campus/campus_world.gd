@@ -149,8 +149,6 @@ func _build_corridor() -> void:
         light.omni_range = 5.5
         add_child(light)
 
-    _add_wall_text("SPECIALIST LABS", Vector3(0.0, 2.85, -1.0), 0.026, Color("#6DDCE7"))
-    _add_wall_text("PHYSICS  /  MATERIALS  /  CHEMISTRY  /  BIOLOGY  /  EARTH SYSTEMS", Vector3(0.0, 2.48, -1.0), 0.013, Color("#9EB5C7"))
 
 
 func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: float, index: int) -> void:
@@ -188,9 +186,7 @@ func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: f
     add_child(door)
     _door_areas[mission.mission_id] = door
 
-    _add_wall_text("%02d  /  %s" % [index, mission.discipline], Vector3(center.x, 3.05, center.z + 3.86), 0.026, accent)
-    _add_wall_text(mission.title.to_upper(), Vector3(center.x, 2.68, center.z + 3.86), 0.018, Color("#E1EDF5"))
-    _add_wall_text("E  /  ENTER LAB", Vector3(entrance_x - side * 0.2, 1.2, center.z + 1.8), 0.014, accent)
+    _add_door_sign(mission, entrance_x, center.z, side, accent, index)
 
     var bench_x := center.x - side * 1.7
     _add_box(Vector3(2.8, 0.14, 1.0), Vector3(bench_x, 0.92, center.z - 1.7), Color("#263C50"), true, 0.1)
@@ -203,6 +199,45 @@ func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: f
     for shelf_index in range(3):
         _add_box(Vector3(1.1, 0.07, 0.8), Vector3(center.x + side * 2.25, 0.5 + shelf_index * 0.45, center.z + 0.2), Color("#33495D"), true, 0.0)
     _add_box(Vector3(1.2, 0.04, 1.2), Vector3(center.x, 3.25, center.z - 2.0), accent, false, 0.8)
+
+
+func _add_door_sign(mission: RigorMissionDefinition, entrance_x: float, room_z: float, side: float, accent: Color, index: int) -> void:
+    var label_rotation := PI * 0.5 if side > 0.0 else -PI * 0.5
+    var discipline := Label3D.new()
+    discipline.text = "%02d  /  %s" % [index, mission.discipline]
+    discipline.position = Vector3(entrance_x - side * 0.03, 3.38, room_z)
+    discipline.rotation.y = label_rotation
+    discipline.font_size = 22
+    discipline.pixel_size = 0.014
+    discipline.modulate = accent
+    discipline.outline_size = 4
+    discipline.outline_modulate = Color("#07121D")
+    discipline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    add_child(discipline)
+
+    var title := Label3D.new()
+    title.text = mission.title.to_upper()
+    title.position = Vector3(entrance_x - side * 0.04, 3.08, room_z)
+    title.rotation.y = label_rotation
+    title.font_size = 19
+    title.pixel_size = 0.012
+    title.modulate = Color("#E1EDF5")
+    title.outline_size = 4
+    title.outline_modulate = Color("#07121D")
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    add_child(title)
+
+    var prompt := Label3D.new()
+    prompt.text = "E  /  ENTER LAB"
+    prompt.position = Vector3(entrance_x - side * 0.04, 2.81, room_z)
+    prompt.rotation.y = label_rotation
+    prompt.font_size = 16
+    prompt.pixel_size = 0.01
+    prompt.modulate = accent
+    prompt.outline_size = 3
+    prompt.outline_modulate = Color("#07121D")
+    prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    add_child(prompt)
 
 
 func _accent_for(mission_id: StringName) -> Color:
