@@ -160,6 +160,11 @@ func _test_science_models() -> void:
     _check(float(monsoon_design.metrics.detention_fill_fraction) > 0.0, "The default storm should visibly use some detention volume.")
     _check(float(monsoon_baseline.metrics.overflow_volume_m3) > float(monsoon_design.metrics.overflow_volume_m3), "The intervention should reduce default modelled overflow relative to the baseline.")
     _check(monsoon_design.assumptions.size() >= 5 and str(monsoon_design.evidence_source).contains("schematic"), "MONSOON CITY must disclose model assumptions and schematic provenance.")
+    _check(monsoon_design.series.size() == 1 and monsoon_design.series[0].style == "bar", "MONSOON CITY should use categorical water-balance bars rather than a misleading line between unrelated quantities.")
+    _check(monsoon_design.series[0].points.size() == 3 and str(monsoon_design.series[0].points[0].label) == "Infiltrated" and str(monsoon_design.series[0].points[1].label) == "Runoff", "Water-balance chart categories should be explicitly named.")
+    _check(float(monsoon_design.series[0].y_max) == float(monsoon_design.reference_series.y_max), "Intervention and baseline charts must use the same vertical scale.")
+    var baseline_balance := float(monsoon_baseline.metrics.infiltrated_volume_m3) + float(monsoon_baseline.metrics.generated_runoff_m3) + float(monsoon_baseline.metrics.other_surface_retention_m3)
+    _check(absf(float(monsoon_baseline.metrics.rainfall_volume_m3) - baseline_balance) < 0.001, "The baseline water balance must also close.")
     var invalid_monsoon := science.run_experiment(&"monsoon_city", monsoon_defaults.merged({"green_infrastructure_pct": 80.0}, true))
     _check(invalid_monsoon.status == "error", "MONSOON CITY must reject green infrastructure area above impervious site coverage.")
 
