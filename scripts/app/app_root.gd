@@ -44,10 +44,13 @@ func _ready() -> void:
     _build_desktop_canvas()
     _build_campus_hud()
     _build_mission_directory()
-    _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, -1.0))
-    _campus_hud.set_status("FACILITY ONLINE  ·  9 SPECIALIST LABS  ·  LOCAL SCIENCE CORE")
+    _dashboard.show()
+    _directory_open = true
+    _player.set_control_enabled(false)
+    _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, 1.0))
+    _campus_hud.hide()
+    _campus_hud.set_status("FACILITY ONLINE  ·  10 SPECIALIST LABS  ·  LOCAL SCIENCE CORE")
     _campus_hud.set_visited_count(_campus.get_visited_count())
-    _campus_hud.show_field_guide()
 
 
 func _build_world_lighting() -> void:
@@ -378,6 +381,9 @@ func _enter_xr_mode() -> void:
     _dashboard.reparent(_xr_viewport)
     _dashboard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _dashboard.hide()
+    _directory_open = false
+    if not is_instance_valid(_active_lab):
+        _campus_hud.show()
     if is_instance_valid(_active_lab):
         _active_lab.set_xr_mode(true, _xr_viewport)
     _player.set_control_enabled(false)
@@ -421,6 +427,10 @@ func _enter_desktop_mode() -> void:
         _player.place_at(desktop_spawn.origin, desktop_spawn.basis * Vector3(0.0, 0.0, -1.0))
     _ar_enabled = false
     _campus.visible = not is_instance_valid(_active_lab)
+    _directory_open = false
+    _dashboard.hide()
+    if not is_instance_valid(_active_lab):
+        _campus_hud.show()
     _campus_hud.set_status("DESKTOP EXPLORATION MODE  /  WASD MOVE  /  E INTERACT")
 
 
