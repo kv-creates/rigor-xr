@@ -7,13 +7,14 @@ var _output_dir := ""
 var _capture_failures := 0
 
 
-func _initialize() -> void:
+func _init() -> void:
     call_deferred("_run_capture_suite")
 
 
 func _run_capture_suite() -> void:
     root.size = Vector2i(1440, 900)
-    _output_dir = ProjectSettings.globalize_path("res://artifacts/app-screenshots")
+    var requested_output_dir := OS.get_environment("RIGOR_XR_SCREENSHOT_DIR")
+    _output_dir = requested_output_dir if not requested_output_dir.is_empty() else ProjectSettings.globalize_path("res://artifacts/app-screenshots")
     DirAccess.make_dir_recursive_absolute(_output_dir)
 
     var app := AppScene.instantiate()

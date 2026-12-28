@@ -13,7 +13,7 @@ const EARTHQUAKE_PATH := "res://data/experimental/geoscience/usgs_world_m6_plus_
 var _failure_count := 0
 
 
-func _initialize() -> void:
+func _init() -> void:
     call_deferred("_run_suite")
 
 
@@ -27,7 +27,7 @@ func _run_suite() -> void:
         push_error("RIGOR XR tests failed: " + str(_failure_count) + " check(s).")
         quit(1)
         return
-    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, nine mission entries, HUD and result rendering, and return navigation).")
+    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, nine mission entries, HUD/results, collapse-width preservation, and return navigation).")
     quit(0)
 
 
@@ -402,6 +402,21 @@ func _test_application_flow() -> void:
             _check(stage_gap != null, "Central 3D apparatus viewport must remain visible beside experiment controls.")
             _check(stage_gap != null and stage_gap.mouse_filter == Control.MOUSE_FILTER_IGNORE, "3D stage area must pass desktop orbit/zoom input through the UI.")
             _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Evidence chart must remain a compact panel and not occlude the full 3D stage.")
+            if evidence_panel != null:
+                await process_frame
+                await process_frame
+                var chart_width_before_collapse := evidence_panel.size.x
+                hud.call("_set_left_panel_collapsed", true)
+                await process_frame
+                var chart_width_collapsed := evidence_panel.size.x
+                var control_content := hud.get("_control_content") as Control
+                var collapsed_rail := hud.get("_collapsed_rail") as Control
+                _check(control_content != null and not control_content.visible, "Minimizing controls should hide the expanded control content for " + String(mission_id))
+                _check(collapsed_rail != null and collapsed_rail.visible, "Minimizing controls should show the restore rail for " + String(mission_id))
+                _check(absf(chart_width_collapsed - chart_width_before_collapse) <= 1.0, "Minimizing controls must preserve the evidence panel width for " + String(mission_id))
+                hud.call("_set_left_panel_collapsed", false)
+                await process_frame
+                _check(absf(evidence_panel.size.x - chart_width_before_collapse) <= 1.0, "Restoring controls must restore the evidence panel width for " + String(mission_id))
             var interaction_controls: Dictionary = hud.get("_parameter_controls")
             var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
             var first_control := interaction_controls[str(first_parameter.id)] as Control
