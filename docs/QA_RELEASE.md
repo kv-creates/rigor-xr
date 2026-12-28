@@ -1,50 +1,49 @@
-# QA and release gates — campus-first RIGOR XR
+# QA and release boundaries
 
-## Automated CI checks
+## Automated GitHub Actions pipeline
 
-1. Godot 4.8.0 project import/headless parse.
-2. Scientific model, source data and capsule smoke suite.
-3. All scenario-deck cases executed through the real ScienceAdapter and checked against mission parameter bounds.
-4. Campus scene startup: player, camera, field HUD, optional directory, nine lab-door interaction areas and room transforms.
-5. XR rig: world-space panel, both UI lasers, both teleport/interact rays.
-6. All nine lab workspaces: room set dressing, apparatus, four station areas, scenario deck, result panel, evidence panel and capsule picker.
-7. Prediction lock required before run; parameter/scenario changes clear the previous prediction.
-8. Lab apparatus responds to model output for pendulum, beam and diffusion.
-9. XR HUD can be reparented into the world-space SubViewport and restored to desktop CanvasLayer.
-10. Windows export, Android generic ARM64 OpenXR export, APK structural verification, source-data report build and actual desktop screenshot capture.
+The `Validate and build RIGOR XR` workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
 
-## Local commands
+| Job | What it verifies |
+|---|---|
+| `godot-smoke-tests` | Godot 4.8.0 project import, headless startup, science/model regression checks, four-world catalogue, interaction and assessment logic |
+| `windows-desktop-export` | Windows x86_64 export, executable presence and SHA-256 manifest |
+| `android-openxr-debug-export` | Generic Android ARM64 OpenXR debug export, APK signature, package ID, native library and action-map payload |
+| `application-screenshot-capture` | Software-rendered desktop screenshots of the dashboard, learning hub, directory and four worlds |
 
-    godot --headless --xr-mode off --editor --path . --quit
-    godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+The screenshot-publishing workflow copies the successful main-branch screenshot artifact into `docs/screenshots/`. These images are repeatable software-rendered desktop captures, not headset photographs.
 
-## Manual Windows play test
+## Reproduce locally
 
-- [ ] New user launches directly into the 3D campus, not a full-screen chart/dashboard.
-- [ ] W/A/S/D, sprint, look and E interaction behave as documented.
-- [ ] All nine lab doorways can be entered and exited.
-- [ ] Each lab has four approachable stations and visible apparatus.
-- [ ] Scenario deck contains at least two valid scenarios per mission.
-- [ ] Scenario changes require a new prediction.
-- [ ] Prediction lock is mandatory before a run.
-- [ ] Pendulum, beam and diffusion apparatus respond to model outputs.
-- [ ] Source/reference observations remain distinguishable from calculated models.
-- [ ] Blind protocol export/import works in every lab.
-- [ ] Directory and field guide remain available as navigation support.
+```bash
+godot --headless --xr-mode off --editor --path . --quit
+godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+```
 
-## Manual headset test
+Windows and Android exports require matching Godot 4.8.0 templates and their respective SDK toolchains.
 
-- [ ] Generic OpenXR APK installs and launches on the chosen headset.
-- [ ] Head pose and both controllers track.
-- [ ] Controller ray/trigger operates the UI and lab stations.
-- [ ] Teleport works on floor surfaces and snap turning is discrete.
-- [ ] Panel is readable, placed to the side and doesn't occlude apparatus.
-- [ ] Open/exit every lab.
-- [ ] AR button performs capability detection; unavailable state is honest.
-- [ ] On supported passthrough devices, apparatus appears as a camera-relative overlay and virtual shell is hidden/restored cleanly.
-- [ ] Do not claim spatial anchors or occlusion until implemented and physically tested.
-- [ ] Ten-minute sustained session and comfort review.
+## Evidence available in the repository
 
-## Known release boundary
+- The [README gallery](../README.md#explore-the-worlds) shows the most recent main-branch software-rendered screenshots.
+- [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) contains job logs and downloadable build artifacts.
+- Windows packages include executable/PCK checksums.
+- Android packages include an APK checksum; CI verifies the debug APK signature and expected OpenXR/ARM64 payload.
 
-CI can test script/scene construction, desktop application capture and Android APK packaging. It cannot certify physical locomotion comfort, controller tracking, passthrough permissions, environmental occlusion, headset thermals or frame rate. Those remain physical-device release gates.
+## Physical-device tests — not covered by CI
+
+- [ ] Install and cold-launch on the intended headset.
+- [ ] Verify head and both controller tracking.
+- [ ] Test controller pointing, selection, teleport and snap turn.
+- [ ] Review text readability, panel reach and interaction comfort.
+- [ ] Complete all four worlds and all understanding checks in headset mode.
+- [ ] Verify passthrough only on runtimes that expose the required support.
+- [ ] Profile frame rate and thermal behaviour during a sustained session.
+- [ ] Record headset model, runtime version, build checksum, test date and findings.
+
+## Known limitations
+
+- The Android package is a generic debug build, not a store release.
+- No physical headset session or headset-specific performance result is claimed by CI.
+- Passthrough may need a vendor-specific OpenXR extension, plugin and permission.
+- The educator view is device-local; there are no named accounts, class rosters or cloud synchronisation.
+- The four worlds use educational models and schematic geometry, not calibrated engineering or environmental digital twins.

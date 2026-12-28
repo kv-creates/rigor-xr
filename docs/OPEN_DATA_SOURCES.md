@@ -1,4 +1,6 @@
-# Open data register and provenance
+# Research archive — open data sources and provenance
+
+> **Scope note:** This register documents the preserved research-data archive under `data/experimental/`. These datasets and historical science engines are not additional selectable lessons in the current student-facing product. The active learning catalogue consists of City Under Rain, Bridge Builder, The Moving Swing and Particle Playground. The archived material is retained for traceability and regression tests.
 
 Only sources with identifiable origin and reusable terms are bundled. Every observation file has an adjacent README and applicable licence notice. Measured values are never blended into calculated model series without a clear label.
 
