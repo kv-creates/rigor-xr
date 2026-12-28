@@ -3,6 +3,7 @@ class_name RigorLabEnvironment
 
 signal exit_requested
 signal ar_requested
+signal mastery_completed(mission_id: StringName, score: float)
 
 const HUDScript = preload("res://scripts/ui/experiment_hud.gd")
 const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
@@ -38,6 +39,7 @@ var _monsoon_status_label: Label3D
 var _monsoon_rain_drops: Array[MeshInstance3D] = []
 var _monsoon_green_tiles: Array[MeshInstance3D] = []
 var _monsoon_rain_speed := 1.0
+var _surface_normal_texture: NoiseTexture2D
 
 
 func _ready() -> void:
@@ -55,6 +57,7 @@ func _ready() -> void:
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
     _hud.evidence_passport_requested.connect(_on_export_evidence_passport_requested)
+    _hud.mastery_completed.connect(func(mission_id: StringName, score: float) -> void: mastery_completed.emit(mission_id, score))
     _hud.ar_requested.connect(func() -> void: ar_requested.emit())
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 
@@ -293,13 +296,15 @@ func _build_lab() -> void:
     accent_light.name = "SpecialistLabLighting"
     accent_light.position = Vector3(0.0, 2.85, -0.15)
     accent_light.light_color = Color("#66D9E8")
-    accent_light.light_energy = 0.62
-    accent_light.omni_range = 5.5
+    accent_light.light_energy = 0.78
+    accent_light.omni_range = 6.5
+    accent_light.shadow_enabled = true
+    accent_light.shadow_blur = 1.0
     add_child(accent_light)
 
     var sign := Label3D.new()
     sign.name = "LabSignage"
-    sign.text = "RIGOR  /  SPECIALIST LAB"
+    sign.text = "RIGOR  /  LEARNING WORLD"
     sign.font_size = 28
     sign.pixel_size = 0.006
     sign.modulate = Color("#D4E8F2")
@@ -307,7 +312,7 @@ func _build_lab() -> void:
     add_child(sign)
     var note := Label3D.new()
     note.name = "SchematicNote"
-    note.text = "SOURCE DATA  /  SCIENTIFIC MODEL  /  INTERACTIVE APPARATUS"
+    note.text = "EXPLORE  /  EXPERIMENT  /  SHOW WHAT YOU KNOW"
     note.font_size = 11
     note.pixel_size = 0.005
     note.modulate = Color("#8FA8BD")
@@ -399,6 +404,29 @@ func _build_monsoon_city_apparatus() -> void:
         _add_box(Vector3(1.16, 0.055, 0.82), centre + Vector3(0.0, 0.28 + height, 0.0), Color("#4A6B5B"))
         _add_box(Vector3(0.78, 0.035, 0.055), centre + Vector3(0.0, 0.47, 0.405), Color("#D0D9D8"))
         _add_box(Vector3(0.055, 0.31, 0.035), centre + Vector3(-0.36, 0.47, 0.41), Color("#D0D9D8"))
+        # Glazed windows, lintels and doors make each building readable at
+        # learner scale instead of leaving the city as untextured primitives.
+        var floor_count := maxi(1, floori(height / 0.25))
+        for floor_index in range(floor_count):
+            var window_y := 0.48 + float(floor_index) * 0.23
+            for window_index in range(2):
+                var window_x := -0.27 + float(window_index) * 0.54
+                _add_box(Vector3(0.19, 0.135, 0.028), centre + Vector3(window_x, window_y, 0.416), Color("#86B4C1"))
+                _add_box(Vector3(0.22, 0.018, 0.035), centre + Vector3(window_x, window_y + 0.078, 0.428), Color("#D8E3E1"))
+        _add_box(Vector3(0.20, 0.29, 0.035), centre + Vector3(0.40, 0.395, 0.416), Color("#354B5A"))
+        _add_box(Vector3(0.28, 0.045, 0.22), centre + Vector3(-0.30, 0.31 + height, -0.16), Color("#596B76"))
+        if index % 2 == 0:
+            _add_box(Vector3(0.38, 0.035, 0.28), centre + Vector3(0.28, 0.31 + height, -0.12), Color("#263E49"))
+
+
+    # Pedestrian crossings and linear drainage grates make the block legible.
+    for stripe in range(6):
+        var stripe_x := -0.25 + float(stripe) * 0.10
+        _add_box(Vector3(0.055, 0.018, 0.34), Vector3(stripe_x, 0.258, 0.0), Color("#D4D2C7"))
+    for drain_x in [-2.55, -1.45, 1.45, 2.55]:
+        _add_box(Vector3(0.30, 0.022, 0.07), Vector3(drain_x, 0.265, 0.34), Color("#263D46"))
+        for bar_index in range(4):
+            _add_box(Vector3(0.018, 0.024, 0.065), Vector3(drain_x - 0.11 + float(bar_index) * 0.07, 0.278, 0.34), Color("#94A6AA"))
 
     # Small green courtyards and tree canopies make land-cover interventions visible.
     for tree_position in [Vector3(-2.7, 0.35, 0.35), Vector3(2.72, 0.35, -0.25), Vector3(-0.92, 0.35, 1.78), Vector3(0.92, 0.35, -1.86)]:
@@ -476,21 +504,21 @@ func _build_monsoon_city_apparatus() -> void:
     _apparatus_root.add_child(_monsoon_water_surface)
 
     var title := Label3D.new()
-    title.text = "MONSOON CITY  /  SCHEMATIC 1 ha CATCHMENT"
+    title.text = "CITY UNDER RAIN  /  BUILD A FLOOD-READY BLOCK"
     title.font_size = 20
     title.pixel_size = 0.0042
     title.modulate = Color("#8DE0CD")
     title.position = Vector3(0.0, 2.62, -0.18)
     _apparatus_root.add_child(title)
     var subtitle := Label3D.new()
-    subtitle.text = "ROOFS  ·  STREETS  ·  GREEN SPACE  ·  STORAGE  ·  DRAINAGE"
+    subtitle.text = "HOMES  ·  GREEN STREETS  ·  RAIN GARDENS  ·  WATER STORAGE"
     subtitle.font_size = 11
     subtitle.pixel_size = 0.004
     subtitle.modulate = Color("#BED0D8")
     subtitle.position = Vector3(0.0, 2.39, -0.18)
     _apparatus_root.add_child(subtitle)
     var controls_hint := Label3D.new()
-    controls_hint.text = "DESKTOP  /  LEFT-DRAG TO ORBIT  ·  SCROLL TO ZOOM"
+    controls_hint.text = "LOOK AROUND  /  CHANGE THE CONDITIONS  /  TRY AGAIN"
     controls_hint.font_size = 10
     controls_hint.pixel_size = 0.0038
     controls_hint.modulate = Color("#AFC7D1")
@@ -498,7 +526,7 @@ func _build_monsoon_city_apparatus() -> void:
     _apparatus_root.add_child(controls_hint)
 
     _monsoon_status_label = Label3D.new()
-    _monsoon_status_label.text = "AWAITING STORM RUN  /  MODEL OUTPUT ONLY"
+    _monsoon_status_label.text = "READY FOR YOUR STORM DESIGN"
     _monsoon_status_label.font_size = 12
     _monsoon_status_label.pixel_size = 0.004
     _monsoon_status_label.modulate = Color("#F0CD8A")
@@ -868,12 +896,30 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = roughness
+    material.metallic = 0.12
+    material.uv1_triplanar = true
+    material.uv1_triplanar_sharpness = 3.0
+    if _surface_normal_texture == null:
+        var noise := FastNoiseLite.new()
+        noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+        noise.frequency = 0.045
+        noise.fractal_octaves = 3
+        var normal_texture := NoiseTexture2D.new()
+        normal_texture.width = 128
+        normal_texture.height = 128
+        normal_texture.noise = noise
+        normal_texture.as_normal_map = true
+        normal_texture.bump_strength = 1.2
+        normal_texture.generate_mipmaps = true
+        _surface_normal_texture = normal_texture
+    material.normal_enabled = true
+    material.normal_texture = _surface_normal_texture
+    material.normal_scale = 0.07
     if emission_energy > 0.0:
         material.emission_enabled = true
         material.emission = color
         material.emission_energy_multiplier = emission_energy
     return material
-
 
 func _update_signage() -> void:
     var sign := get_node_or_null("LabSignage") as Label3D

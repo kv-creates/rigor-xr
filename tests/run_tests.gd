@@ -3,6 +3,7 @@ extends SceneTree
 const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const ScienceAdapterScript = preload("res://scripts/science/science_adapter.gd")
 const CapsuleManagerScript = preload("res://scripts/core/capsule_manager.gd")
+const LearningProgressScript = preload("res://scripts/core/learning_progress.gd")
 const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 const DATASET_PATH := "res://data/experimental/pendulum/len1_cond1_1.csv"
 const BEAM_DATASET_PATH := "res://data/experimental/beam/cantilever_acceleration_downsampled.csv"
@@ -29,7 +30,7 @@ func _run_suite() -> void:
         push_error("RIGOR XR tests failed: " + str(_failure_count) + " check(s).")
         quit(1)
         return
-    print("RIGOR XR tests: PASS (catalogue, nine evidence tracks, NASA planet population, measured battery OCV traces, analytical reference checks, real sensor/data catalogues, blind capsule file round-trip, app boot, nine mission entries, HUD and result rendering, and return navigation).")
+    print("RIGOR XR tests: PASS (curated learning worlds, local mastery tracking, analytical model checks, bundled research assets, blind setup round-trip, app boot, XR rig, interactive 3D challenges and return navigation).")
     quit(0)
 
 
@@ -45,7 +46,7 @@ func _near(actual: float, expected: float, tolerance: float, message: String) ->
 
 func _test_mission_catalog() -> void:
     var missions: Array = MissionCatalogScript.get_all()
-    _check(missions.size() == 10, "Expected ten evidence-backed and model-backed investigation tracks.")
+    _check(missions.size() == 4, "The student-facing catalogue should contain four curated, approachable learning worlds.")
     var seen_ids: Dictionary = {}
     for mission in missions:
         _check(mission.is_valid(), "Mission definition failed validation: " + String(mission.mission_id))
@@ -229,7 +230,7 @@ func _test_scenario_matrix() -> void:
                     var value := float(parameters[parameter_id])
                     _check(value >= float(parameter.get("min", -INF)) and value <= float(parameter.get("max", INF)), "Scenario value is outside the documented bounds: " + String(mission.mission_id) + " / " + parameter_id)
             total_scenarios += 1
-    _check(total_scenarios >= 28, "RIGOR should offer multiple genuinely executable scenarios across nine disciplines.")
+    _check(total_scenarios >= 12, "RIGOR should offer multiple genuinely executable scenarios across all four learning worlds.")
 
 
 func _test_experimental_dataset() -> void:
@@ -354,6 +355,8 @@ func _test_capsule_contract() -> void:
 
 
 func _test_application_flow() -> void:
+    var progress_path := ProjectSettings.globalize_path("user://learning_progress.json")
+    DirAccess.remove_absolute(progress_path)
     var packed_scene := load("res://scenes/app_root.tscn") as PackedScene
     if packed_scene == null:
         _check(false, "Main application scene could not be loaded.")
@@ -384,7 +387,7 @@ func _test_application_flow() -> void:
         for child in campus.get_children():
             if child is Area3D and (child as Area3D).is_in_group("rigor_interactable") and (child as Node).has_meta("rigor_mission_id"):
                 door_count += 1
-        _check(door_count == 10, "The 3D campus must include ten physically enterable specialist laboratory doors.")
+        _check(door_count == 4, "The 3D learning hub must include four physically enterable world portals.")
         _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
         var welcome_sign: Label3D
         for campus_child in campus.get_children():
@@ -428,7 +431,7 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
         var visit_label := campus_hud.get("_room_count") as Label
-        _check(visit_label != null and visit_label.text == "00 / 10 INVESTIGATIONS VISITED", "Campus visit counter should reflect all ten investigations.")
+        _check(visit_label != null and visit_label.text == "00 / 04 WORLDS EXPLORED", "Campus visit counter should reflect the four learning worlds.")
         app.call("_toggle_directory")
         await process_frame
         _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The expedition directory should reopen as a modal overlay.")
@@ -436,7 +439,7 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "The campus should be playable after the directory is dismissed.")
 
-    var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv", &"monsoon_city"]
+    var mission_ids: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion"]
     for mission_id: StringName in mission_ids:
         var mission_spawn := campus.get_mission_spawn(mission_id) if campus != null else Transform3D.IDENTITY
         _check(mission_spawn.origin.length() > 1.0, "Every mission needs a distinct valid world-space entry spawn: " + String(mission_id))
@@ -541,7 +544,17 @@ func _test_application_flow() -> void:
         await process_frame
         await process_frame
         _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
-        _check(hud.get("_chart") != null, "Evidence chart should be attached for " + String(mission_id))
+        var assessment_panel := hud.get("_assessment_panel") as PanelContainer
+        _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should replace the graph dashboard for " + String(mission_id))
+        _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
+        var assessment_options := hud.get("_assessment_options") as VBoxContainer
+        _check(assessment_options != null and assessment_options.get_child_count() == 3, "A successful challenge should present three concept-check answers.")
+        if assessment_options != null and assessment_options.get_child_count() == 3:
+            var correct_answer_index := 1 if mission_id == &"monsoon_city" else 0
+            (assessment_options.get_child(correct_answer_index) as Button).pressed.emit()
+            await process_frame
+            _check(bool(hud.get("_assessment_complete")), "Correct answer should complete the mastery check for " + String(mission_id))
+            _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "Mastery completion should persist locally for " + String(mission_id))
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
             var green_tiles: Array = lab.get("_monsoon_green_tiles")
@@ -582,9 +595,9 @@ func _test_application_flow() -> void:
         var hud_margin := hud.get_child(0) as MarginContainer
         var workspace_row := hud_margin.get_child(0) as HBoxContainer if hud_margin != null else null
         var stage_gap := workspace_row.get_node_or_null("Visible3DStageGap") as Control if workspace_row != null else null
-        var evidence_panel := workspace_row.get_node_or_null("EvidenceChartPanel") as PanelContainer if workspace_row != null else null
+        var evidence_panel := workspace_row.get_node_or_null("LearningAssessmentPanel") as PanelContainer if workspace_row != null else null
         _check(stage_gap != null, "3D apparatus viewport gap should remain beside the controls.")
-        _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Chart panel must not occupy the full experiment stage.")
+        _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Mastery panel must preserve the open 3D stage beside the controls.")
         if mission_id == &"pendulum":
             _check(lab.get("_pendulum_rig") is Node3D and float(lab.get("_pendulum_period")) > 0.0, "Pendulum should be a live animated apparatus after a model run.")
         elif mission_id == &"beam":
@@ -642,6 +655,8 @@ func _test_application_flow() -> void:
         _check(campus_hud.visible and campus.visible, "Leaving a mission should return to the visible 3D campus.")
         _check(not dashboard.visible, "Returning from a lab should not replace the campus with the mission menu.")
         _check(player.is_control_enabled(), "Desktop movement should resume when leaving the lab.")
+    _check(LearningProgressScript.get_completed_count() == mission_ids.size(), "The learner path should count all completed worlds.")
+    DirAccess.remove_absolute(progress_path)
     app.queue_free()
     await process_frame
 

@@ -5,7 +5,6 @@ const PANEL_BG := Color("#0D1927")
 const TEXT_MAIN := Color("#F2F6FA")
 const TEXT_MUTED := Color("#A4B5C4")
 const ACCENT := Color("#73D8E3")
-const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
 const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 
 signal back_requested
@@ -16,6 +15,7 @@ signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
 signal evidence_passport_requested
 signal ar_requested
+signal mastery_completed(mission_id: StringName, score: float)
 
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
@@ -25,12 +25,19 @@ var _parameter_units: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
 var _result_label: Label
-var _chart: RigorExperimentChart
 var _lock_button: Button
 var _run_button: Button
 var _passport_button: Button
 var _stage_gap: Control
-var _chart_panel: PanelContainer
+var _assessment_panel: PanelContainer
+var _assessment_title: Label
+var _assessment_copy: Label
+var _assessment_feedback: Label
+var _assessment_progress: Label
+var _assessment_options: VBoxContainer
+var _assessment_steps: VBoxContainer
+var _assessment_complete := false
+var _assessment_correct_index := -1
 var _scenario_selector: OptionButton
 var _scenario_hint: Label
 var _scenario_definitions: Array[Dictionary] = []
@@ -40,8 +47,8 @@ var _station_sheet: PanelContainer
 func set_desktop_layout(enabled: bool) -> void:
     if is_instance_valid(_stage_gap):
         _stage_gap.visible = enabled
-    if is_instance_valid(_chart_panel):
-        _chart_panel.size_flags_stretch_ratio = 1.0
+    if is_instance_valid(_assessment_panel):
+        _assessment_panel.size_flags_stretch_ratio = 1.0
 
 
 func configure(mission: RigorMissionDefinition) -> void:
@@ -85,7 +92,7 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
     _lock_button.disabled = false
     _run_button.disabled = false
     prediction_cleared.emit()
-    _chart.configure([])
+    _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
     _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
@@ -197,29 +204,32 @@ func show_station_sheet(title_text: String, body_text: String) -> void:
 func show_result(result: Dictionary) -> void:
     if not is_instance_valid(_result_label):
         return
-    var summary := str(result.get("summary", "Experiment completed."))
-    var metrics: Variant = result.get("metrics", {})
-    if metrics is Dictionary and not metrics.is_empty():
-        summary += "\n\nKEY MEASUREMENTS"
-        for key: Variant in metrics:
-            var value: Variant = metrics[key]
-            if value is String or value is StringName:
-                summary += "\n" + str(key).replace("_", " ").capitalize() + "  /  " + str(value)
-            elif not (value is Array or value is Dictionary):
-                summary += "\n" + str(key).replace("_", " ").to_upper() + "  /  " + _format_metric_value(value)
-    var evidence_source := str(result.get("evidence_source", ""))
-    if not evidence_source.is_empty():
-        summary += "\n\nSOURCE / " + evidence_source
-    var assumptions: Variant = result.get("assumptions", [])
-    if assumptions is Array and not assumptions.is_empty():
-        summary += "\n\nMODEL & EVIDENCE NOTES"
-        for assumption: Variant in assumptions:
-            summary += "\n• " + str(assumption)
-    _result_label.text = summary
+    var metrics: Dictionary = result.get("metrics", {})
+    var summary := str(result.get("summary", "The world has responded to your changes."))
+    if _mission != null:
+        match _mission.mission_id:
+            &"monsoon_city":
+                summary = "Your design produced " + String.num(float(metrics.get("overflow_volume_m3", 0.0)), 0) + " m³ of modelled street overflow. " + String.num(float(metrics.get("runoff_reduction_vs_baseline_percent", 0.0)), 1) + "% less runoff than the untreated neighbourhood."
+            &"beam":
+                summary = "Your bridge bent " + String.num(float(metrics.get("midspan_deflection_mm", 0.0)), 2) + " mm at its centre under this load."
+            &"pendulum":
+                summary = "One complete swing takes " + String.num(float(metrics.get("finite_amplitude_period_s", 0.0)), 2) + " seconds with these settings."
+            &"diffusion":
+                summary = "The particles have spread across a distance of about " + String.num(float(metrics.get("diffusion_length_mm", 0.0)), 3) + " mm in the model."
+    _result_label.text = "WHAT HAPPENED\n" + summary
     if is_instance_valid(_passport_button):
         _passport_button.disabled = str(result.get("status", "")) != "ok"
-    _chart.configure(result.get("series", []), result.get("reference_series", {}), result.get("additional_series", []))
-    _notice_label.text = "EXPERIMENT COMPLETE  /  SOURCE DATA AND CALCULATED OUTPUT ARE KEPT DISTINCT"
+    _show_mastery_question()
+    _notice_label.text = "WORLD UPDATED  /  NOW SHOW WHAT YOU UNDERSTOOD"
+
+
+func _format_metric_value(value: Variant) -> String:
+    if value is int:
+        return str(value)
+    var number := float(value)
+    if absf(number) >= 10000.0 or (absf(number) > 0.0 and absf(number) < 0.0001):
+        return String.num_scientific(number)
+    return String.num(number, 4)
 
 
 func _format_metric_value(value: Variant) -> String:
@@ -273,13 +283,13 @@ func _build() -> void:
     var top_row := HBoxContainer.new()
     content.add_child(top_row)
     var kicker := Label.new()
-    kicker.text = "FIELDWORK  /  EXPERIMENT WORKSPACE"
+    kicker.text = "SPATIAL CHALLENGE  /  LEARN BY DOING"
     kicker.add_theme_color_override("font_color", ACCENT)
     kicker.add_theme_font_size_override("font_size", 10)
     kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top_row.add_child(kicker)
     var ar_button := Button.new()
-    ar_button.text = "AR / Passthrough"
+    ar_button.text = "MIXED REALITY"
     ar_button.add_theme_font_size_override("font_size", 9)
     ar_button.add_theme_stylebox_override("normal", _button_style(Color("#1B3042")))
     ar_button.add_theme_stylebox_override("hover", _button_style(Color("#2A465B")))
@@ -309,7 +319,7 @@ func _build() -> void:
     content.add_child(HSeparator.new())
 
     var parameters_heading := Label.new()
-    parameters_heading.text = "01  /  SET THE CONDITIONS"
+    parameters_heading.text = "01  /  CHANGE THE WORLD"
     parameters_heading.add_theme_color_override("font_color", ACCENT)
     parameters_heading.add_theme_font_size_override("font_size", 10)
     content.add_child(parameters_heading)
@@ -351,13 +361,13 @@ func _build() -> void:
         parameter_list.add_child(_build_parameter_control(parameter))
 
     var prediction_heading := Label.new()
-    prediction_heading.text = "02  /  MAKE A PREDICTION"
+    prediction_heading.text = "02  /  MAKE A GUESS"
     prediction_heading.add_theme_color_override("font_color", ACCENT)
     prediction_heading.add_theme_font_size_override("font_size", 10)
     content.add_child(prediction_heading)
 
     _prediction_input = LineEdit.new()
-    _prediction_input.placeholder_text = "What do you expect to happen?"
+    _prediction_input.placeholder_text = "What do you think will happen?"
     _prediction_input.custom_minimum_size.y = 40
     _prediction_input.add_theme_font_size_override("font_size", 11)
     _prediction_input.add_theme_color_override("font_color", TEXT_MAIN)
@@ -366,7 +376,7 @@ func _build() -> void:
     _prediction_input.add_theme_stylebox_override("focus", _input_style(true))
     content.add_child(_prediction_input)
     _lock_button = Button.new()
-    _lock_button.text = "LOCK PREDICTION"
+    _lock_button.text = "SAVE MY PREDICTION"
     _lock_button.add_theme_font_size_override("font_size", 9)
     _lock_button.add_theme_stylebox_override("normal", _button_style(Color("#1A3945")))
     _lock_button.add_theme_stylebox_override("hover", _button_style(Color("#24505A")))
@@ -376,7 +386,7 @@ func _build() -> void:
     var action_row := HBoxContainer.new()
     content.add_child(action_row)
     _run_button = Button.new()
-    _run_button.text = "RUN EXPERIMENT  →"
+    _run_button.text = "RUN THE CHALLENGE  →"
     _run_button.custom_minimum_size.y = 42
     _run_button.add_theme_font_size_override("font_size", 10)
     _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -388,6 +398,7 @@ func _build() -> void:
 
     var capsule_row := HBoxContainer.new()
     content.add_child(capsule_row)
+    capsule_row.visible = false
     var export_button := Button.new()
     export_button.text = "EXPORT BLIND PROTOCOL"
     export_button.add_theme_font_size_override("font_size", 8)
@@ -410,7 +421,7 @@ func _build() -> void:
     var passport_row := HBoxContainer.new()
     content.add_child(passport_row)
     _passport_button = Button.new()
-    _passport_button.text = "EXPORT EVIDENCE PASSPORT  ↗"
+    _passport_button.text = "SAVE LEARNING REPORT  ↗"
     _passport_button.custom_minimum_size.y = 36
     _passport_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _passport_button.add_theme_font_size_override("font_size", 9)
@@ -422,7 +433,7 @@ func _build() -> void:
     passport_row.add_child(_passport_button)
 
     _notice_label = Label.new()
-    _notice_label.text = "READY  /  SCIENTIFIC OUTPUT IS COMPUTED LOCALLY"
+    _notice_label.text = "READY  /  YOUR WORLD IS RUNNING LOCALLY"
     _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _notice_label.add_theme_color_override("font_color", Color("#F1C47C"))
     _notice_label.add_theme_font_size_override("font_size", 10)
@@ -434,7 +445,7 @@ func _build() -> void:
     result_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     content.add_child(result_scroll)
     _result_label = Label.new()
-    _result_label.text = "No experiment has been run in this session."
+    _result_label.text = "Make a change, lock your guess and run the challenge."
     _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _result_label.add_theme_color_override("font_color", TEXT_MAIN)
@@ -448,26 +459,178 @@ func _build() -> void:
     _stage_gap.size_flags_stretch_ratio = 1.2
     row.add_child(_stage_gap)
 
-    var chart_panel := PanelContainer.new()
-    _chart_panel = chart_panel
-    chart_panel.name = "EvidenceChartPanel"
-    chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    chart_panel.custom_minimum_size = Vector2(380, 300)
-    var chart_style := StyleBoxFlat.new()
-    chart_style.bg_color = Color("#091522")
-    chart_style.border_color = Color("#2B4256")
-    chart_style.set_border_width_all(1)
-    chart_style.set_corner_radius_all(12)
-    chart_panel.add_theme_stylebox_override("panel", chart_style)
-    row.add_child(chart_panel)
-    _chart = ChartScript.new() as RigorExperimentChart
-    _chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    chart_panel.add_child(_chart)
+    _assessment_panel = _build_assessment_panel()
+    row.add_child(_assessment_panel)
 
     if not _scenario_definitions.is_empty():
         _on_scenario_selected(0)
+
+
+
+
+func _build_assessment_panel() -> PanelContainer:
+    var panel := PanelContainer.new()
+    panel.name = "LearningAssessmentPanel"
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    panel.custom_minimum_size = Vector2(330, 310)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#0C1924", 0.92)
+    style.border_color = Color("#2D4858")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(20)
+    style.content_margin_left = 20
+    style.content_margin_right = 20
+    style.content_margin_top = 20
+    style.content_margin_bottom = 20
+    panel.add_theme_stylebox_override("panel", style)
+
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 12)
+    panel.add_child(stack)
+    stack.add_child(_assessment_label("YOUR LEARNING PATH", 9, ACCENT, true))
+    _assessment_title = _assessment_label("Explore. Try. Understand.", 22, TEXT_MAIN, true)
+    _assessment_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(_assessment_title)
+    _assessment_copy = _assessment_label("Look closely at the 3D model. Change one thing at a time. Make a guess, then run the challenge to see what happens.", 12, TEXT_MUTED)
+    _assessment_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(_assessment_copy)
+
+    _assessment_steps = VBoxContainer.new()
+    _assessment_steps.add_theme_constant_override("separation", 9)
+    stack.add_child(_assessment_steps)
+    for step in [
+        ["01", "STEP INSIDE", "Look around the model."],
+        ["02", "TRY IT", "Change the conditions."],
+        ["03", "MAKE A GUESS", "Say what you expect."],
+        ["04", "SHOW MASTERY", "Answer from what you saw."]
+    ]:
+        var step_row := HBoxContainer.new()
+        step_row.add_theme_constant_override("separation", 10)
+        _assessment_steps.add_child(step_row)
+        step_row.add_child(_assessment_label(str(step[0]), 10, ACCENT, true))
+        var step_copy := VBoxContainer.new()
+        step_copy.add_theme_constant_override("separation", 1)
+        step_row.add_child(step_copy)
+        step_copy.add_child(_assessment_label(str(step[1]), 9, TEXT_MAIN, true))
+        step_copy.add_child(_assessment_label(str(step[2]), 9, Color("#7F96A8")))
+
+    var separator := ColorRect.new()
+    separator.color = Color("#263D4E")
+    separator.custom_minimum_size.y = 1
+    stack.add_child(separator)
+    _assessment_progress = _assessment_label("MASTERY CHECK  /  COMPLETE THE CHALLENGE FIRST", 9, ACCENT, true)
+    stack.add_child(_assessment_progress)
+    _assessment_options = VBoxContainer.new()
+    _assessment_options.add_theme_constant_override("separation", 8)
+    stack.add_child(_assessment_options)
+    _assessment_feedback = _assessment_label("Your question will appear here after the 3D challenge runs.", 10, TEXT_MUTED)
+    _assessment_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(_assessment_feedback)
+    return panel
+
+
+func _assessment_label(value: String, size: int, color: Color, strong: bool = false) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_size_override("font_size", size)
+    label.add_theme_color_override("font_color", color)
+    if strong:
+        label.add_theme_constant_override("outline_size", 0)
+    return label
+
+
+func _show_mastery_question() -> void:
+    if _mission == null or not is_instance_valid(_assessment_title):
+        return
+    _assessment_complete = false
+    var questions := {
+        &"monsoon_city": {
+            "question": "Which change helps keep more rain out of the streets?",
+            "choices": ["Cover more ground with concrete", "Add green spaces and water storage", "Block the drains"],
+            "answer": 1,
+            "feedback": "Green spaces let more rain soak in, while storage holds some of the remaining runoff."
+        },
+        &"beam": {
+            "question": "Where does a simply supported bridge bend most under a load at its centre?",
+            "choices": ["At the centre", "Right beside the supports", "It stays perfectly straight"],
+            "answer": 0,
+            "feedback": "The centre is furthest from the supports, so the bending is greatest there for this loading case."
+        },
+        &"pendulum": {
+            "question": "What happens to the swing's timing when you make its rope longer?",
+            "choices": ["It takes longer to complete a swing", "It completes each swing faster", "The timing does not change"],
+            "answer": 0,
+            "feedback": "A longer pendulum has a longer period. You can see that directly in the moving apparatus."
+        },
+        &"diffusion": {
+            "question": "What do particles do when one area is crowded and another is less crowded?",
+            "choices": ["Spread from the crowded area into the less crowded area", "Stop moving completely", "All move in the same direction forever"],
+            "answer": 0,
+            "feedback": "Random motion produces a net spread down the concentration gradient."
+        }
+    }
+    var question: Dictionary = questions.get(_mission.mission_id, {})
+    if question.is_empty():
+        return
+    _assessment_steps.visible = false
+    _assessment_title.text = "Show what you know."
+    _assessment_copy.text = str(question.get("question", "What did you discover?"))
+    _assessment_progress.text = "MASTERY CHECK  /  1 QUESTION"
+    _assessment_feedback.text = "Choose the best answer using what you observed in the world."
+    _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
+    _assessment_correct_index = int(question.get("answer", -1))
+    for child in _assessment_options.get_children():
+        child.queue_free()
+    var choices: Array = question.get("choices", [])
+    for index in range(choices.size()):
+        var option := Button.new()
+        option.text = str(choices[index])
+        option.custom_minimum_size.y = 42
+        option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        option.add_theme_font_size_override("font_size", 10)
+        option.add_theme_color_override("font_color", TEXT_MAIN)
+        option.add_theme_stylebox_override("normal", _button_style(Color("#172A39")))
+        option.add_theme_stylebox_override("hover", _button_style(Color("#254253")))
+        option.pressed.connect(_on_mastery_answer.bind(index, str(question.get("feedback", ""))))
+        _assessment_options.add_child(option)
+
+
+func _on_mastery_answer(index: int, explanation: String) -> void:
+    if _assessment_complete or _mission == null:
+        return
+    if index != _assessment_correct_index:
+        _assessment_feedback.text = "Not quite. Look at the model's response and try again."
+        _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
+        return
+    _assessment_complete = true
+    _assessment_feedback.text = "MASTERED  /  " + explanation
+    _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
+    _assessment_progress.text = "COMPLETE  /  100% MASTERY"
+    for child in _assessment_options.get_children():
+        if child is Button:
+            (child as Button).disabled = true
+    mastery_completed.emit(_mission.mission_id, 1.0)
+
+
+func _reset_assessment() -> void:
+    _assessment_complete = false
+    _assessment_correct_index = -1
+    if is_instance_valid(_assessment_steps):
+        _assessment_steps.visible = true
+    if is_instance_valid(_assessment_title):
+        _assessment_title.text = "Explore. Try. Understand."
+    if is_instance_valid(_assessment_copy):
+        _assessment_copy.text = "Look closely at the 3D model. Change one thing at a time. Make a guess, then run the challenge to see what happens."
+    if is_instance_valid(_assessment_progress):
+        _assessment_progress.text = "MASTERY CHECK  /  COMPLETE THE CHALLENGE FIRST"
+    if is_instance_valid(_assessment_feedback):
+        _assessment_feedback.text = "Your question will appear here after the 3D challenge runs."
+        _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
+    if is_instance_valid(_assessment_options):
+        for child in _assessment_options.get_children():
+            child.queue_free()
 
 
 func _build_parameter_control(parameter: Dictionary) -> Control:
@@ -568,11 +731,11 @@ func _on_scenario_selected(index: int) -> void:
     _prediction_input.editable = true
     _lock_button.disabled = false
     prediction_cleared.emit()
-    _chart.configure([])
+    _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Scenario loaded. Inspect the apparatus, make a new prediction, then lock it before running."
-    show_notice("SCENARIO LOADED  /  REVIEW THE APPARATUS AND MAKE A FRESH PREDICTION")
+    _result_label.text = "Scenario loaded. Explore the world, make a new guess and try the challenge."
+    show_notice("NEW WORLD SETUP  /  TAKE A LOOK AND MAKE A GUESS")
 
 
 func _on_parameters_changed() -> void:
@@ -583,11 +746,11 @@ func _on_parameters_changed() -> void:
     _prediction_input.editable = true
     _lock_button.disabled = false
     prediction_cleared.emit()
-    _chart.configure([])
+    _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Parameters changed. Lock your prediction again before running."
-    show_notice("PARAMETERS CHANGED  /  LOCK YOUR PREDICTION AGAIN")
+    _result_label.text = "Your settings changed. Make a fresh guess before trying again."
+    show_notice("YOUR SETTINGS CHANGED  /  MAKE A NEW GUESS")
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
@@ -609,17 +772,17 @@ func _on_lock_prediction() -> void:
     _prediction_input.editable = false
     _lock_button.disabled = true
     prediction_locked.emit(_mission.mission_id, {"statement": statement})
-    show_notice("PREDICTION LOCKED  /  NOW RUN THE EXPERIMENT")
+    show_notice("GUESS SAVED  /  NOW RUN THE CHALLENGE")
 
 
 func _on_run_experiment() -> void:
     if _mission == null:
         return
     if _prediction_input.editable:
-        show_notice("LOCK YOUR PREDICTION BEFORE RUNNING THE EXPERIMENT.")
+        show_notice("SAVE YOUR GUESS BEFORE RUNNING THE CHALLENGE.")
         return
     _run_button.disabled = true
-    show_notice("RUNNING LOCAL SCIENTIFIC MODEL...")
+    show_notice("WATCH CLOSELY  /  YOUR WORLD IS CHANGING...")
     run_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     _run_button.disabled = false
 

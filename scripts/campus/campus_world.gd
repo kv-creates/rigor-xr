@@ -79,12 +79,10 @@ func enter_interactable(target: Object) -> void:
 func _build_campus() -> void:
     _build_atrium()
     _build_corridor()
-    var room_order := [
-        &"pendulum", &"beam", &"reaction_landscape", &"diffusion",
-        &"climate_co2", &"earthquake_catalog", &"openflume_piv",
-        &"exoplanet_population", &"battery_ocv", &"monsoon_city"
-    ]
-    var row_positions := [-5.0, -15.0, -25.0, -35.0, -45.0]
+    var room_order: Array[StringName] = []
+    for definition: RigorMissionDefinition in _mission_definitions:
+        room_order.append(definition.mission_id)
+    var row_positions := [-5.0, -15.0]
     for index in range(room_order.size()):
         var mission_id: StringName = room_order[index]
         var row := int(index / 2)
@@ -114,11 +112,11 @@ func _build_atrium() -> void:
     _add_box(Vector3(18.0, 0.08, 0.12), Vector3(0.0, 3.05, 2.6), Color("#5CCBD7"), true, 1.1)
 
     _add_wall_text("RIGOR XR", Vector3(0.0, 2.92, 7.8), 0.018, Color("#E9F2FA"))
-    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.36, 7.78), 0.0055, Color("#92B1C6"))
+    _add_wall_text("SPATIAL LEARNING STUDIO  /  LEARN BY DOING", Vector3(0.0, 2.36, 7.78), 0.0055, Color("#92B1C6"))
     _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
     _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.78, 4.2), 0.0085, Color("#69D9E6"))
-    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.34, 4.2), 0.0048, Color("#A9BBC9"))
+    _add_wall_text("LEARNING WORLDS", Vector3(0.0, 1.78, 4.2), 0.0085, Color("#69D9E6"))
+    _add_wall_text("STEP INSIDE   /   TRY IT   /   SHOW MASTERY", Vector3(0.0, 1.34, 4.2), 0.0048, Color("#A9BBC9"))
 
     # Restrained architectural lighting frames the atrium instead of leaving
     # the welcome wall as a floating title in a dark void.
@@ -144,13 +142,13 @@ func _build_atrium() -> void:
 
 
 func _build_corridor() -> void:
-    _add_static_box(Vector3(10.8, 0.24, 52.0), Vector3(0.0, -0.18, -24.0), FLOOR, true)
-    _add_static_box(Vector3(0.28, 3.6, 52.0), Vector3(-13.6, 1.6, -24.0), WALL)
-    _add_static_box(Vector3(0.28, 3.6, 52.0), Vector3(13.6, 1.6, -24.0), WALL)
-    _add_box(Vector3(0.16, 0.08, 50.0), Vector3(-4.6, 3.12, -24.0), Color("#3D667A"), true, 0.65)
-    _add_box(Vector3(0.16, 0.08, 50.0), Vector3(4.6, 3.12, -24.0), Color("#3D667A"), true, 0.65)
+    _add_static_box(Vector3(10.8, 0.24, 28.0), Vector3(0.0, -0.18, -12.0), FLOOR, true)
+    _add_static_box(Vector3(0.28, 3.6, 28.0), Vector3(-13.6, 1.6, -12.0), WALL)
+    _add_static_box(Vector3(0.28, 3.6, 28.0), Vector3(13.6, 1.6, -12.0), WALL)
+    _add_box(Vector3(0.16, 0.08, 26.0), Vector3(-4.6, 3.12, -12.0), Color("#3D667A"), true, 0.65)
+    _add_box(Vector3(0.16, 0.08, 26.0), Vector3(4.6, 3.12, -12.0), Color("#3D667A"), true, 0.65)
 
-    for row in range(5):
+    for row in range(2):
         var z := -5.0 - float(row) * 10.0
         _add_box(Vector3(0.12, 0.02, 8.2), Vector3(0.0, -0.025, z), Color("#304B61"))
         _add_box(Vector3(0.08, 0.012, 0.7), Vector3(0.0, -0.005, z), Color("#65D9E6"), false, 1.0)

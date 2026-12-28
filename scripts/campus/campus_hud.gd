@@ -8,7 +8,9 @@ const PANEL := Color("#0C1826")
 const EDGE := Color("#294357")
 const TEXT := Color("#EEF4F8")
 const MUTED := Color("#9BB0C1")
-const CYAN := Color("#73D8E3")
+const CYAN := Color("#9ADFD8")
+const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
+var _world_total := 4
 
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -20,6 +22,7 @@ var _guide_open := false
 
 
 func _ready() -> void:
+    _world_total = MissionCatalogScript.get_all().size()
     _build()
 
 
@@ -37,7 +40,7 @@ func set_status(message: String) -> void:
 
 func set_visited_count(count: int) -> void:
     if is_instance_valid(_room_count):
-        _room_count.text = "%02d / 10 INVESTIGATIONS VISITED" % count
+        _room_count.text = "%02d / %02d WORLDS EXPLORED" % [count, _world_total]
 
 
 func show_field_guide() -> void:
@@ -55,10 +58,10 @@ func _build() -> void:
     brand.position = Vector2(15, 11)
     brand.add_theme_constant_override("separation", 3)
     brand_panel.add_child(brand)
-    brand.add_child(_label("RIGOR XR  /  FIELD CAMPUS", 14, TEXT, true))
-    _status = _label("FACILITY ONLINE  ·  LOCAL SCIENCE CORE", 9, CYAN, true)
+    brand.add_child(_label("RIGOR  /  SPATIAL LEARNING STUDIO", 14, TEXT, true))
+    _status = _label("LEARN BY EXPLORING, BUILDING AND TESTING", 9, CYAN, true)
     brand.add_child(_status)
-    _room_count = _label("00 / 10 INVESTIGATIONS VISITED", 8, MUTED)
+    _room_count = _label("00 / 04 WORLDS EXPLORED", 8, MUTED)
     brand.add_child(_room_count)
 
     var controls_panel := _panel(Vector2(286, 70), Vector2(-308, 18), true)
@@ -66,11 +69,11 @@ func _build() -> void:
     controls.position = Vector2(13, 10)
     controls.add_theme_constant_override("separation", 4)
     controls_panel.add_child(controls)
-    controls.add_child(_label("NAVIGATION", 9, CYAN, true))
+    controls.add_child(_label("MOVE THROUGH THE WORLD", 9, CYAN, true))
     controls.add_child(_label("WASD MOVE   /   RIGHT MOUSE LOOK", 9, TEXT))
     controls.add_child(_label("E INTERACT   /   TAB DIRECTORY", 9, MUTED))
 
-    var menu_button := _button("EXPEDITION LIBRARY   [ TAB ]", true)
+    var menu_button := _button("LEARNING WORLDS   [ TAB ]", true)
     menu_button.position = Vector2(22, -68)
     menu_button.anchor_top = 1.0
     menu_button.anchor_bottom = 1.0
@@ -101,7 +104,7 @@ func _build() -> void:
     _objective_panel.position = Vector2(-420, -150)
     _objective_panel.custom_minimum_size = Vector2(398, 126)
     _objective_panel.add_theme_stylebox_override("panel", _style(PANEL, EDGE, 12, 12))
-    _objective = _label("FIELD GUIDE\nWASD  Move through the campus\nRight mouse + move  Look around\nE  Enter a station or interact\nTAB  Open the expedition library\nF1  Toggle this guide", 10, TEXT)
+    _objective = _label("FIELD GUIDE\nWASD  Move through the learning hub\nRight mouse + move  Look around\nE  Enter a learning world\nTAB  Open the world library\nF1  Toggle this guide", 10, TEXT)
     _objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _objective_panel.add_child(_objective)
     _objective_panel.visible = false

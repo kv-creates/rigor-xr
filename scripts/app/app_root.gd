@@ -7,6 +7,7 @@ const PlayerScript = preload("res://scripts/player/first_person_controller.gd")
 const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const LabScene = preload("res://scenes/lab/lab_environment.tscn")
 const XRSessionScript = preload("res://scripts/xr/xr_session.gd")
+const LearningProgressScript = preload("res://scripts/core/learning_progress.gd")
 const XRPointerScript = preload("res://scripts/xr/xr_ui_pointer.gd")
 const XRTeleportScript = preload("res://scripts/xr/xr_teleport_controller.gd")
 
@@ -49,7 +50,7 @@ func _ready() -> void:
     _player.set_control_enabled(false)
     _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, 1.0))
     _campus_hud.hide()
-    _campus_hud.set_status("FACILITY ONLINE  ·  10 SPECIALIST LABS  ·  LOCAL SCIENCE CORE")
+    _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  4 GUIDED WORLDS")
     _campus_hud.set_visited_count(_campus.get_visited_count())
 
 
@@ -63,7 +64,16 @@ func _build_world_lighting() -> void:
     _environment.ambient_light_energy = 0.72
     _environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     _environment.glow_enabled = true
-    _environment.glow_intensity = 0.32
+    _environment.glow_intensity = 0.28
+    var render_method := str(RenderingServer.get_current_rendering_method())
+    if render_method == "forward_plus":
+        _environment.ssao_enabled = true
+        _environment.ssao_radius = 1.25
+        _environment.ssao_intensity = 1.65
+        _environment.ssao_power = 1.35
+        _environment.ssil_enabled = true
+        _environment.ssil_radius = 3.0
+        _environment.ssil_intensity = 0.72
     _world_environment.environment = _environment
     add_child(_world_environment)
 
@@ -72,6 +82,8 @@ func _build_world_lighting() -> void:
     key_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
     key_light.light_energy = 1.05
     key_light.shadow_enabled = true
+    key_light.shadow_blur = 1.2
+    key_light.light_angular_distance = 0.35
     add_child(key_light)
 
     var fill_light := OmniLight3D.new()
@@ -80,6 +92,7 @@ func _build_world_lighting() -> void:
     fill_light.light_color = Color("#76D9E8")
     fill_light.light_energy = 1.2
     fill_light.omni_range = 22.0
+    fill_light.shadow_enabled = false
     add_child(fill_light)
 
 
@@ -239,6 +252,7 @@ func _open_mission(mission_id: StringName) -> void:
     _active_lab.configure(mission, _xr_enabled, _xr_viewport, active_camera)
     _active_lab.exit_requested.connect(_return_to_campus)
     _active_lab.ar_requested.connect(_toggle_passthrough)
+    _active_lab.mastery_completed.connect(_on_mastery_completed)
 
     _player.set_control_enabled(not _xr_enabled)
     _player.visible = not _xr_enabled
@@ -257,6 +271,15 @@ func _open_mission(mission_id: StringName) -> void:
     _directory_open = false
     _campus_hud.set_prompt("")
     _campus_hud.set_status("ENTERED  /  " + mission.discipline + "  /  " + mission.title.to_upper())
+
+
+func _on_mastery_completed(mission_id: StringName, score: float) -> void:
+    var result := LearningProgressScript.record_completion(mission_id, score)
+    if bool(result.get("ok", false)):
+        _dashboard.refresh_progress()
+        _campus_hud.set_status("MASTERY SAVED  /  " + String(mission_id).replace("_", " ").to_upper())
+    else:
+        _campus_hud.set_status("MASTERY COMPLETE  /  LOCAL SAVE UNAVAILABLE")
 
 
 func _return_to_campus() -> void:

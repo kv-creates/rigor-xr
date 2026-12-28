@@ -15,64 +15,29 @@ static func get_scenarios(mission_id: StringName) -> Array[Dictionary]:
     match mission_id:
         &"pendulum":
             scenarios = [
-                _scenario("Small-angle check", "5° launch · compare with the approximation", defaults.merged({"initial_angle_deg": 5.0}, true)),
-                _scenario("Large-amplitude swing", "85° launch · expose the small-angle error", defaults.merged({"initial_angle_deg": 85.0}, true)),
-                _scenario("Lunar laboratory", "Moon gravity · same pendulum, another field", defaults.merged({"gravity_m_s2": 1.62}, true)),
-                _scenario("Long pendulum", "2 m string · test the length relationship", defaults.merged({"length_m": 2.0}, true))
+                _scenario("Short rope", "Try a short swing and notice its rhythm.", defaults.merged({"length_m": 0.5, "initial_angle_deg": 20.0}, true)),
+                _scenario("Long rope", "Keep the start angle similar, but make the rope longer.", defaults.merged({"length_m": 2.0, "initial_angle_deg": 20.0}, true)),
+                _scenario("Big push", "Start the swing from a much higher position.", defaults.merged({"initial_angle_deg": 75.0}, true)),
+                _scenario("Moon gravity", "Keep the swing the same, but change the pull of gravity.", defaults.merged({"gravity_m_s2": 1.62}, true))
             ]
         &"beam":
             scenarios = [
-                _scenario("Steel reference", "2 m span · central 1 kN load", defaults.merged({"span_m": 2.0, "load_n": 1000.0, "youngs_modulus_gpa": 200.0}, true)),
-                _scenario("Long-span challenge", "5 m span · maximum catalogued load", defaults.merged({"span_m": 5.0, "load_n": 5000.0}, true)),
-                _scenario("Stiff section", "High flexural rigidity · compare deflection", defaults.merged({"youngs_modulus_gpa": 300.0, "second_moment_m4": 0.0002}, true)),
-                _scenario("Flexible material", "Low modulus and section stiffness", defaults.merged({"youngs_modulus_gpa": 1.0, "second_moment_m4": 0.000001}, true))
-            ]
-        &"reaction_landscape":
-            scenarios = [
-                _scenario("Lower-temperature run", "1250 K · source-range lower condition", defaults.merged({"temperature_k": 1250.0}, true)),
-                _scenario("Reference temperature", "1450 K · mid-range condition", defaults.merged({"temperature_k": 1450.0}, true)),
-                _scenario("High-temperature run", "1650 K · source-range upper condition", defaults.merged({"temperature_k": 1650.0}, true))
+                _scenario("Everyday bridge", "A short bridge carrying a moderate load.", defaults.merged({"span_m": 2.0, "load_n": 1000.0}, true)),
+                _scenario("Long crossing", "Stretch the bridge and increase the load.", defaults.merged({"span_m": 5.0, "load_n": 2500.0}, true)),
+                _scenario("Stiffer material", "Use a stiffer material and a deeper beam.", defaults.merged({"youngs_modulus_gpa": 300.0, "second_moment_m4": 0.0002}, true)),
+                _scenario("Flexible material", "Try a much more flexible material.", defaults.merged({"youngs_modulus_gpa": 1.0, "second_moment_m4": 0.000001}, true))
             ]
         &"diffusion":
             scenarios = [
-                _scenario("Viscous / slow", "50% glycerol reference scale · low D", defaults.merged({"diffusivity_m2_s": 5.3e-11, "domain_length_m": 0.001, "elapsed_s": 10.0}, true)),
-                _scenario("Fast molecular spread", "Increase D and observe profile equilibration", defaults.merged({"diffusivity_m2_s": 1.0e-8, "domain_length_m": 0.0001, "elapsed_s": 120.0}, true)),
-                _scenario("Short observation", "Same material · shorter observation window", defaults.merged({"elapsed_s": 0.5}, true))
-            ]
-        &"climate_co2":
-            scenarios = [
-                _scenario("Full instrumental record", "Compare the longest available observation span", defaults.merged({"baseline_year": 1959.0}, true)),
-                _scenario("Modern era", "Compare from 1990 onward", defaults.merged({"baseline_year": 1990.0}, true)),
-                _scenario("Recent decade", "Compare from 2015 onward", defaults.merged({"baseline_year": 2015.0}, true))
-            ]
-        &"earthquake_catalog":
-            scenarios = [
-                _scenario("Global M6+ archive", "All available years · magnitude 6+", defaults.merged({"start_year": 1900.0, "minimum_magnitude": 6.0}, true)),
-                _scenario("Recent major events", "Since 2000 · magnitude 7+", defaults.merged({"start_year": 2000.0, "minimum_magnitude": 7.0}, true)),
-                _scenario("Great earthquakes", "All available years · magnitude 8.5+", defaults.merged({"start_year": 1900.0, "minimum_magnitude": 8.5}, true))
-            ]
-        &"openflume_piv":
-            for code in [9, 13, 17, 22, 27, 33, 40]:
-                scenarios.append(_scenario("PIV source condition %02d" % code, "Load the original 58-point measured profile", defaults.merged({"gate_condition_code": float(code)}, true)))
-        &"exoplanet_population":
-            scenarios = [
-                _scenario("All confirmed planets", "Full PSCompPars snapshot", defaults.merged({"discovery_method_code": 0.0}, true)),
-                _scenario("Transit discoveries", "Transit-selected population", defaults.merged({"discovery_method_code": 1.0}, true)),
-                _scenario("Radial velocity", "Radial-velocity discovery sample", defaults.merged({"discovery_method_code": 2.0}, true)),
-                _scenario("Compact worlds", "Transit discoveries · radius ≤ 4 Earth radii", defaults.merged({"discovery_method_code": 1.0, "maximum_radius_earth": 4.0, "maximum_orbital_period_days": 100.0}, true))
+                _scenario("Slow spread", "Particles move slowly through a large space.", defaults.merged({"diffusivity_m2_s": 5.3e-11, "domain_length_m": 0.001, "elapsed_s": 10.0}, true)),
+                _scenario("Fast spread", "Give particles more time and a faster movement rate.", defaults.merged({"diffusivity_m2_s": 1.0e-8, "domain_length_m": 0.0001, "elapsed_s": 120.0}, true)),
+                _scenario("A quick look", "Pause the experiment soon after it begins.", defaults.merged({"elapsed_s": 0.5}, true))
             ]
         &"monsoon_city":
             scenarios = [
-                _scenario("Sponge blocks", "Start with the neighbourhood retrofit: green infrastructure and detention. Compare its water balance with the automatic baseline reference.", defaults),
-                _scenario("Baseline neighbourhood", "Remove the added green infrastructure and detention to expose the untreated reference case.", defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true)),
-                _scenario("Intense cloudburst", "Test the same neighbourhood under a shorter, heavier monsoon event.", defaults.merged({"rainfall_mm": 220.0, "storm_duration_h": 1.5}, true))
-            ]
-        &"battery_ocv":
-            scenarios = [
-                _scenario("APR / charge / 80%", "LiFePO4 · source cell BATT_001", defaults.merged({"battery_index": 1.0, "conditioning_code": 0.0, "soc_percent": 80.0}, true)),
-                _scenario("APR / discharge / 50%", "LiFePO4 · measured discharge trace", defaults.merged({"battery_index": 1.0, "conditioning_code": 1.0, "soc_percent": 50.0}, true)),
-                _scenario("BSE / charge / 100%", "LiFePO4 · source cell BATT_002", defaults.merged({"battery_index": 2.0, "conditioning_code": 0.0, "soc_percent": 100.0}, true)),
-                _scenario("Samsung / discharge / 0%", "NMC · source cell BATT_003", defaults.merged({"battery_index": 3.0, "conditioning_code": 1.0, "soc_percent": 0.0}, true))
+                _scenario("Green neighbourhood", "Add gardens and water storage before the storm arrives.", defaults),
+                _scenario("Concrete everywhere", "Remove the added green spaces and storage. Watch where the rain goes.", defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true)),
+                _scenario("Cloudburst", "Try a short, intense storm over the same neighbourhood.", defaults.merged({"rainfall_mm": 220.0, "storm_duration_h": 1.5}, true))
             ]
     return scenarios
 

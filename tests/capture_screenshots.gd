@@ -1,7 +1,7 @@
 extends SceneTree
 
 const AppScene = preload("res://scenes/app_root.tscn")
-const MISSION_IDS: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv", &"monsoon_city"]
+const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion"]
 
 var _output_dir := ""
 var _capture_failures := 0
@@ -64,7 +64,7 @@ func _run_capture_suite() -> void:
         push_error("RIGOR XR screenshot capture failed: " + str(_capture_failures) + " image(s) were not created.")
         quit(1)
         return
-    print("RIGOR XR screenshot capture: PASS (expedition dashboard, research campus, mission directory and ten specialist laboratories).")
+    print("RIGOR XR screenshot capture: PASS (spatial learning dashboard, immersive campus and four guided learning worlds).")
     quit(0)
 
 
