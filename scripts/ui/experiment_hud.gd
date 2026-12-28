@@ -1,10 +1,10 @@
 extends Control
 class_name RigorExperimentHUD
 
-const PANEL_BG := Color(0.047, 0.09, 0.15, 0.96)
-const TEXT_MAIN := Color("#F1F5FB")
-const TEXT_MUTED := Color("#A0AEC1")
-const ACCENT := Color("#66D9E8")
+const PANEL_BG := Color("#0D1927")
+const TEXT_MAIN := Color("#F2F6FA")
+const TEXT_MUTED := Color("#A4B5C4")
+const ACCENT := Color("#73D8E3")
 const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
 const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 
@@ -14,6 +14,7 @@ signal prediction_cleared
 signal run_requested(mission_id: StringName, parameters: Dictionary)
 signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
+signal evidence_passport_requested
 signal ar_requested
 
 var _mission: RigorMissionDefinition
@@ -27,6 +28,7 @@ var _result_label: Label
 var _chart: RigorExperimentChart
 var _lock_button: Button
 var _run_button: Button
+var _passport_button: Button
 var _stage_gap: Control
 var _chart_panel: PanelContainer
 var _scenario_selector: OptionButton
@@ -84,6 +86,8 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
     _run_button.disabled = false
     prediction_cleared.emit()
     _chart.configure([])
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
     _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
     show_notice("BLIND PROTOCOL IMPORTED  /  ORIGINAL PREDICTION AND RESULT WERE NOT INCLUDED")
 
@@ -212,6 +216,8 @@ func show_result(result: Dictionary) -> void:
         for assumption: Variant in assumptions:
             summary += "\n• " + str(assumption)
     _result_label.text = summary
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = str(result.get("status", "")) != "ok"
     _chart.configure(result.get("series", []), result.get("reference_series", {}), result.get("additional_series", []))
     _notice_label.text = "EXPERIMENT COMPLETE  /  SOURCE DATA AND CALCULATED OUTPUT ARE KEPT DISTINCT"
 
@@ -235,10 +241,10 @@ func _build() -> void:
     var margin := MarginContainer.new()
     margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    margin.add_theme_constant_override("margin_left", 20)
+    margin.add_theme_constant_override("margin_left", 26)
     margin.add_theme_constant_override("margin_top", 20)
     margin.add_theme_constant_override("margin_bottom", 20)
-    margin.add_theme_constant_override("margin_right", 20)
+    margin.add_theme_constant_override("margin_right", 26)
     add_child(margin)
 
     var row := HBoxContainer.new()
@@ -267,17 +273,23 @@ func _build() -> void:
     var top_row := HBoxContainer.new()
     content.add_child(top_row)
     var kicker := Label.new()
-    kicker.text = "RIGOR  /  EXPERIMENT WORKSPACE"
+    kicker.text = "FIELDWORK  /  EXPERIMENT WORKSPACE"
     kicker.add_theme_color_override("font_color", ACCENT)
     kicker.add_theme_font_size_override("font_size", 10)
     kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top_row.add_child(kicker)
     var ar_button := Button.new()
     ar_button.text = "AR / Passthrough"
+    ar_button.add_theme_font_size_override("font_size", 9)
+    ar_button.add_theme_stylebox_override("normal", _button_style(Color("#1B3042")))
+    ar_button.add_theme_stylebox_override("hover", _button_style(Color("#2A465B")))
     ar_button.pressed.connect(func() -> void: ar_requested.emit())
     top_row.add_child(ar_button)
     var back_button := Button.new()
     back_button.text = "← Campus"
+    back_button.add_theme_font_size_override("font_size", 9)
+    back_button.add_theme_stylebox_override("normal", _button_style(Color("#1B3042")))
+    back_button.add_theme_stylebox_override("hover", _button_style(Color("#2A465B")))
     back_button.pressed.connect(func() -> void: back_requested.emit())
     top_row.add_child(back_button)
 
@@ -285,19 +297,19 @@ func _build() -> void:
     title.text = _mission.title if _mission != null else "Experiment"
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     title.add_theme_color_override("font_color", TEXT_MAIN)
-    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_font_size_override("font_size", 24)
     content.add_child(title)
 
     var description := Label.new()
     description.text = _mission.description if _mission != null else ""
     description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     description.add_theme_color_override("font_color", TEXT_MUTED)
-    description.add_theme_font_size_override("font_size", 12)
+    description.add_theme_font_size_override("font_size", 11)
     content.add_child(description)
     content.add_child(HSeparator.new())
 
     var parameters_heading := Label.new()
-    parameters_heading.text = "01  /  EXPERIMENT PARAMETERS"
+    parameters_heading.text = "01  /  SET THE CONDITIONS"
     parameters_heading.add_theme_color_override("font_color", ACCENT)
     parameters_heading.add_theme_font_size_override("font_size", 10)
     content.add_child(parameters_heading)
@@ -339,24 +351,34 @@ func _build() -> void:
         parameter_list.add_child(_build_parameter_control(parameter))
 
     var prediction_heading := Label.new()
-    prediction_heading.text = "02  /  LOCK YOUR PREDICTION"
+    prediction_heading.text = "02  /  MAKE A PREDICTION"
     prediction_heading.add_theme_color_override("font_color", ACCENT)
     prediction_heading.add_theme_font_size_override("font_size", 10)
     content.add_child(prediction_heading)
 
     _prediction_input = LineEdit.new()
     _prediction_input.placeholder_text = "What do you expect to happen?"
-    _prediction_input.custom_minimum_size.y = 38
+    _prediction_input.custom_minimum_size.y = 40
+    _prediction_input.add_theme_font_size_override("font_size", 11)
+    _prediction_input.add_theme_color_override("font_color", TEXT_MAIN)
+    _prediction_input.add_theme_color_override("font_placeholder_color", Color("#71879A"))
+    _prediction_input.add_theme_stylebox_override("normal", _input_style())
+    _prediction_input.add_theme_stylebox_override("focus", _input_style(true))
     content.add_child(_prediction_input)
     _lock_button = Button.new()
-    _lock_button.text = "Lock prediction"
+    _lock_button.text = "LOCK PREDICTION"
+    _lock_button.add_theme_font_size_override("font_size", 9)
+    _lock_button.add_theme_stylebox_override("normal", _button_style(Color("#1A3945")))
+    _lock_button.add_theme_stylebox_override("hover", _button_style(Color("#24505A")))
     _lock_button.pressed.connect(_on_lock_prediction)
     content.add_child(_lock_button)
 
     var action_row := HBoxContainer.new()
     content.add_child(action_row)
     _run_button = Button.new()
-    _run_button.text = "Run experiment  →"
+    _run_button.text = "RUN EXPERIMENT  →"
+    _run_button.custom_minimum_size.y = 42
+    _run_button.add_theme_font_size_override("font_size", 10)
     _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _run_button.add_theme_color_override("font_color", Color("#06131D"))
     _run_button.add_theme_stylebox_override("normal", _button_style(ACCENT))
@@ -367,7 +389,10 @@ func _build() -> void:
     var capsule_row := HBoxContainer.new()
     content.add_child(capsule_row)
     var export_button := Button.new()
-    export_button.text = "Export blind protocol"
+    export_button.text = "EXPORT BLIND PROTOCOL"
+    export_button.add_theme_font_size_override("font_size", 8)
+    export_button.add_theme_stylebox_override("normal", _button_style(Color("#18283A")))
+    export_button.add_theme_stylebox_override("hover", _button_style(Color("#263D54")))
     export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     export_button.pressed.connect(func() -> void:
         if _mission != null:
@@ -375,9 +400,26 @@ func _build() -> void:
     )
     capsule_row.add_child(export_button)
     var import_button := Button.new()
-    import_button.text = "Import protocol"
+    import_button.text = "IMPORT PROTOCOL"
+    import_button.add_theme_font_size_override("font_size", 8)
+    import_button.add_theme_stylebox_override("normal", _button_style(Color("#18283A")))
+    import_button.add_theme_stylebox_override("hover", _button_style(Color("#263D54")))
     import_button.pressed.connect(func() -> void: import_protocol_requested.emit())
     capsule_row.add_child(import_button)
+
+    var passport_row := HBoxContainer.new()
+    content.add_child(passport_row)
+    _passport_button = Button.new()
+    _passport_button.text = "EXPORT EVIDENCE PASSPORT  ↗"
+    _passport_button.custom_minimum_size.y = 36
+    _passport_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _passport_button.add_theme_font_size_override("font_size", 9)
+    _passport_button.add_theme_color_override("font_color", Color("#D7F5E8"))
+    _passport_button.add_theme_stylebox_override("normal", _button_style(Color("#17382F")))
+    _passport_button.add_theme_stylebox_override("hover", _button_style(Color("#235343")))
+    _passport_button.pressed.connect(func() -> void: evidence_passport_requested.emit())
+    _passport_button.disabled = true
+    passport_row.add_child(_passport_button)
 
     _notice_label = Label.new()
     _notice_label.text = "READY  /  SCIENTIFIC OUTPUT IS COMPUTED LOCALLY"
@@ -387,7 +429,7 @@ func _build() -> void:
     content.add_child(_notice_label)
 
     var result_scroll := ScrollContainer.new()
-    result_scroll.custom_minimum_size = Vector2(0, 178)
+    result_scroll.custom_minimum_size = Vector2(0, 158)
     result_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     result_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     content.add_child(result_scroll)
@@ -413,8 +455,8 @@ func _build() -> void:
     chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     chart_panel.custom_minimum_size = Vector2(380, 300)
     var chart_style := StyleBoxFlat.new()
-    chart_style.bg_color = Color("#0B1422")
-    chart_style.border_color = Color("#26364D")
+    chart_style.bg_color = Color("#091522")
+    chart_style.border_color = Color("#2B4256")
     chart_style.set_border_width_all(1)
     chart_style.set_corner_radius_all(12)
     chart_panel.add_theme_stylebox_override("panel", chart_style)
@@ -527,6 +569,8 @@ func _on_scenario_selected(index: int) -> void:
     _lock_button.disabled = false
     prediction_cleared.emit()
     _chart.configure([])
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
     _result_label.text = "Scenario loaded. Inspect the apparatus, make a new prediction, then lock it before running."
     show_notice("SCENARIO LOADED  /  REVIEW THE APPARATUS AND MAKE A FRESH PREDICTION")
 
@@ -540,6 +584,8 @@ func _on_parameters_changed() -> void:
     _lock_button.disabled = false
     prediction_cleared.emit()
     _chart.configure([])
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
     _result_label.text = "Parameters changed. Lock your prediction again before running."
     show_notice("PARAMETERS CHANGED  /  LOCK YOUR PREDICTION AGAIN")
 
@@ -577,6 +623,20 @@ func _on_run_experiment() -> void:
     run_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     _run_button.disabled = false
 
+
+
+
+func _input_style(focused: bool = false) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#132437")
+    style.border_color = ACCENT if focused else Color("#2B4256")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(8)
+    style.content_margin_left = 11
+    style.content_margin_right = 11
+    style.content_margin_top = 7
+    style.content_margin_bottom = 7
+    return style
 
 func _button_style(color: Color) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
