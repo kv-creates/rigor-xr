@@ -363,13 +363,21 @@ func _build_mission_apparatus() -> void:
             if str(battery_result.get("status", "")) == "ok":
                 EvidenceApparatusScript.build_battery_array(_apparatus_root, int(battery_result.get("visualization_battery_index", 1)))
         &"monsoon_city":
+            if is_instance_valid(_room_shell):
+                _room_shell.visible = false
             _build_monsoon_city_apparatus()
 
 
 func _build_monsoon_city_apparatus() -> void:
     # A hand-built schematic city block gives the model a spatial home without
     # suggesting that its geometry comes from a surveyed neighbourhood.
-    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.08, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.48, 0.22, 4.50), Vector3(0.0, -0.10, -0.05), Color("#172D38"))
+    _add_box(Vector3(6.32, 0.12, 4.34), Vector3(0.0, 0.05, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.14, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, -2.18), Color("#5D9F8A"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, 2.08), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(-3.08, 0.25, -0.05), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(3.08, 0.25, -0.05), Color("#5D9F8A"))
     _add_box(Vector3(6.15, 0.055, 0.58), Vector3(0.0, 0.19, 0.0), Color("#293D4A"))
     _add_box(Vector3(0.58, 0.055, 4.1), Vector3(0.0, 0.20, -0.05), Color("#293D4A"))
     _add_box(Vector3(0.07, 0.025, 4.0), Vector3(-0.37, 0.23, -0.05), Color("#B6A987"))
