@@ -21,7 +21,13 @@ func _run_capture_suite() -> void:
     await process_frame
     await process_frame
     await RenderingServer.frame_post_draw
-    _capture("00-dashboard")
+    _capture("00-research-campus")
+    app.call("_toggle_directory")
+    await process_frame
+    await RenderingServer.frame_post_draw
+    _capture("01-mission-directory")
+    app.call("_toggle_directory")
+    await process_frame
 
     for mission_id: StringName in MISSION_IDS:
         app.call("_open_mission", mission_id)
@@ -54,7 +60,7 @@ func _run_capture_suite() -> void:
         push_error("RIGOR XR screenshot capture failed: " + str(_capture_failures) + " image(s) were not created.")
         quit(1)
         return
-    print("RIGOR XR screenshot capture: PASS (dashboard plus nine mission workspaces).")
+    print("RIGOR XR screenshot capture: PASS (research campus, mission directory and nine specialist laboratories).")
     quit(0)
 
 

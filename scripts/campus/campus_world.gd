@@ -12,6 +12,7 @@ const METAL := Color("#637D93")
 const GLASS := Color(0.30, 0.67, 0.82, 0.18)
 
 var _mission_spawns: Dictionary = {}
+var _mission_room_transforms: Dictionary = {}
 var _return_spawns: Dictionary = {}
 var _door_areas: Dictionary = {}
 var _visited: Dictionary = {}
@@ -28,7 +29,27 @@ func get_mission_spawn(mission_id: StringName) -> Transform3D:
 
 
 func get_return_spawn(mission_id: StringName) -> Transform3D:
-    return _return_spawns.get(mission_id, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 2.0)))
+    return _return_spawns.get(mission_id, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 2.0)))
+
+
+func get_room_transform(mission_id: StringName) -> Transform3D:
+    return _mission_room_transforms.get(mission_id, Transform3D.IDENTITY)
+
+
+func set_facility_enabled(enabled: bool) -> void:
+    var static_bodies := find_children("*", "StaticBody3D", true, false)
+    for node: Node in static_bodies:
+        var body := node as StaticBody3D
+        body.collision_layer = 1 if enabled else 0
+        body.collision_mask = 1 if enabled else 0
+
+    var interaction_areas := find_children("*", "Area3D", true, false)
+    for node: Node in interaction_areas:
+        var area := node as Area3D
+        area.collision_layer = 2 if enabled else 0
+        area.collision_mask = 0
+        area.monitoring = enabled
+        area.monitorable = enabled
 
 
 func get_visited_count() -> int:
@@ -73,13 +94,20 @@ func _build_campus() -> void:
         if definition == null:
             continue
         _build_lab_module(definition, room_center, side, index + 1)
+        var facing_into_room := Vector3(side, 0.0, 0.0)
+        var room_yaw := atan2(-facing_into_room.x, -facing_into_room.z)
+        var room_basis := Basis(Vector3.UP, room_yaw)
+        var room_transform := Transform3D(room_basis, room_center)
+        _mission_room_transforms[mission_id] = room_transform
+        _mission_spawns[mission_id] = room_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 2.7))
+        _return_spawns[mission_id] = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, room_center.z + 3.1))
 
 
 func _build_atrium() -> void:
     _add_static_box(Vector3(20.0, 0.24, 13.0), Vector3(0.0, -0.18, 3.0), FLOOR)
-    _add_static_box(Vector3(20.0, 0.3, 0.5), Vector3(0.0, 3.4, 9.4), WALL)
-    _add_static_box(Vector3(0.5, 3.7, 13.0), Vector3(-10.0, 1.65, 3.0), WALL)
-    _add_static_box(Vector3(0.5, 3.7, 13.0), Vector3(10.0, 1.65, 3.0), WALL)
+    _add_static_box(Vector3(20.0, 0.3, 0.5), Vector3(0.0, 3.4, 10.0), WALL)
+    _add_static_box(Vector3(0.5, 3.7, 8.5), Vector3(-10.0, 1.65, 5.75), WALL)
+    _add_static_box(Vector3(0.5, 3.7, 8.5), Vector3(10.0, 1.65, 5.75), WALL)
 
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(-8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
@@ -98,14 +126,12 @@ func _build_atrium() -> void:
         _add_box(Vector3(0.08, 0.012, 0.08), Vector3(x, -0.025, -2.0), Color("#5CCBD7"), false, 1.0)
 
     for pillar_x in [-8.7, 8.7]:
-        for pillar_z in [-1.0, 6.7]:
+        for pillar_z in [2.4, 8.0]:
             _add_static_box(Vector3(0.42, 3.45, 0.42), Vector3(pillar_x, 1.55, pillar_z), WALL_LIGHT)
 
 
 func _build_corridor() -> void:
-    _add_static_box(Vector3(9.6, 0.24, 52.0), Vector3(0.0, -0.18, -24.0), FLOOR)
-    _add_static_box(Vector3(0.25, 3.8, 52.0), Vector3(-4.82, 1.65, -24.0), WALL_LIGHT)
-    _add_static_box(Vector3(0.25, 3.8, 52.0), Vector3(4.82, 1.65, -24.0), WALL_LIGHT)
+    _add_static_box(Vector3(10.8, 0.24, 52.0), Vector3(0.0, -0.18, -24.0), FLOOR, true)
     _add_static_box(Vector3(0.28, 3.6, 52.0), Vector3(-13.6, 1.6, -24.0), WALL)
     _add_static_box(Vector3(0.28, 3.6, 52.0), Vector3(13.6, 1.6, -24.0), WALL)
     _add_box(Vector3(0.16, 0.08, 50.0), Vector3(-4.6, 3.12, -24.0), Color("#3D667A"), true, 0.65)
@@ -130,13 +156,14 @@ func _build_corridor() -> void:
 func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: float, index: int) -> void:
     var accent := _accent_for(mission.mission_id)
     var half := 4.2
-    _add_static_box(Vector3(8.4, 0.22, 8.4), center + Vector3(0.0, -0.16, 0.0), Color("#182638"))
-    _add_static_box(Vector3(0.24, 3.65, 8.4), center + Vector3(-half, 1.72, 0.0), WALL)
-    _add_static_box(Vector3(0.24, 3.65, 8.4), center + Vector3(half, 1.72, 0.0), WALL)
+    _add_static_box(Vector3(8.4, 0.22, 8.4), center + Vector3(0.0, -0.16, 0.0), Color("#182638"), true)
     _add_static_box(Vector3(8.4, 3.65, 0.24), center + Vector3(0.0, 1.72, -half), WALL)
-    _add_static_box(Vector3(8.4, 0.22, 0.24), center + Vector3(0.0, 3.45, half), WALL_LIGHT)
+    _add_static_box(Vector3(8.4, 3.65, 0.24), center + Vector3(0.0, 1.72, half), WALL)
+    _add_static_box(Vector3(8.4, 0.18, 8.4), center + Vector3(0.0, 3.55, 0.0), Color("#1A2B3C"))
 
     var entrance_x := center.x - side * half
+    var opposite_x := center.x + side * half
+    _add_static_box(Vector3(0.24, 3.65, 8.4), Vector3(opposite_x, 1.72, center.z), WALL)
     for z_sign in [-1.0, 1.0]:
         _add_static_box(Vector3(0.24, 3.65, 2.55), Vector3(entrance_x, 1.72, center.z + z_sign * 2.93), WALL)
     _add_static_box(Vector3(0.28, 0.32, 8.4), Vector3(entrance_x, 3.38, center.z), WALL_LIGHT)
@@ -204,11 +231,13 @@ func _add_wall_text(value: String, position: Vector3, pixel_size: float, color: 
     add_child(label)
 
 
-func _add_static_box(size: Vector3, position: Vector3, color: Color) -> StaticBody3D:
+func _add_static_box(size: Vector3, position: Vector3, color: Color, teleportable: bool = false) -> StaticBody3D:
     var body := StaticBody3D.new()
     body.position = position
     body.collision_layer = 1
     body.collision_mask = 1
+    if teleportable:
+        body.add_to_group("rigor_teleportable")
     var mesh_instance := MeshInstance3D.new()
     var mesh := BoxMesh.new()
     mesh.size = size

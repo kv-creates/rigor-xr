@@ -1,86 +1,96 @@
-# RIGOR XR — learner quick-start
+# RIGOR XR — field researcher's quick-start
 
-This guide explains exactly what to click and what the result means.
+RIGOR opens as a walkable scientific research campus. You are a researcher exploring specialist labs, not a user navigating a set of graphs.
 
-## A. Start on Windows
+## 1. Windows desktop controls
 
-1. Download the RIGOR-XR-Windows-x86_64 artifact from the latest successful GitHub Actions run.
-2. Extract the ZIP into a normal folder.
-3. Keep RIGOR-XR.exe and RIGOR-XR.pck in the same folder.
-4. Double-click RIGOR-XR.exe.
-5. The dashboard opens. You do not need an account or an internet connection to run a mission.
+| Control | Action |
+|---|---|
+| W / A / S / D | Walk |
+| Shift | Sprint |
+| Space | Jump / step |
+| Hold right mouse and move | Look around |
+| E | Interact with a door or station |
+| Tab | Open or close mission directory |
+| F1 | Field guide |
+| Esc | Release the mouse cursor |
 
-## B. Start on an Android OpenXR headset
+For looking around, hold the right mouse button and move. Release it to return the cursor. Press Esc if you need to recover the pointer.
 
-1. Download and unzip RIGOR-XR-Android-OpenXR-ARM64-debug.
-2. Turn on developer mode and USB debugging on the headset.
-3. Connect the headset to a computer with Android platform tools installed.
-4. Run: adb install -r RIGOR-XR.apk
-5. Put on the headset and launch RIGOR XR from the app library.
-6. Select Enter headset mode.
-7. Aim a controller laser at the panel and press the trigger to activate the interface.
+## 2. First time in the campus
 
-The APK is generic Android ARM64 OpenXR debug output. Test it on the actual headset before using it in a live demonstration. A successful CI export alone does not guarantee every headset runtime.
+1. Begin in the main research atrium. Read the room directory and the field-control hints.
+2. Walk down the specialist corridor. Each room has its own discipline label, accent colour and entrance.
+3. Aim the centre reticle at a door. Its interaction prompt appears.
+4. Press E to enter.
+5. Explore the apparatus and stations before opening the experiment controls.
 
-## C. Run an experiment
+Use Tab to show the searchable mission directory. It is a shortcut for choosing a room, not the main game loop.
 
-1. Search the mission library or select a discipline filter.
-2. Open a mission card. Read its evidence tag and source name before entering the lab.
-3. Adjust sliders or the dropdown source selector. The units appear next to each input.
-4. Write a prediction in the prediction field. Make it a specific statement, for example: “Increasing the initial angle will make the period longer than the small-angle estimate.”
-5. Press Lock prediction. The experiment cannot run until this step is completed.
-6. Press Run experiment.
-7. Read the result summary and key measurements.
-8. Inspect the calculated panel and the separate source/reference panel. Source values are not blended into model output.
-9. Expand/read the model and evidence notes to understand the assumptions and limitations.
+## 3. Inside a specialist lab
 
-## D. What do the charts mean?
+Every room has four interactive stations:
 
-- A curve labelled **calculated/model** is computed from an equation in the ScienceAdapter.
-- A curve or marker labelled **measured/source** comes from the cited source file or table.
-- Error bars on the diffusion and PIV panels show the source-reported standard deviation/uncertainty. They are not silently converted into confidence intervals.
-- The Earthquake globe markers are sampled catalogue event locations; each point corresponds to an actual catalogue row.
-- The NOAA climate chart compares two different NOAA products: the Mauna Loa station record and the global marine-surface monthly average.
-- The OpenFlume horizontal axis is source sample order because the source files do not include a physical coordinate. Do not interpret it as channel depth.
+- **Instrument console:** understand and operate the scientific instrument. The right-hand experiment panel contains the parameters and Run controls.
+- **Calibration bay:** select a named scenario, for example a large-angle pendulum, a long-span beam or a selected source-data condition. The scenario deck loads a complete parameter set.
+- **Evidence archive:** inspect where the measurements came from, what was calculated and what the current model assumes.
+- **Replication vault:** inspect the blind handover process and use JSON protocol export/import in the workspace.
 
-## E. Run a blind replication
+The room contains the apparatus and the experiment panel. A small plot is supporting evidence; it is not the whole laboratory.
 
-1. On the original experiment, press Export blind protocol.
-2. A JSON file is saved locally in the app's user data directory.
-3. Give that JSON file to a second learner.
-4. The second learner opens the same mission and presses Import protocol.
-5. The second learner makes and locks their own prediction before running.
-6. Compare the second result with the original record independently. The capsule itself does not expose the original prediction or result.
+## 4. Run an experiment
 
-## F. Astronomy — confirmed exoplanet catalogue
+1. At the Calibration bay or in the Scenario Deck, select a different condition.
+2. Inspect the 3D apparatus.
+3. Adjust the controls manually if needed. Parameter controls display units and source selections.
+4. Write a clear, falsifiable prediction in the prediction field.
+5. Press **Lock prediction**.
+6. Press **Run experiment**.
+7. Observe the physical apparatus response where the mission has a dynamic model visualisation.
+8. Read the numerical result, source evidence and assumptions. Keep measured/reference data distinct from calculated output.
 
-1. Open **The confirmed exoplanet population**.
-2. Set the earliest discovery year to focus the archive on a particular era.
-3. Choose a discovery method: all methods, transit, radial velocity, microlensing, direct imaging, transit-timing variations, eclipse-timing variations or other methods.
-4. Adjust maximum planet radius and orbital period.
-5. Press Run. Read the number of complete matching archive rows and the median radius/orbital period. Inspect the scatter plot and the annual discovery-count aggregation.
-6. Inspect the 3D atlas for representative planet records selected from the filtered rows.
+Changing a parameter or scenario clears the old prediction. Lock a fresh prediction before the next run.
 
-This is a fixed NASA Exoplanet Archive snapshot downloaded on 3 November 2026, not a live feed. PSCompPars is a composite population table: parameters for one planet can come from different published sources. The 3D catalogue index is not a to-scale orbital simulation.
+## 5. What physically responds?
 
-## G. Electrochemistry — battery OCV relaxation
+- **Pendulum:** the bob swings using the model's finite-amplitude period and selected starting angle.
+- **Beam:** the segmented beam bends according to the calculated static midspan deflection. The display exaggerates the displacement so it can be seen; the value and model assumptions remain in the result panel.
+- **Reaction kinetics:** temperature changes the Arrhenius result and the reaction indicator. The indicator is a teaching visual, not a photochemical simulation.
+- **Diffusion:** the chamber's 41 concentration columns are updated from the actual calculated Fickian profile. They are not fake particles or sensor readings.
+- **Climate, earthquake, PIV, exoplanet and battery labs:** the apparatus is based on the source catalogue/measurement data and updates when a filter or data selection is run.
 
-1. Open **Battery chemistry & 24-hour OCV relaxation**.
-2. Select one of the eight source cells. Each option identifies the battery and chemistry.
-3. Choose charge or discharge conditioning.
-4. Choose one of the source-recorded SOC levels.
-5. Press Run. Read the initial, 1-hour, 6-hour and 24-hour OCV values and the total measured relaxation change.
-6. Where the same cell and SOC were measured under the opposite conditioning, compare that source trace in the separate reference panel.
+## 6. OpenXR headset controls
 
-Not every battery was measured at every SOC. When a selected combination is absent from the original CSV, the app rejects it instead of filling the gap. These are open-circuit-voltage measurements after the source/load was disconnected; they are not loaded discharge curves and are not an SOC, SOH, remaining-useful-life or safety estimator.
+1. Build/install the generic ARM64 OpenXR debug APK.
+2. Enter headset mode using the mission directory.
+3. Aim a controller laser at the world-space panel and press trigger to activate controls.
+4. Aim a controller at a teleportable floor patch and press trigger to teleport.
+5. Use the right hand's primary thumbstick for discrete 30° snap turning.
+6. Aim and press trigger on a lab entrance or one of the four station interaction volumes.
 
-## H. What the application does not claim
+Teleport and snap turn are the initial comfort-oriented movement scheme. Test tracking, reachable panel placement, text size and comfort on the exact headset.
 
-- It does not predict earthquakes.
-- It does not produce future climate forecasts.
-- It does not estimate real structural safety or design-code compliance.
-- It does not claim that the cantilever vibration trace validates the simply-supported static beam formula.
-- It does not claim that a modelled diffusion profile is a biological cell measurement.
-- It does not invent missing source coordinates or fill missing measurements with zero.
-- It does not present the NASA catalogue as a live feed, a self-consistent physical solution for every planet, or an orbital-mechanics simulation.
-- It does not estimate battery SOC, SOH, remaining useful life or cell safety from OCV relaxation.
+## 7. Mixed reality / passthrough
+
+Inside a lab, select **AR / Passthrough**. RIGOR checks whether the active OpenXR runtime exposes the necessary passthrough support and an alpha/additive blend mode. If accepted, the virtual apparatus stage is moved in front of the user and the virtual room shell is hidden.
+
+If the runtime does not support passthrough, RIGOR reports that honestly. The current generic Android APK does not include vendor-specific passthrough extensions. A headset may require a matching OpenXR vendor plugin, Android permission and device build. This mode does not claim spatial anchors, room scanning, scene understanding or real-world occlusion.
+
+## 8. Source evidence and scientific honesty
+
+Source datasets, calculated models and visual apparatus are distinct:
+
+- Source/reference markers come from the bundled/cited research datasets.
+- Calculated curves and apparatus responses come from the local ScienceAdapter.
+- Schematic 3D geometry is not a source measurement.
+- A model and a related source experiment may use different boundary conditions. RIGOR labels those differences instead of claiming direct validation.
+
+## 9. Blind replication
+
+1. Export the blind experiment protocol from the workspace.
+2. Send the JSON file to the second learner.
+3. The receiving learner opens the same mission and imports the protocol.
+4. The receiving learner writes and locks a new prediction before running.
+5. Compare the independent outputs and discuss discrepancies.
+
+A capsule contains the mission ID and parameters. It does not contain the original learner's prediction or result.

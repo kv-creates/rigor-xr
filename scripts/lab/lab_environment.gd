@@ -2,6 +2,7 @@ extends Node3D
 class_name RigorLabEnvironment
 
 signal exit_requested
+signal ar_requested
 
 const HUDScript = preload("res://scripts/ui/experiment_hud.gd")
 const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
@@ -18,11 +19,22 @@ var _science_adapter: RigorScienceAdapter
 var _prediction: Dictionary = {}
 var _file_dialog: FileDialog
 var _earthquake_globe: MeshInstance3D
+var _external_camera: Camera3D
+var _apparatus_root: Node3D
+var _room_shell: Node3D
+var _station_areas: Array[Area3D] = []
+var _pendulum_rig: Node3D
+var _pendulum_period := 2.0
+var _pendulum_amplitude := 0.35
+var _visual_elapsed := 0.0
+var _reaction_light: OmniLight3D
+var _beam_segments: Array[MeshInstance3D] = []
+var _diffusion_columns: Array[MeshInstance3D] = []
+var _last_result: Dictionary = {}
 
 
 func _ready() -> void:
     _build_lab()
-    _build_cameras()
 
     _hud_layer = CanvasLayer.new()
     _hud_layer.layer = 20
@@ -35,17 +47,21 @@ func _ready() -> void:
     _hud.run_requested.connect(_on_run_requested)
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
+    _hud.ar_requested.connect(func() -> void: ar_requested.emit())
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 
 
-func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
+func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null, desktop_camera: Camera3D = null) -> void:
     _mission = mission
     _xr_ui_viewport = xr_ui_viewport
+    _external_camera = desktop_camera
+    _build_cameras(_external_camera)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
         _build_file_dialog()
     _build_mission_apparatus()
+    _build_interactive_stations()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
 
@@ -55,6 +71,10 @@ func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
         _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_desktop_camera):
         _desktop_camera.current = not enabled
+    elif is_instance_valid(_external_camera):
+        _external_camera.current = not enabled
+    elif is_instance_valid(_external_camera):
+        _external_camera.current = not enabled
     if not is_instance_valid(_hud):
         return
     _hud.set_desktop_layout(not enabled)
@@ -64,6 +84,110 @@ func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
     elif is_instance_valid(_hud_layer):
         _hud.reparent(_hud_layer)
         _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func set_ar_visual_mode(enabled: bool) -> void:
+    if is_instance_valid(_room_shell):
+        _room_shell.visible = not enabled
+    if is_instance_valid(_apparatus_root):
+        _apparatus_root.visible = true
+
+
+func get_interaction_prompt(target: Object) -> String:
+    if target is Node and (target as Node).has_meta("rigor_prompt"):
+        return str((target as Node).get_meta("rigor_prompt"))
+    return "INTERACT WITH LAB STATION"
+
+
+func set_interaction_prompt(message: String) -> void:
+    if is_instance_valid(_hud):
+        _hud.show_notice(message if not message.is_empty() else "LAB READY  /  EXPLORE THE APPARATUS AND STATIONS")
+
+
+func interact_with(target: Object) -> void:
+    if not (target is Node) or _mission == null:
+        return
+    var station := target as Node
+    var action := str(station.get_meta("rigor_station_action", ""))
+    match action:
+        "instrument":
+            _hud.show_station_sheet("Instrument console", "This station controls the active scientific instrument.\n\n1. Choose a condition from the scenario deck or adjust the parameter controls.\n2. Inspect the apparatus and source label.\n3. Write a falsifiable prediction and lock it.\n4. Run the experiment. The physical visualisation responds to the returned scientific result.\n\nA model curve is not presented as a measured experiment.")
+        "evidence":
+            var details := "MISSION  /  " + _mission.title + "\n\nEVIDENCE CLASS  /  " + _mission.evidence_note + "\n\nSOURCE  /  " + _mission.source_label
+            if not _last_result.is_empty():
+                details += "\n\nLATEST RESULT  /  " + str(_last_result.get("summary", "No successful run recorded yet."))
+                var assumptions: Array = _last_result.get("assumptions", [])
+                if not assumptions.is_empty():
+                    details += "\n\nMODEL / DATA LIMITS"
+                    for item in assumptions:
+                        details += "\n• " + str(item)
+            _hud.show_station_sheet("Evidence archive", details)
+        "replication":
+            _hud.show_station_sheet("Replication vault", "RIGOR uses blind protocol capsules.\n\nEXPORT: saves the mission ID and parameter values, but deliberately excludes your prediction and result.\n\nIMPORT: loads those conditions into another copy of the lab. The receiving learner must make and lock an independent prediction before running.\n\nUse the Export blind protocol and Import blind protocol actions at the bottom of the experiment workspace.")
+        "calibration":
+            var scenario_text := "SCENARIO / CALIBRATION BAY\n\nChoose a named source-bounded scenario from the Scenario Deck. The deck is a quick way to set a different experimental condition; it is not a source of observations.\n\nChanging conditions clears the previous prediction and requires a new lock."
+            _hud.show_station_sheet("Calibration bay", scenario_text)
+        _:
+            _hud.show_station_sheet("Laboratory station", station.name)
+
+
+func _build_interactive_stations() -> void:
+    _station_areas.clear()
+    _create_station("Instrument console", "instrument", "E  /  OPERATE INSTRUMENT CONSOLE", Vector3(-3.15, 0.88, 2.45), Color("#63D6E4"))
+    _create_station("Evidence archive", "evidence", "E  /  INSPECT SOURCE EVIDENCE", Vector3(3.15, 0.88, -2.35), Color("#D2AA70"))
+    _create_station("Replication vault", "replication", "E  /  OPEN BLIND REPLICATION", Vector3(3.15, 0.88, 2.45), Color("#A997E5"))
+    _create_station("Calibration bay", "calibration", "E  /  OPEN SCENARIO DECK", Vector3(-3.15, 0.88, -2.35), Color("#79C69F"))
+
+
+func _create_station(station_name: String, action: String, prompt: String, position: Vector3, accent: Color) -> void:
+    var pedestal := MeshInstance3D.new()
+    pedestal.name = station_name.replace(" ", "") + "Pedestal"
+    var pedestal_mesh := BoxMesh.new()
+    pedestal_mesh.size = Vector3(0.86, 0.96, 0.66)
+    pedestal.mesh = pedestal_mesh
+    pedestal.material_override = _material(Color("#243B50"), 0.38)
+    pedestal.position = position
+    _room_shell.add_child(pedestal)
+
+    var screen := MeshInstance3D.new()
+    var screen_mesh := BoxMesh.new()
+    screen_mesh.size = Vector3(0.68, 0.36, 0.035)
+    screen.mesh = screen_mesh
+    screen.material_override = _material(Color("#081724"), 0.24, 0.65)
+    screen.position = position + Vector3(0.0, 0.17, -0.09)
+    _room_shell.add_child(screen)
+
+    var strip := MeshInstance3D.new()
+    var strip_mesh := BoxMesh.new()
+    strip_mesh.size = Vector3(0.68, 0.035, 0.045)
+    strip.mesh = strip_mesh
+    strip.material_override = _material(accent, 0.24, 1.0)
+    strip.position = position + Vector3(0.0, -0.43, -0.35)
+    _room_shell.add_child(strip)
+
+    var label := Label3D.new()
+    label.text = station_name.to_upper()
+    label.font_size = 17
+    label.pixel_size = 0.0045
+    label.modulate = accent
+    label.position = position + Vector3(0.0, 0.68, -0.05)
+    _room_shell.add_child(label)
+
+    var area := Area3D.new()
+    area.name = "Station_" + station_name.replace(" ", "")
+    area.position = position + Vector3(0.0, 0.0, -0.43)
+    area.collision_layer = 2
+    area.collision_mask = 0
+    area.add_to_group("rigor_interactable")
+    area.set_meta("rigor_station_action", action)
+    area.set_meta("rigor_prompt", prompt)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(1.15, 1.2, 1.0)
+    collision.shape = shape
+    area.add_child(collision)
+    add_child(area)
+    _station_areas.append(area)
 
 
 func _build_file_dialog() -> void:
@@ -76,75 +200,129 @@ func _build_file_dialog() -> void:
 
 
 func _build_lab() -> void:
-    var floor_material := _material(Color("#111D2D"), 0.95)
+    _room_shell = Node3D.new()
+    _room_shell.name = "LabRoomSetDressing"
+    add_child(_room_shell)
+    _apparatus_root = Node3D.new()
+    _apparatus_root.name = "ExperimentApparatus"
+    add_child(_apparatus_root)
+
+    var floor_body := StaticBody3D.new()
+    floor_body.name = "WalkableLabFloor"
+    floor_body.position = Vector3(0.0, -0.08, 0.0)
+    floor_body.collision_layer = 1
+    floor_body.collision_mask = 1
+    floor_body.add_to_group("rigor_teleportable")
     var floor := MeshInstance3D.new()
     var floor_mesh := BoxMesh.new()
-    floor_mesh.size = Vector3(14.0, 0.12, 14.0)
+    floor_mesh.size = Vector3(8.1, 0.06, 8.1)
     floor.mesh = floor_mesh
-    floor.material_override = floor_material
-    floor.position = Vector3(0.0, -0.12, 0.0)
-    add_child(floor)
+    floor.material_override = _material(Color("#132437"), 0.92)
+    floor_body.add_child(floor)
+    var floor_collision := CollisionShape3D.new()
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(8.1, 0.06, 8.1)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    _room_shell.add_child(floor_body)
 
-    var grid_material := _material(Color("#24364B"), 0.82)
-    for index in range(-6, 7):
-        var x_line := MeshInstance3D.new()
-        var x_mesh := BoxMesh.new()
-        x_mesh.size = Vector3(0.008, 0.003, 12.0)
-        x_line.mesh = x_mesh
-        x_line.material_override = grid_material
-        x_line.position = Vector3(float(index), -0.057, 0.0)
-        add_child(x_line)
-        var z_line := MeshInstance3D.new()
-        var z_mesh := BoxMesh.new()
-        z_mesh.size = Vector3(12.0, 0.003, 0.008)
-        z_line.mesh = z_mesh
-        z_line.material_override = grid_material
-        z_line.position = Vector3(0.0, -0.056, float(index))
-        add_child(z_line)
+    _add_shell_box(Vector3(0.18, 3.2, 8.1), Vector3(-4.0, 1.55, 0.0), Color("#1C2F43"))
+    _add_shell_box(Vector3(0.18, 3.2, 8.1), Vector3(4.0, 1.55, 0.0), Color("#1C2F43"))
+    _add_shell_box(Vector3(8.1, 3.2, 0.18), Vector3(0.0, 1.55, -4.0), Color("#1C2F43"))
+    _add_shell_box(Vector3(2.35, 3.2, 0.18), Vector3(-2.88, 1.55, 4.0), Color("#1C2F43"))
+    _add_shell_box(Vector3(2.35, 3.2, 0.18), Vector3(2.88, 1.55, 4.0), Color("#1C2F43"))
+    _add_shell_box(Vector3(3.6, 0.36, 0.18), Vector3(0.0, 3.12, 4.0), Color("#1C2F43"))
 
-    _add_box(Vector3(3.8, 0.14, 1.55), Vector3(0.0, 0.78, 0.0), Color("#26394D"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(-1.65, 0.38, -0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(1.65, 0.38, -0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(-1.65, 0.38, 0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(1.65, 0.38, 0.62), Color("#1A293B"))
+    for edge in [-3.92, 3.92]:
+        var line_x := MeshInstance3D.new()
+        var mesh_x := BoxMesh.new()
+        mesh_x.size = Vector3(0.035, 0.014, 8.0)
+        line_x.mesh = mesh_x
+        line_x.material_override = _material(Color("#35546B"), 0.6, 0.08)
+        line_x.position = Vector3(edge, -0.025, 0.0)
+        _room_shell.add_child(line_x)
+        var line_z := MeshInstance3D.new()
+        var mesh_z := BoxMesh.new()
+        mesh_z.size = Vector3(8.0, 0.014, 0.035)
+        line_z.mesh = mesh_z
+        line_z.material_override = _material(Color("#35546B"), 0.6, 0.08)
+        line_z.position = Vector3(0.0, -0.025, edge)
+        _room_shell.add_child(line_z)
 
-    var pedestal := MeshInstance3D.new()
-    var pedestal_mesh := CylinderMesh.new()
-    pedestal_mesh.top_radius = 0.72
-    pedestal_mesh.bottom_radius = 0.78
-    pedestal_mesh.height = 0.2
-    pedestal.mesh = pedestal_mesh
-    pedestal.material_override = _material(Color("#304A60"), 0.55)
-    pedestal.position = Vector3(0.0, 0.96, -0.1)
-    add_child(pedestal)
+    _add_shell_box(Vector3(2.55, 0.13, 0.88), Vector3(-3.0, 0.88, -2.8), Color("#263E53"))
+    _add_shell_box(Vector3(0.12, 0.82, 0.12), Vector3(-4.05, 0.40, -2.8), Color("#405A70"))
+    _add_shell_box(Vector3(0.12, 0.82, 0.12), Vector3(-1.95, 0.40, -2.8), Color("#405A70"))
+    _add_shell_box(Vector3(2.55, 0.13, 0.88), Vector3(3.0, 0.88, -2.8), Color("#263E53"))
+    _add_shell_box(Vector3(0.12, 0.82, 0.12), Vector3(1.95, 0.40, -2.8), Color("#405A70"))
+    _add_shell_box(Vector3(0.12, 0.82, 0.12), Vector3(4.05, 0.40, -2.8), Color("#405A70"))
+
+    _add_shell_box(Vector3(1.0, 1.28, 0.7), Vector3(-3.5, 0.68, 0.15), Color("#21384C"))
+    _add_shell_box(Vector3(1.0, 0.1, 0.74), Vector3(-3.5, 1.36, 0.15), Color("#40596C"))
+    _add_shell_box(Vector3(1.0, 1.28, 0.7), Vector3(3.5, 0.68, 0.15), Color("#21384C"))
+    _add_shell_box(Vector3(1.0, 0.1, 0.74), Vector3(3.5, 1.36, 0.15), Color("#40596C"))
+
+    var overhead := MeshInstance3D.new()
+    var overhead_mesh := BoxMesh.new()
+    overhead_mesh.size = Vector3(7.5, 0.12, 0.15)
+    overhead.mesh = overhead_mesh
+    overhead.material_override = _material(Color("#2B465C"), 0.35)
+    overhead.position = Vector3(0.0, 3.2, -3.45)
+    _room_shell.add_child(overhead)
+    var light_panel := MeshInstance3D.new()
+    var light_mesh := BoxMesh.new()
+    light_mesh.size = Vector3(2.8, 0.035, 0.12)
+    light_panel.mesh = light_mesh
+    light_panel.material_override = _material(Color("#B9EBF0"), 0.18, 1.0)
+    light_panel.position = Vector3(0.0, 3.12, -3.35)
+    _room_shell.add_child(light_panel)
 
     var accent_light := OmniLight3D.new()
-    accent_light.position = Vector3(0.0, 2.6, -0.1)
+    accent_light.name = "SpecialistLabLighting"
+    accent_light.position = Vector3(0.0, 2.85, -0.15)
     accent_light.light_color = Color("#66D9E8")
-    accent_light.light_energy = 0.55
-    accent_light.omni_range = 4.0
+    accent_light.light_energy = 0.62
+    accent_light.omni_range = 5.5
     add_child(accent_light)
 
-    var title := Label3D.new()
-    title.name = "LabSignage"
-    title.text = "RIGOR  /  EXPERIMENT STAGE"
-    title.font_size = 32
-    title.pixel_size = 0.006
-    title.modulate = Color("#B9D7E9")
-    title.position = Vector3(0.0, 2.75, -2.0)
-    add_child(title)
+    var sign := Label3D.new()
+    sign.name = "LabSignage"
+    sign.text = "RIGOR  /  SPECIALIST LAB"
+    sign.font_size = 28
+    sign.pixel_size = 0.006
+    sign.modulate = Color("#D4E8F2")
+    sign.position = Vector3(0.0, 2.75, -3.88)
+    add_child(sign)
     var note := Label3D.new()
     note.name = "SchematicNote"
-    note.text = "SCHEMATIC VIEW  /  NOT TO SCALE"
-    note.font_size = 18
+    note.text = "SOURCE DATA  /  SCIENTIFIC MODEL  /  INTERACTIVE APPARATUS"
+    note.font_size = 11
     note.pixel_size = 0.005
     note.modulate = Color("#8FA8BD")
-    note.position = Vector3(0.0, 2.43, -2.0)
+    note.position = Vector3(0.0, 2.48, -3.88)
     add_child(note)
 
 
+func _add_shell_box(size: Vector3, position: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.position = position
+    body.collision_layer = 1
+    body.collision_mask = 1
+    var instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    instance.mesh = mesh
+    instance.material_override = _material(color, 0.72)
+    body.add_child(instance)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    _room_shell.add_child(body)
+
+
 func _build_mission_apparatus() -> void:
-    if _mission == null:
+    if _mission == null or _apparatus_root == null:
         return
     match _mission.mission_id:
         &"pendulum":
@@ -156,22 +334,22 @@ func _build_mission_apparatus() -> void:
         &"diffusion":
             _build_diffusion_apparatus()
         &"climate_co2":
-            EvidenceApparatusScript.build_climate(self)
+            EvidenceApparatusScript.build_climate(_apparatus_root)
         &"earthquake_catalog":
-            _earthquake_globe = EvidenceApparatusScript.build_earthquake(self)
+            _earthquake_globe = EvidenceApparatusScript.build_earthquake(_apparatus_root)
         &"openflume_piv":
             var piv_defaults := _default_mission_parameters()
-            EvidenceApparatusScript.build_hydraulics(self, int(round(float(piv_defaults.get("gate_condition_code", 22.0)))))
+            EvidenceApparatusScript.build_hydraulics(_apparatus_root, int(round(float(piv_defaults.get("gate_condition_code", 22.0)))))
         &"exoplanet_population":
             var planet_defaults := _default_mission_parameters()
             var planet_result := _science_adapter.run_experiment(_mission.mission_id, planet_defaults)
             if str(planet_result.get("status", "")) == "ok":
-                EvidenceApparatusScript.build_exoplanet_atlas(self, planet_result.get("visualization_planets", []))
+                EvidenceApparatusScript.build_exoplanet_atlas(_apparatus_root, planet_result.get("visualization_planets", []))
         &"battery_ocv":
             var battery_defaults := _default_mission_parameters()
             var battery_result := _science_adapter.run_experiment(_mission.mission_id, battery_defaults)
             if str(battery_result.get("status", "")) == "ok":
-                EvidenceApparatusScript.build_battery_array(self, int(battery_result.get("visualization_battery_index", 1)))
+                EvidenceApparatusScript.build_battery_array(_apparatus_root, int(battery_result.get("visualization_battery_index", 1)))
 
 
 func _default_mission_parameters() -> Dictionary:
@@ -190,22 +368,125 @@ func _build_pendulum_apparatus() -> void:
     _add_box(Vector3(1.9, 0.1, 0.12), Vector3(0.0, 2.38, -0.1), frame_color)
     _add_box(Vector3(0.1, 1.35, 0.12), Vector3(-0.85, 1.7, -0.1), frame_color)
     _add_box(Vector3(0.1, 1.35, 0.12), Vector3(0.85, 1.7, -0.1), frame_color)
-    var pivot := Vector3(0.0, 2.32, -0.08)
-    var bob := Vector3(0.34, 1.35, -0.08)
-    _add_segment(pivot, bob, 0.025, Color("#B4C5D5"))
-    _add_sphere(0.045, pivot, Color("#F1C47C"), 0.12)
-    _add_sphere(0.14, bob, Color("#66D9E8"), 0.35)
+
+    _pendulum_rig = Node3D.new()
+    _pendulum_rig.name = "AnimatedPendulumRig"
+    _pendulum_rig.position = Vector3(0.0, 2.32, -0.08)
+    _apparatus_root.add_child(_pendulum_rig)
+
+    var pivot := MeshInstance3D.new()
+    var pivot_mesh := SphereMesh.new()
+    pivot_mesh.radius = 0.055
+    pivot_mesh.height = 0.11
+    pivot.mesh = pivot_mesh
+    pivot.material_override = _material(Color("#F1C47C"), 0.25, 0.5)
+    _pendulum_rig.add_child(pivot)
+
+    var rod := MeshInstance3D.new()
+    var rod_mesh := BoxMesh.new()
+    rod_mesh.size = Vector3(0.035, 1.0, 0.035)
+    rod.mesh = rod_mesh
+    rod.material_override = _material(Color("#B4C5D5"), 0.28, 0.08)
+    rod.position = Vector3(0.0, -0.5, 0.0)
+    _pendulum_rig.add_child(rod)
+
+    var bob := MeshInstance3D.new()
+    var bob_mesh := SphereMesh.new()
+    bob_mesh.radius = 0.14
+    bob_mesh.height = 0.28
+    bob.mesh = bob_mesh
+    bob.material_override = _material(Color("#66D9E8"), 0.25, 0.55)
+    bob.position = Vector3(0.0, -1.0, 0.0)
+    _pendulum_rig.add_child(bob)
 
 
 func _build_beam_apparatus() -> void:
-    _add_box(Vector3(2.45, 0.1, 0.22), Vector3(0.0, 1.32, -0.1), Color("#7D9BB4"))
-    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(-1.08, 1.13, -0.1), Color("#D7A968"))
-    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(1.08, 1.13, -0.1), Color("#D7A968"))
-    _add_segment(Vector3(0.0, 1.9, -0.1), Vector3(0.0, 1.43, -0.1), 0.055, Color("#E5A36D"))
-    _add_sphere(0.09, Vector3(0.0, 1.98, -0.1), Color("#E5A36D"), 0.22)
+    _add_box(Vector3(2.6, 0.12, 0.28), Vector3(0.0, 1.0, -0.1), Color("#334C61"))
+    _add_box(Vector3(0.22, 0.26, 0.34), Vector3(-1.2, 1.13, -0.1), Color("#D7A968"))
+    _add_box(Vector3(0.22, 0.26, 0.34), Vector3(1.2, 1.13, -0.1), Color("#D7A968"))
+    _beam_segments.clear()
+    const SEGMENTS := 18
+    for index in range(SEGMENTS):
+        var segment := MeshInstance3D.new()
+        segment.name = "DeflectingBeamSegment_%02d" % index
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(2.4 / float(SEGMENTS) + 0.012, 0.085, 0.22)
+        segment.mesh = mesh
+        segment.material_override = _material(Color("#80A8C5"), 0.28, 0.08)
+        segment.position = Vector3(-1.2 + (float(index) + 0.5) * 2.4 / float(SEGMENTS), 1.35, -0.1)
+        _apparatus_root.add_child(segment)
+        _beam_segments.append(segment)
+    _add_segment(Vector3(0.0, 1.85, -0.1), Vector3(0.0, 1.42, -0.1), 0.045, Color("#E5A36D"))
+    _add_sphere(0.12, Vector3(0.0, 1.95, -0.1), Color("#E5A36D"), 0.24)
+    var note := Label3D.new()
+    note.text = "ELASTIC DEFLECTION  /  VISUAL BENDING EXAGGERATED FOR VISIBILITY"
+    note.font_size = 11
+    note.pixel_size = 0.004
+    note.modulate = Color("#D8B47F")
+    note.position = Vector3(0.0, 2.25, -0.12)
+    _apparatus_root.add_child(note)
+
+
+
 
 
 func _build_reaction_apparatus() -> void:
+    var reactor_base := MeshInstance3D.new()
+    var base_mesh := CylinderMesh.new()
+    base_mesh.top_radius = 0.46
+    base_mesh.bottom_radius = 0.52
+    base_mesh.height = 0.16
+    reactor_base.mesh = base_mesh
+    reactor_base.material_override = _material(Color("#536D83"), 0.42, 0.12)
+    reactor_base.position = Vector3(1.42, 0.94, -0.3)
+    _apparatus_root.add_child(reactor_base)
+
+    var reactor_vessel := MeshInstance3D.new()
+    reactor_vessel.name = "ShockTubeReactionVessel"
+    var vessel_mesh := CylinderMesh.new()
+    vessel_mesh.top_radius = 0.34
+    vessel_mesh.bottom_radius = 0.34
+    vessel_mesh.height = 1.02
+    vessel_mesh.radial_segments = 32
+    reactor_vessel.mesh = vessel_mesh
+    var vessel_glass := _material(Color(0.28, 0.66, 0.78, 0.16), 0.2, 0.12)
+    vessel_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    vessel_glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    vessel_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    reactor_vessel.material_override = vessel_glass
+    reactor_vessel.position = Vector3(1.42, 1.53, -0.3)
+    _apparatus_root.add_child(reactor_vessel)
+
+    var tube_top := MeshInstance3D.new()
+    var tube_mesh := CylinderMesh.new()
+    tube_mesh.top_radius = 0.16
+    tube_mesh.bottom_radius = 0.16
+    tube_mesh.height = 0.16
+    tube_top.mesh = tube_mesh
+    tube_top.material_override = _material(Color("#D1A66E"), 0.32, 0.24)
+    tube_top.position = Vector3(1.42, 2.12, -0.3)
+    _apparatus_root.add_child(tube_top)
+
+    for index in range(7):
+        var molecule := MeshInstance3D.new()
+        molecule.name = "SchematicReactantMarker_%02d" % index
+        var molecule_mesh := SphereMesh.new()
+        molecule_mesh.radius = 0.055
+        molecule_mesh.height = 0.11
+        molecule.mesh = molecule_mesh
+        var molecule_color := Color("#E7A56E") if index % 2 == 0 else Color("#67D6E4")
+        molecule.material_override = _material(molecule_color, 0.3, 0.16)
+        molecule.position = Vector3(1.22 + float(index % 3) * 0.18, 1.28 + float(index / 3) * 0.2, -0.3 + float(index % 2) * 0.08)
+        _apparatus_root.add_child(molecule)
+
+    var reactor_label := Label3D.new()
+    reactor_label.text = "ACETALDEHYDE SHOCK TUBE  /  SCHEMATIC"
+    reactor_label.font_size = 11
+    reactor_label.pixel_size = 0.0045
+    reactor_label.modulate = Color("#E7B985")
+    reactor_label.position = Vector3(1.42, 2.42, -0.3)
+    _apparatus_root.add_child(reactor_label)
+
     var graph_z := -0.13
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
@@ -225,30 +506,115 @@ func _build_reaction_apparatus() -> void:
         _add_segment(previous, point, 0.026, Color("#66D9E8"))
         previous = point
 
+    _reaction_light = OmniLight3D.new()
+    _reaction_light.name = "ReactionHeatIndicator"
+    _reaction_light.position = Vector3(0.0, 1.75, 0.0)
+    _reaction_light.light_color = Color("#F2A36D")
+    _reaction_light.light_energy = 0.4
+    _reaction_light.omni_range = 3.6
+    _apparatus_root.add_child(_reaction_light)
+
 
 func _build_diffusion_apparatus() -> void:
     var chamber := MeshInstance3D.new()
     var mesh := BoxMesh.new()
-    mesh.size = Vector3(1.9, 0.82, 0.28)
+    mesh.size = Vector3(2.15, 0.95, 0.58)
     chamber.mesh = mesh
-    var glass := _material(Color(0.18, 0.48, 0.7, 0.16), 0.25)
+    var glass := _material(Color(0.18, 0.48, 0.7, 0.12), 0.22)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
     chamber.material_override = glass
-    chamber.position = Vector3(0.0, 1.57, -0.1)
-    add_child(chamber)
-    for column in range(7):
-        var progress := float(column) / 6.0
-        var particle_color := Color("#E7A56E").lerp(Color("#66D9E8"), progress)
-        for row in range(3):
-            var x := -0.72 + float(column) * 0.24
-            var y := 1.31 + float(row) * 0.25
-            _add_sphere(0.045, Vector3(x, y, -0.1), particle_color, 0.18)
+    chamber.position = Vector3(0.0, 1.7, -0.1)
+    _apparatus_root.add_child(chamber)
+
+    _diffusion_columns.clear()
+    for index in range(41):
+        var bar := MeshInstance3D.new()
+        bar.name = "CalculatedConcentrationColumn_%02d" % index
+        var bar_mesh := BoxMesh.new()
+        bar_mesh.size = Vector3(0.036, 0.42, 0.24)
+        bar.mesh = bar_mesh
+        var concentration_fraction := float(index) / 40.0
+        var material := _material(Color("#E7A56E").lerp(Color("#66D9E8"), concentration_fraction), 0.26, 0.06)
+        material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        material.albedo_color.a = 0.78
+        bar.material_override = material
+        bar.position = Vector3(-0.96 + float(index) * 1.92 / 40.0, 1.65, -0.1)
+        _apparatus_root.add_child(bar)
+        _diffusion_columns.append(bar)
+
+    var label := Label3D.new()
+    label.text = "CALCULATED FICKIAN FIELD  /  NOT PARTICLE TRACKING"
+    label.font_size = 11
+    label.pixel_size = 0.004
+    label.modulate = Color("#94CFD7")
+    label.position = Vector3(0.0, 2.32, -0.1)
+    _apparatus_root.add_child(label)
 
 
-func _build_cameras() -> void:
+func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> void:
+    if _mission == null:
+        return
+    if _mission.mission_id == &"pendulum":
+        _pendulum_period = float(result.metrics.get("finite_amplitude_period_s", 2.0))
+        _pendulum_amplitude = deg_to_rad(float(parameters.get("initial_angle_deg", 35.0)))
+        _visual_elapsed = 0.0
+    elif _mission.mission_id == &"reaction_landscape":
+        var rate := float(result.metrics.get("rate_constant_s_1", result.metrics.get("rate_constant_cm3_molecule_s", 0.0)))
+        var normalised := clampf((log(maxf(rate, 1e-30)) / log(10.0) + 30.0) / 30.0, 0.0, 1.0)
+        if is_instance_valid(_reaction_light):
+            _reaction_light.light_energy = 0.25 + normalised * 1.8
+    elif _mission.mission_id == &"beam":
+        _update_beam_deflection(float(result.metrics.get("midspan_deflection_mm", 0.0)))
+    elif _mission.mission_id == &"diffusion":
+        _update_diffusion_field(result.get("series", []))
+
+
+func _process(delta: float) -> void:
+    if is_instance_valid(_pendulum_rig) and _pendulum_period > 0.0:
+        _visual_elapsed += delta
+        _pendulum_rig.rotation.z = _pendulum_amplitude * cos(TAU * _visual_elapsed / _pendulum_period)
+
+
+func _update_beam_deflection(deflection_mm: float) -> void:
+    if _beam_segments.is_empty():
+        return
+    var amplitude := clampf(maxf(deflection_mm, 0.0) * 8.0, 0.0, 0.62)
+    var count := _beam_segments.size()
+    for index in range(count):
+        var x_fraction := (float(index) + 0.5) / float(count)
+        var curve := sin(PI * x_fraction) * amplitude
+        _beam_segments[index].position.y = 1.35 - curve
+
+
+func _update_diffusion_field(series: Array) -> void:
+    if _diffusion_columns.is_empty() or series.is_empty():
+        return
+    var points: Array = series[0].get("points", [])
+    if points.size() < 2:
+        return
+    var max_concentration := 0.0
+    for point: Dictionary in points:
+        max_concentration = maxf(max_concentration, float(point.get("y", 0.0)))
+    max_concentration = maxf(max_concentration, 0.000001)
+    for index in range(_diffusion_columns.size()):
+        var sample_index := int(round(float(index) / float(_diffusion_columns.size() - 1) * float(points.size() - 1)))
+        var concentration := float(points[sample_index].get("y", 0.0))
+        var normalised := clampf(concentration / max_concentration, 0.0, 1.0)
+        var column := _diffusion_columns[index]
+        column.scale.y = maxf(0.025, normalised)
+        column.position.y = 1.2 + 0.42 * column.scale.y * 0.5
+
+
+func _build_cameras(external_camera: Camera3D = null) -> void:
+    if external_camera != null:
+        _desktop_camera = null
+        external_camera.current = not _xr_enabled
+        return
     _desktop_camera = DesktopCameraScript.new() as RigorDesktopOrbitCamera
     _desktop_camera.name = "DesktopOrbitCamera"
-    _desktop_camera.current = true
+    _desktop_camera.current = not _xr_enabled
     add_child(_desktop_camera)
     _desktop_camera.focus_on(Vector3(0.0, 1.35, 0.0))
 
@@ -260,7 +626,7 @@ func _add_box(mesh_size: Vector3, position: Vector3, color: Color) -> void:
     instance.mesh = mesh
     instance.material_override = _material(color, 0.74)
     instance.position = position
-    add_child(instance)
+    _apparatus_root.add_child(instance)
 
 
 func _add_sphere(radius: float, position: Vector3, color: Color, emission_energy: float = 0.0) -> void:
@@ -271,7 +637,7 @@ func _add_sphere(radius: float, position: Vector3, color: Color, emission_energy
     instance.mesh = mesh
     instance.material_override = _material(color, 0.3, emission_energy)
     instance.position = position
-    add_child(instance)
+    _apparatus_root.add_child(instance)
 
 
 func _add_segment(start: Vector3, finish: Vector3, thickness: float, color: Color) -> void:
@@ -284,7 +650,7 @@ func _add_segment(start: Vector3, finish: Vector3, thickness: float, color: Colo
     instance.mesh = mesh
     instance.material_override = _material(color, 0.5, 0.08)
     instance.position = (start + finish) * 0.5
-    add_child(instance)
+    _apparatus_root.add_child(instance)
     instance.look_at(finish, Vector3.FORWARD)
 
 
@@ -331,12 +697,14 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
     if mission_id == &"earthquake_catalog" and is_instance_valid(_earthquake_globe):
         EvidenceApparatusScript.update_earthquake_markers(_earthquake_globe, result.get("visualization_events", []))
     elif mission_id == &"openflume_piv":
-        EvidenceApparatusScript.draw_openflume_profile(self, int(round(float(parameters.get("gate_condition_code", 22.0)))))
+        EvidenceApparatusScript.draw_openflume_profile(_apparatus_root, int(round(float(parameters.get("gate_condition_code", 22.0)))))
+    _last_result = result.duplicate(true)
     _hud.show_result(result)
+    _apply_apparatus_response(parameters, result)
     if mission_id == &"exoplanet_population":
-        EvidenceApparatusScript.build_exoplanet_atlas(self, result.get("visualization_planets", []))
+        EvidenceApparatusScript.build_exoplanet_atlas(_apparatus_root, result.get("visualization_planets", []))
     elif mission_id == &"battery_ocv":
-        EvidenceApparatusScript.build_battery_array(self, int(result.get("visualization_battery_index", 1)))
+        EvidenceApparatusScript.build_battery_array(_apparatus_root, int(result.get("visualization_battery_index", 1)))
 
 
 func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionary) -> void:

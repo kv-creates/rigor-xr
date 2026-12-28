@@ -1,109 +1,113 @@
 # RIGOR XR
-**Scientific Discovery & Reproducibility Lab**
+**The Scientific Discovery & Reproducibility Campus**
 
-[![Validation and platform builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+[![Validation and builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
 
-RIGOR XR is a local-first, evidence-centred virtual lab for **Windows desktop and Android OpenXR headsets**. Learners predict, interact with scientific models or authentic source observations, inspect provenance and uncertainty, then pass a blind protocol to another learner for independent replication.
+RIGOR XR is a local-first, multi-room scientific exploration environment for Windows desktop and Android OpenXR headsets. It is designed around a different workflow from a chart dashboard: enter a research campus, physically reach a specialist lab, operate its stations and apparatus, compare a prediction with source evidence, then hand a blind protocol to another learner for independent replication.
 
-**Predict → Experiment → Inspect evidence → Export blind protocol → Independently replicate.**
+**Explore → Operate → Predict → Experiment → Inspect evidence → Replicate.**
 
-## Nine evidence tracks
+## The research campus
 
-| Discipline | Mission | Scientific basis and what is actually included |
+The default scene is a 3D campus atrium and specialist-lab corridor, not a mission-selection screen. Nine discipline rooms have physical entrances, room-specific identity, lighting, set dressing, and a navigable interior.
+
+Inside each lab:
+- **Instrument console** — access the experiment workspace and operate its parameter controls.
+- **Calibration bay** — choose a named, source-bounded scenario from the scenario deck or adjust the controls manually.
+- **Evidence archive** — inspect the source, evidence class, latest result, assumptions, and model/data limitations.
+- **Replication vault** — use blind protocol export/import to pass the experiment to another learner.
+
+The experiment HUD remains a compact instrument panel. It is not intended to replace the 3D lab with full-screen charts. The room, apparatus, and interaction stations remain the primary environment; plots and metrics are supporting evidence.
+
+## Nine specialist laboratories
+
+| Discipline | Laboratory | Scientific experience and evidence |
 |---|---|---|
-| Physics | **Beyond the small-angle rule** | Exact finite-amplitude pendulum period via the complete elliptic integral, RK4 trajectory, and the unchanged 6,000-row PASCO rotary-sensor trace. |
-| Engineering | **Stiffness, load & real vibration** | Euler–Bernoulli simply-supported beam deflection plus a separate 29,440-sample measured cantilever acceleration trace. These are different experiments and are not treated as direct validation of each other. |
-| Chemistry | **Thermal decomposition kinetics** | NIST acetaldehyde shock-tube experiment, published Arrhenius fit, and 17 NIST table values explicitly labelled as calculated from that fit. |
-| Biophysics | **Diffusion across a gradient** | Analytical 1D Fickian concentration profile plus three published Alexa 647 diffusion coefficients with source-reported standard deviations. |
-| Climate science | **The Keeling curve & global CO₂** | NOAA monthly Mauna Loa observations, its separate deseasonalized trend, and the global marine-surface monthly mean. No forecast is generated. |
-| Geoscience | **The global seismic record** | 14,477 real global M6+ events from a USGS ComCat-derived CC BY 4.0 catalogue snapshot, filtered and mapped on a 3D globe. |
-| Hydraulics | **OpenFlume PIV flow profiles** | Seven Brown University OpenFlume particle-image-velocimetry profiles, each with 58 measured horizontal velocities and source-reported standard deviations. |
-| Astronomy | **The confirmed exoplanet population** | 6,451 confirmed-planet records from the NASA Exoplanet Archive PSCompPars snapshot. Explore discovery method, year, radius and orbital period, with a 3D catalogue index built from actual planet rows. |
-| Electrochemistry | **Battery chemistry & 24-hour OCV relaxation** | All 30 measured voltage-relaxation traces from eight real cells and six chemistries, sampled every minute for 24 hours. Same-cell charge/discharge comparisons are shown where both measured traces exist. |
+| Physics | **Pendulum dynamics** | Adjustable physical pendulum rig. The bob swings using the calculated finite-amplitude period and selected initial angle. Compare the small-angle approximation with the elliptic-integral solution and the separate 6,000-row PASCO rotary-sensor trace. |
+| Engineering | **Beam mechanics** | Simply supported beam and central load. Eighteen beam segments visibly deflect from the Euler–Bernoulli result; a separately labelled real cantilever acceleration trace provides a second experiment for comparison, not false direct validation. |
+| Chemistry | **Reaction kinetics** | NIST shock-tube reaction record. Temperature changes the Arrhenius result and reaction indicator; NIST's fit-derived table values remain clearly labelled as calculated from the published fit. |
+| Biophysics | **Diffusion chamber** | A transparent chamber displays 41 columns driven by the calculated Fickian concentration profile. Published Alexa 647 diffusion coefficients with uncertainty remain a separate source panel. |
+| Climate science | **Atmospheric CO₂ observatory** | Explore NOAA Mauna Loa monthly observations, the processed trend and the distinct global marine-surface record. The mission is observational analysis, not a climate forecast. |
+| Geoscience | **Seismic globe** | Explore 14,477 USGS ComCat-derived magnitude-6+ event records on a 3D globe, filter time and magnitude, and inspect catalogue distribution. Not an earthquake prediction tool. |
+| Hydraulics | **Open-channel flow laboratory** | Inspect seven Brown University OpenFlume PIV profiles with measured velocities and source-reported standard deviations. The horizontal axis remains explicitly sample order because the source has no physical coordinate column. |
+| Astronomy | **Exoplanet archive** | Explore 6,451 confirmed planets in the NASA PSCompPars snapshot, filter discovery method/year/radius/period, and inspect a 3D catalogue atlas. The atlas is schematic, not a solar-system simulator. |
+| Electrochemistry | **Battery diagnostics bay** | Inspect 30 measured 24-hour OCV traces across eight cells and six chemistries. Select cell, conditioning and recorded SOC; compare charge/discharge where the same source pair exists. Missing measurements are rejected, never filled with synthetic traces. |
 
 ## Evidence integrity
 
-- Measurements, catalogue records, calculated models and schematic geometry are separate data classes.
-- No fabricated sensor trace is presented as a measured experiment.
-- Pendulum, cantilever and 16 battery OCV CSVs are preserved with their source values and provenance. The cantilever file is a documented 40:1 row selection, not a synthetic reconstruction.
-- NIST's reaction-rate table is explicitly labelled as calculated from the experimental Arrhenius fit, not as independent detector readings.
-- NASA's planet snapshot is dated **3 November 2026**, not live. PSCompPars is a composite population table; parameters for one planet may originate from different literature references and need not form one self-consistent system solution.
-- NOAA's Mauna Loa station record and global marine-surface record are distinct products.
-- Earthquake catalogue counts are observations, not predictions.
-- OpenFlume has no physical coordinate column. The plotted horizontal axis is source row order, not channel depth.
-- Battery SOC combinations absent from the original source files are rejected. The application does not fill gaps with generated or interpolated voltage traces.
-- The procedural 3D lab apparatus is a schematic visual aid, labelled as such. The exoplanet 3D atlas uses log-spaced visual placement and non-physical planet sizes; it is not an orbital-mechanics simulation.
+- Source observations, calculated scientific models, schematic apparatus and experiment protocols are separate data classes.
+- No fabricated sensor readings are presented as laboratory measurements.
+- The PASCO pendulum CSV is included unchanged under Apache-2.0.
+- The cantilever beam trace is a documented 40:1 row selection of real measured acceleration data under CC BY-SA 4.0. Its different support condition is stated.
+- The Alexa 647 coefficients and uncertainty are transcribed from a CC BY 4.0 paper table.
+- NIST rate-table markers are labelled as calculated from the reported experimental Arrhenius fit, not independent raw detector readings.
+- NOAA products are distinct time series; USGS records are observations; OpenFlume row order is not claimed as physical depth; NASA's dated composite parameters are not treated as a single self-consistent solution.
+- Calculated beam deflection and Fickian concentration columns are visual explanations of model outputs, not simulated detector data.
+- All procedural 3D apparatus are explicitly labelled schematic / not to scale. They are not claimed to be photos, scans or licensed 3D lab reconstructions.
 
-## What is built
+## Desktop controls
 
-- Searchable nine-mission atlas with discipline filtering and source/evidence labels.
-- Two-column responsive desktop UI and the same experiment controls rendered on a world-space headset panel.
-- Mission-specific 3D apparatus for each domain, including an earthquake globe, planetary catalogue atlas, and eight-cell electrochemistry array.
-- Source-aware parameter controls, including human-readable dropdowns for catalogue methods, battery cell, conditioning and recorded SOC levels.
-- Mandatory prediction lock before experiment execution.
-- Key metrics, explicit units, assumptions, provenance and limitations.
-- Separate primary and reference charts, scatter markers, additional source series and standard-deviation error bars.
-- Blind protocol JSON export/import. Capsules contain the mission and parameters, not the original prediction or result.
-- Offline scientific/data workflow; no login, remote AI, telemetry backend or network connection is required to run a mission.
-- Godot 4.8 project, Windows x86_64 and generic Android ARM64 OpenXR export presets, automated CI builds and screenshot capture.
+| Input | Action |
+|---|---|
+| W / A / S / D | Walk through the campus and lab |
+| Shift | Sprint |
+| Space | Step / jump |
+| Hold right mouse button and move | Look around |
+| E | Interact with the focused door or lab station |
+| Tab | Open/close the mission directory |
+| F1 | Open the field guide |
+| Esc | Release the mouse cursor |
 
-## Download and run the application
+At the campus, aim at a labelled lab doorway and press E. Inside a lab, use E at the instrument console, evidence archive, calibration bay or replication vault. The scenario deck is also available in the experiment panel.
 
-1. Open the [GitHub Actions page](https://github.com/kv-creates/rigor-xr/actions).
-2. Open the latest successful **Validate and build RIGOR XR** workflow run.
-3. Download `RIGOR-XR-Windows-x86_64` or `RIGOR-XR-Android-OpenXR-ARM64-debug` from the Artifacts section.
-4. Extract the ZIP. On Windows, keep `RIGOR-XR.exe` and `RIGOR-XR.pck` in the same directory, then double-click the EXE.
-5. On an Android headset, enable developer mode/USB debugging and install the APK with `adb install -r RIGOR-XR.apk`. Launch the app, select **Enter headset mode**, then point a controller laser at the UI and press the trigger.
+## OpenXR headset controls
 
-The Android build is a generic ARM64 OpenXR debug APK, not a headset-vendor store release. CI verifies the APK signature, package ID, ARM64 native runtime library and OpenXR action map. It cannot certify physical tracking, comfort, thermals or frame rate. Those must be checked on the actual target headset.
+- Enter headset mode using the mission-directory interface.
+- Aim either controller's laser at the world-space UI panel and press the trigger.
+- Aim a controller at a teleportable floor and press the trigger to teleport.
+- Use the right controller's primary thumbstick for 30-degree snap turns.
+- Controller rays can also activate lab doors and stations.
 
-## See what the application produces
+Teleport and snap turning are used instead of continuous artificial locomotion as a comfort-oriented starting point. Physical headset comfort and tracking must still be tested on the target device.
 
-The successful CI workflow uploads separate artifacts:
+### Mixed-reality / passthrough
 
-- **Desktop app screenshots:** dashboard plus each of the nine mission workspaces. These are actual rendered Godot application captures, not illustrative mockups.
-- **Real-data preview pack:** source-faithful PNG charts for the measurement/catalogue datasets plus a multi-page PDF contact report. These are data visualisations, not application screenshots.
-- **Windows build:** executable, PCK and SHA-256 manifest.
-- **Android build:** debug APK and SHA-256 file.
+The lab HUD includes an **AR / Passthrough** control. It checks the active OpenXR runtime for passthrough support and compatible environment blend modes before attempting to enable it. When available, the virtual instrument stage is placed in front of the user and the virtual room shell is hidden.
 
-No screenshot or chart is passed off as physical-headset footage. The headset must be tested on a real device.
+This is a capability-dependent passthrough presentation, not a claim of persistent spatial anchors, room meshing, scene understanding or occlusion reconstruction. The generic Android APK does not bundle a headset-vendor passthrough extension; many devices will correctly report that passthrough is unavailable until their required OpenXR vendor extension and permissions are configured. The app must not pretend passthrough succeeded when the runtime rejects it.
 
-## Run from source
+## Download and run
 
-1. Install **Godot 4.8.0 Standard** and matching export templates.
-2. Clone this repository:
+1. Open [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions) and choose the latest successful **Validate and build RIGOR XR** run.
+2. Download **RIGOR-XR-Windows-x86_64** or **RIGOR-XR-Android-OpenXR-ARM64-debug** from Artifacts.
+3. Windows: extract the ZIP, keep `RIGOR-XR.exe` and `RIGOR-XR.pck` together, and launch the EXE.
+4. Android: extract the debug package and install with `adb install -r RIGOR-XR.apk`, then launch through the headset app library.
 
-       git clone https://github.com/kv-creates/rigor-xr.git
+The Android build is a generic ARM64 OpenXR debug APK, not a vendor-specific store release. CI verifies the exported APK structure and signature, but does not certify a physical headset.
 
-3. Import `project.godot` in Godot and press **F5**.
+## Automated verification
 
-Local validation:
+Run locally with Godot 4.8.0 Standard:
 
     godot --headless --xr-mode off --editor --path . --quit
     godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-The smoke suite checks the nine mission paths, reference calculations, source row integrity, filters, source comparison semantics, capsule round-trip and application navigation. The CI screenshot job also opens and captures each mission after running its default experiment.
+CI covers source data, reference calculations, all scenario presets, campus creation, nine door areas, first-person player and camera, lab station construction, apparatus, prediction lock, scenario changes, capsule import/export, XR pointer/teleport creation, navigation back to campus and screenshots.
+
+The visual evidence workflow produces separate source-data charts and a landscape PDF. The application screenshot job launches the real Godot desktop app and captures the campus, mission directory and each lab.
 
 ## Documentation
 
-- [Learner quick-start](docs/USER_GUIDE.md)
+- [Learner quick-start and controls](docs/USER_GUIDE.md)
+- [Campus redesign and interaction design](docs/CAMPUS_EXPERIENCE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Scientific models and validation](docs/SCIENTIFIC_MODELS.md)
 - [Open-data register and provenance](docs/OPEN_DATA_SOURCES.md)
-- [Pendulum dataset](data/experimental/pendulum/README.md)
-- [Cantilever beam dataset](data/experimental/beam/README.md)
-- [Chemistry NIST record](data/experimental/chemistry/README.md)
-- [Diffusion measurements](data/experimental/diffusion/README.md)
-- [NOAA CO₂ records](data/experimental/environment/README.md)
-- [USGS earthquake catalogue](data/experimental/geoscience/README.md)
-- [OpenFlume PIV measurements](data/experimental/hydraulics/README.md)
-- [NASA Exoplanet Archive snapshot](data/experimental/astronomy/README.md)
-- [Battery OCV measurements](data/experimental/electrochemistry/README.md)
 - [Experiment capsule schema](docs/EXPERIMENT_CAPSULES.md)
 - [Windows and Android OpenXR build guide](docs/BUILD_WINDOWS_ANDROID.md)
 - [QA and release gates](docs/QA_RELEASE.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Licences
+## Licensing
 
-Original RIGOR application code and documentation are MIT licensed. Third-party datasets retain their own Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 1.0, NASA public-data and NIST source terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing a combined copy.
+Original RIGOR XR source and documentation are MIT licensed. Third-party datasets retain their own Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 and source-specific terms. See THIRD_PARTY_NOTICES.md before redistribution.

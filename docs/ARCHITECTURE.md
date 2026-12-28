@@ -1,53 +1,76 @@
-# Architecture
+# Architecture — campus-first RIGOR XR
 
-## Product boundary
+## Product loop
 
-RIGOR has four separate data classes:
+Explore the campus → enter a specialist lab → use the instrument/evidence/calibration/replication stations → select a scenario → predict and lock → run the science model → inspect source evidence → hand off a blind capsule.
 
-1. **Source observations:** bundled CSVs and published reference tables, kept with source, date and licence.
-2. **Calculated models:** deterministic equations in the local ScienceAdapter.
-3. **Visual apparatus:** schematic 3D geometry used to orient the learner; not scientific evidence.
-4. **Experiment capsule:** schema-versioned JSON protocol for blind replication; never serialises original prediction or outcome.
+The 3D environment is the primary learning surface. The experiment HUD is an instrument panel and evidence companion, not the entire product.
 
-## Application layers
+## Application tree
 
-- AppRoot owns desktop/headset mode, persistent XROrigin/XRCamera/controllers, and world-space SubViewport panel.
-- Dashboard owns searching and discipline filtering across the mission catalogue.
-- MissionDefinition carries metadata, evidence labels, source labels and parameter schemas.
-- LabEnvironment creates the common apparatus stage and delegates domain-specific scene construction to EvidenceApparatus.
-- ExperimentHUD handles validated parameter controls, hypothesis lock, run, capsule import/export, result metrics and assumptions.
-- ExperimentChart draws calculated and reference series in separate panels, including source scatter points and source-reported standard-deviation bars.
-- ScienceAdapter owns calculations, filtering, data ingestion and output metadata; the renderer does not determine scientific values. Astronomy reads the dated NASA PSCompPars CSV snapshot; electrochemistry reads original source battery columns and rejects unavailable combinations.
-- CapsuleManager validates blind protocols, reads/writes local JSON, and compares common numeric metrics for independent replication.
+    AppRoot
+     ├─ WorldEnvironment / campus lighting
+     ├─ RIGORResearchCampus
+     │   ├─ main atrium and exploration directory
+     │   ├─ specialist corridor
+     │   └─ nine labelled room modules / door interaction areas
+     ├─ DesktopResearcher (CharacterBody3D)
+     │   ├─ collision capsule
+     │   ├─ first-person camera
+     │   └─ interaction RayCast3D
+     ├─ PersistentXROrigin
+     │   ├─ XRCamera3D
+     │   ├─ left/right XRController3D
+     │   │   ├─ world-space UI laser pointer
+     │   │   └─ teleport/interact ray + right-hand snap turn
+     │   └─ world-space HUD SubViewport panel
+     ├─ DesktopOverlay
+     │   ├─ campus field HUD
+     │   └─ optional mission directory
+     └─ Active LabEnvironment (when entered)
+         ├─ LabRoomSetDressing
+         ├─ ExperimentApparatus
+         ├─ four interactive station objects
+         ├─ ExperimentHUD
+         │   ├─ scenario deck
+         │   ├─ parameter controls and prediction lock
+         │   ├─ compact evidence charts
+         │   ├─ result/assumption notes
+         │   └─ blind protocol import/export
+         └─ ScienceAdapter
 
-## Domain adapters
+## Input separation
 
-| Mission ID | Domain | Primary result |
-|---|---|---|
-| pendulum | Physics | AGM finite-amplitude period and RK4 motion; separate PASCO sensor data |
-| beam | Engineering | Euler–Bernoulli static deflection; separate cantilever acceleration evidence |
-| reaction_landscape | Chemistry | NIST acetaldehyde shock-tube Arrhenius expression and fit-derived table |
-| diffusion | Biophysics | Fickian concentration profile; separate Alexa 647 coefficient measurements |
-| climate_co2 | Climate science | NOAA monthly MLO and global marine-surface observation analysis |
-| earthquake_catalog | Geoscience | USGS ComCat-derived event filters, annual counts and global epicentres |
-| openflume_piv | Hydraulics | Brown University OpenFlume measured PIV profiles and reported standard deviations |
-| exoplanet_population | Astronomy | NASA PSCompPars population filters, radius/orbital-period scatter and 3D catalogue index |
-| battery_ocv | Electrochemistry | Measured OCV trace selector, opposite-conditioning comparison and source-derived voltage metrics |
+- Desktop uses a CharacterBody3D and camera. Right mouse captures look input; WASD/sprint/space move the researcher; E activates the nearest ray-targeted door/station.
+- XR uses tracked OpenXR controllers. One ray/viewport bridge handles 2D HUD interaction. A second ray handles station/door activation and teleport-to-floor. The right primary thumbstick performs discrete snap turns.
+- The active lab uses the desktop player's camera when on Windows, or the headset camera when in OpenXR mode. The mission controls do not create a second competing camera.
 
-## Headset rendering
+## Lab layout
 
-The dashboard and lab HUD are Control-based views. Desktop mode mounts them in a CanvasLayer; headset mode reparents the active view into a SubViewport shown on a world-space quad. Left/right XRController3D pointer rays map hits to viewport coordinates and inject input events. The apparatus remains a separate 3D scene.
+Every lab has:
+- discipline-specific apparatus under ExperimentApparatus;
+- furniture/light/signage under LabRoomSetDressing;
+- Instrument Console, Evidence Archive, Calibration Bay and Replication Vault interaction zones;
+- the common ExperimentHUD as a compact overlay.
 
-## Offline and privacy
+This separation is important for mixed reality: when passthrough is available, the virtual room shell can be hidden and the scientific apparatus retained. This current overlay is camera-relative; it is not world-anchored spatial mapping.
 
-- No server, login or remote AI is required for the experiment workflow.
-- Source CSVs and scientific calculations run locally.
-- Blind capsules contain mission, numeric parameters, schema version and creation timestamp only.
-- No learner account identifier, location, remote telemetry or original prediction/outcome is embedded in a capsule.
+## Scenario and model flow
 
-## Performance
+ScenarioLibrary supplies named parameter dictionaries for all nine missions. HUD applies one scenario, clears the old prediction and requires a fresh hypothesis lock. ScienceAdapter validates values again and returns the scientific output. The lab visualisation consumes returned model values; it does not create new scientific observations.
 
-- Charts downsample high-volume source series for visualisation while retaining the original bundled source CSV for analysis/provenance.
-- The seismology globe uses a MultiMesh for event markers. The astronomy atlas uses actual archive records with explicitly schematic log-space placement; the electrochemistry stage displays all eight source cells and highlights the selected one.
-- Standalone XR is targeted with low-cost geometry and materials.
-- The Android Compatibility renderer is an initial platform preset, not a claim of universal headset compatibility. Validate on actual device.
+## XR / mixed-reality support
+
+The app uses the native Godot OpenXR interface:
+- persistent XROrigin/XRCamera;
+- left/right controller trackers;
+- a side-mounted world-space SubViewport panel;
+- controller ray-to-viewport input mapping;
+- teleportable campus floors and 30° snap turns;
+- capability-checked passthrough via XRInterface.
+
+The generic Android build does not include a specific Meta/Pico vendor extension. Passthrough may report unavailable until a device-specific plugin, extension and permission are configured. There is no claim of spatial anchors, scene reconstruction or real-world occlusion.
+
+## Evidence boundary
+
+Source observations, calculated models, schematic apparatus and blind capsules remain separate. The renderer cannot change model values. The campus, furniture and apparatus are procedural visual geometry and do not constitute scientific source data.

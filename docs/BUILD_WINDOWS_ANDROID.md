@@ -1,38 +1,59 @@
-# Windows desktop and Android OpenXR build guide
+# Windows, Android OpenXR and mixed-reality build guide
 
-## Toolchain
+## Baseline toolchain
 
 - Godot 4.8.0 Standard and matching export templates.
-- Desktop build uses the Windows Desktop export preset.
-- Android uses OpenJDK 17, Android SDK/NDK and the Android OpenXR Generic preset (ARM64).
+- Windows Desktop export preset.
+- JDK 17, Android SDK/NDK and ARM64 Android OpenXR Generic preset.
 
-## Windows
+## Windows desktop
 
-The Windows Desktop export preset writes dist/windows/RIGOR-XR.exe. GitHub Actions runs the export on Linux using Godot's Windows export template, verifies the executable exists, and uploads executable, PCK and SHA-256 checksum as RIGOR-XR-Windows-x86_64.
+CI builds Windows x86_64 executable and PCK using the committed Windows preset. Extract both into one directory and run RIGOR-XR.exe.
+
+Desktop input:
+- WASD move; Shift sprint; Space step/jump;
+- hold right mouse and move to look; release to restore the cursor;
+- E interact; Tab mission directory; F1 field guide; Esc release cursor.
 
 ## Android generic OpenXR
 
-The Android OpenXR Generic preset:
-- targets ARM64;
-- sets XR mode to OpenXR;
-- uses immersive mode;
-- does not enable a vendor-specific Meta/Pico feature extension;
-- is a debug export, not a Play Store or headset-vendor store release.
+The generic Android preset targets ARM64, OpenXR and immersive mode. CI installs the required toolchain, exports the debug APK and checks package ID, signature, architecture/runtime and bundled action map.
 
-CI installs JDK 17 and Android SDK packages, configures Godot's paths, exports the APK and checks APK signature, package ID, ARM64 Godot runtime and action-map payload. The APK and checksum are uploaded as RIGOR-XR-Android-OpenXR-ARM64-debug.
-
-## Physical headset
-
-A green export is not evidence of device launch. On the exact target headset:
+On the target headset:
 1. enable developer mode and USB debugging;
-2. install the generic ARM64 debug APK;
-3. launch in the headset's OpenXR runtime;
-4. confirm head tracking, both controllers, panel raycast/trigger interaction and panel legibility;
-5. enter/exit every mission;
-6. run a ten-minute thermal/frame-rate session and record observations.
+2. install the debug APK;
+3. launch into the OpenXR runtime;
+4. test head pose, both controller trackers, UI laser/trigger, teleport ray, snap turn, all nine lab doors, stations and exit navigation;
+5. record renderer, APK SHA-256, headset/runtime, build date and test result.
 
-Godot's Android XR renderer support differs between devices. The project uses a Compatibility mobile override as an initial choice; compare supported renderer settings on the actual headset before release. No device-specific store claim is made by the generic export.
+## Mixed-reality / passthrough
 
-## Release checklist
+The app checks the runtime through XRInterface for passthrough support and compatible blend modes before enabling alpha/additive composition. The virtual room shell can be hidden while the scientific apparatus remains.
 
-Keep keystores outside Git. Record the tested headset model/runtime, Godot and SDK versions, renderer, date, and APK SHA-256 with any signed release.
+**Device-specific limitation:** a generic Android OpenXR APK does not include a Quest/Pico/other vendor passthrough extension or grant vendor camera permissions. A target device may require the Godot OpenXR Vendors plugin or equivalent runtime-specific integration. The app must report unavailable if the runtime does not support it.
+
+Current overlay behaviour:
+- capability check first;
+- enable runtime passthrough only when supported;
+- place the apparatus stage in front of the current headset camera;
+- hide the virtual room shell;
+- restore the prior virtual room transform when passthrough is disabled.
+
+It is **not** spatially anchored and has no room scanning, occlusion mesh, environmental understanding or persisted world map. Do not describe it as those features.
+
+## Physical acceptance checklist
+
+- [ ] cold launch and offline experiment execution;
+- [ ] OpenXR initialization succeeds on the selected headset;
+- [ ] head and both controller trackers report expected poses;
+- [ ] panel can be targeted and clicked with a controller;
+- [ ] teleport targets are reachable; snap-turn works;
+- [ ] every lab door and four stations can be targeted;
+- [ ] text is legible and controls are within comfortable reach;
+- [ ] passthrough enabled only if the runtime reports support;
+- [ ] virtual room shell hides and scientific apparatus remains during passthrough;
+- [ ] 10-minute sustained thermal/performance run;
+- [ ] no boundary collisions or unexpected player falls;
+- [ ] all nine labs open/exit and preserve the experiment session behaviour.
+
+A green CI export is not physical headset validation. Keep keystores outside Git and record device-specific evidence before claiming device certification.

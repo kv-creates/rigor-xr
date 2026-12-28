@@ -23,7 +23,6 @@ var _pitch := -0.04
 
 
 func _ready() -> void:
-    name = "FieldResearcher"
     floor_snap_length = 0.2
     floor_max_angle = deg_to_rad(48.0)
     _ensure_input_actions()
@@ -68,6 +67,7 @@ func set_control_enabled(enabled: bool) -> void:
     set_physics_process(enabled)
     if not enabled:
         velocity = Vector3.ZERO
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
         _set_interaction_target(null)
 
 
@@ -131,9 +131,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+    if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        return
     if not _control_enabled or not _look_enabled:
         return
-    if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+    if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (event as InputEventMouseButton).pressed else Input.MOUSE_MODE_VISIBLE
+    if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
         var motion := event as InputEventMouseMotion
         rotation.y -= motion.relative.x * mouse_sensitivity
         _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-78.0), deg_to_rad(78.0))

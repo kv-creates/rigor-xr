@@ -6,6 +6,7 @@ const TEXT_MAIN := Color("#F1F5FB")
 const TEXT_MUTED := Color("#A0AEC1")
 const ACCENT := Color("#66D9E8")
 const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
+const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 
 signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
@@ -13,6 +14,7 @@ signal prediction_cleared
 signal run_requested(mission_id: StringName, parameters: Dictionary)
 signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
+signal ar_requested
 
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
@@ -27,6 +29,11 @@ var _lock_button: Button
 var _run_button: Button
 var _stage_gap: Control
 var _chart_panel: PanelContainer
+var _scenario_selector: OptionButton
+var _scenario_hint: Label
+var _scenario_definitions: Array[Dictionary] = []
+var _applying_scenario := false
+var _station_sheet: PanelContainer
 
 func set_desktop_layout(enabled: bool) -> void:
     if is_instance_valid(_stage_gap):
@@ -37,6 +44,7 @@ func set_desktop_layout(enabled: bool) -> void:
 
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
+    _scenario_definitions = ScenarioLibraryScript.get_scenarios(_mission.mission_id)
     _parameter_values.clear()
     _parameter_controls.clear()
     _parameter_value_labels.clear()
@@ -83,6 +91,103 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
 func show_notice(message: String) -> void:
     if is_instance_valid(_notice_label):
         _notice_label.text = message
+
+
+func show_station_sheet(title_text: String, body_text: String) -> void:
+    if is_instance_valid(_station_sheet):
+        _station_sheet.queue_free()
+    _station_sheet = PanelContainer.new()
+    _station_sheet.name = "LabStationInfoSheet"
+    _station_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _station_sheet.position = Vector2(-245.0, -155.0)
+    _station_sheet.custom_minimum_size = Vector2(490.0, 310.0)
+    var sheet_style := StyleBoxFlat.new()
+    sheet_style.bg_color = Color("#101F30")
+    sheet_style.border_color = Color("#52738D")
+    sheet_style.set_border_width_all(1)
+    sheet_style.set_corner_radius_all(16)
+    sheet_style.content_margin_left = 18
+    sheet_style.content_margin_right = 18
+    sheet_style.content_margin_top = 14
+    sheet_style.content_margin_bottom = 14
+    _station_sheet.add_theme_stylebox_override("panel", sheet_style)
+    add_child(_station_sheet)
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 12)
+    _station_sheet.add_child(stack)
+    var header := HBoxContainer.new()
+    stack.add_child(header)
+    var title := Label.new()
+    title.text = title_text.to_upper()
+    title.add_theme_color_override("font_color", ACCENT)
+    title.add_theme_font_size_override("font_size", 15)
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(title)
+    var close := Button.new()
+    close.text = "CLOSE"
+    close.pressed.connect(func() -> void:
+        if is_instance_valid(_station_sheet):
+            _station_sheet.queue_free()
+            _station_sheet = null
+    )
+    header.add_child(close)
+    stack.add_child(HSeparator.new())
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    stack.add_child(scroll)
+    var body := Label.new()
+    body.text = body_text
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_color_override("font_color", TEXT_MAIN)
+    body.add_theme_font_size_override("font_size", 12)
+    body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(body)
+
+    if title_text.to_lower().contains("calibration") and not _scenario_definitions.is_empty():
+        var scenario_row := HBoxContainer.new()
+        scenario_row.add_theme_constant_override("separation", 8)
+        var scenario_picker := OptionButton.new()
+        scenario_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        for scenario: Dictionary in _scenario_definitions:
+            scenario_picker.add_item(str(scenario.get("title", "Scenario")))
+        scenario_row.add_child(scenario_picker)
+        var load_button := Button.new()
+        load_button.text = "LOAD CONDITION"
+        load_button.pressed.connect(func() -> void:
+            _on_scenario_selected(scenario_picker.selected)
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        scenario_row.add_child(load_button)
+        stack.add_child(scenario_row)
+
+    elif title_text.to_lower().contains("replication"):
+        var replication_row := HBoxContainer.new()
+        replication_row.add_theme_constant_override("separation", 8)
+        var export_button := Button.new()
+        export_button.text = "EXPORT BLIND PROTOCOL"
+        export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        export_button.pressed.connect(func() -> void:
+            if _mission != null:
+                export_protocol_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        replication_row.add_child(export_button)
+        var import_button := Button.new()
+        import_button.text = "IMPORT BLIND PROTOCOL"
+        import_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        import_button.pressed.connect(func() -> void:
+            import_protocol_requested.emit()
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        replication_row.add_child(import_button)
+        stack.add_child(replication_row)
 
 
 func show_result(result: Dictionary) -> void:
@@ -167,8 +272,12 @@ func _build() -> void:
     kicker.add_theme_font_size_override("font_size", 10)
     kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top_row.add_child(kicker)
+    var ar_button := Button.new()
+    ar_button.text = "AR / Passthrough"
+    ar_button.pressed.connect(func() -> void: ar_requested.emit())
+    top_row.add_child(ar_button)
     var back_button := Button.new()
-    back_button.text = "← Atlas"
+    back_button.text = "← Campus"
     back_button.pressed.connect(func() -> void: back_requested.emit())
     top_row.add_child(back_button)
 
@@ -192,6 +301,30 @@ func _build() -> void:
     parameters_heading.add_theme_color_override("font_color", ACCENT)
     parameters_heading.add_theme_font_size_override("font_size", 10)
     content.add_child(parameters_heading)
+
+    if not _scenario_definitions.is_empty():
+        var scenario_row := HBoxContainer.new()
+        scenario_row.add_theme_constant_override("separation", 8)
+        var scenario_label := Label.new()
+        scenario_label.text = "SCENARIO DECK"
+        scenario_label.add_theme_color_override("font_color", TEXT_MUTED)
+        scenario_label.add_theme_font_size_override("font_size", 9)
+        scenario_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        scenario_row.add_child(scenario_label)
+        _scenario_selector = OptionButton.new()
+        _scenario_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        _scenario_selector.add_theme_font_size_override("font_size", 11)
+        for scenario: Dictionary in _scenario_definitions:
+            _scenario_selector.add_item(str(scenario.get("title", "Scenario")))
+        _scenario_selector.item_selected.connect(_on_scenario_selected)
+        scenario_row.add_child(_scenario_selector)
+        content.add_child(scenario_row)
+        _scenario_hint = Label.new()
+        _scenario_hint.text = str(_scenario_definitions[0].get("description", "Select a source-bounded experimental condition."))
+        _scenario_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _scenario_hint.add_theme_color_override("font_color", TEXT_MUTED)
+        _scenario_hint.add_theme_font_size_override("font_size", 10)
+        content.add_child(_scenario_hint)
 
     var parameter_scroll := ScrollContainer.new()
     parameter_scroll.custom_minimum_size = Vector2(0, 185)
@@ -291,6 +424,9 @@ func _build() -> void:
     _chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
     chart_panel.add_child(_chart)
 
+    if not _scenario_definitions.is_empty():
+        _on_scenario_selected(0)
+
 
 func _build_parameter_control(parameter: Dictionary) -> Control:
     var container := VBoxContainer.new()
@@ -333,6 +469,8 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
                 selected_index = option_index
         selector.select(selected_index)
         selector.item_selected.connect(func(index: int) -> void:
+            if _applying_scenario:
+                return
             var selected_value: Variant = selector.get_item_metadata(index)
             _parameter_values[parameter_id] = float(selected_value)
             value_label.text = _format_value(float(selected_value), unit)
@@ -348,6 +486,8 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         slider.value = default_value
         slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         slider.value_changed.connect(func(value: float) -> void:
+            if _applying_scenario:
+                return
             _parameter_values[parameter_id] = value
             value_label.text = _format_value(value, unit)
             _on_parameters_changed()
@@ -356,7 +496,44 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         _parameter_controls[parameter_id] = slider
     return container
 
+func _on_scenario_selected(index: int) -> void:
+    if index < 0 or index >= _scenario_definitions.size():
+        return
+    var scenario: Dictionary = _scenario_definitions[index]
+    var parameters: Dictionary = scenario.get("parameters", {})
+    _applying_scenario = true
+    for parameter_id: Variant in parameters:
+        var key := str(parameter_id)
+        if not _parameter_controls.has(key):
+            continue
+        var value := float(parameters[parameter_id])
+        _parameter_values[key] = value
+        var control: Control = _parameter_controls[key]
+        if control is HSlider:
+            (control as HSlider).value = value
+        elif control is OptionButton:
+            var selector := control as OptionButton
+            for option_index in range(selector.item_count):
+                if is_equal_approx(float(selector.get_item_metadata(option_index)), value):
+                    selector.select(option_index)
+                    break
+        if _parameter_value_labels.has(key):
+            (_parameter_value_labels[key] as Label).text = _format_value(value, str(_parameter_units.get(key, "")))
+    _applying_scenario = false
+    if is_instance_valid(_scenario_hint):
+        _scenario_hint.text = str(scenario.get("description", "Scenario loaded."))
+    _prediction_input.text = ""
+    _prediction_input.editable = true
+    _lock_button.disabled = false
+    prediction_cleared.emit()
+    _chart.configure([])
+    _result_label.text = "Scenario loaded. Inspect the apparatus, make a new prediction, then lock it before running."
+    show_notice("SCENARIO LOADED  /  REVIEW THE APPARATUS AND MAKE A FRESH PREDICTION")
+
+
 func _on_parameters_changed() -> void:
+    if _applying_scenario:
+        return
     if not is_instance_valid(_prediction_input) or _prediction_input.editable:
         return
     _prediction_input.editable = true

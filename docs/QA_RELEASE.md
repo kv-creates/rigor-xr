@@ -1,58 +1,50 @@
-# QA and release gates
+# QA and release gates — campus-first RIGOR XR
 
-## Automated CI matrix
+## Automated CI checks
 
-The pinned Godot 4.8.0 pipeline performs:
-1. project import and headless parse;
-2. scientific/data/capsule/application smoke suite;
-3. Windows x86_64 desktop export and executable presence check;
-4. Android ARM64 generic OpenXR debug APK export;
-5. APK signature, package ID, ARM64 native runtime, and bundled OpenXR action-map inspection;
-6. SHA-256 generation and artifact upload.
+1. Godot 4.8.0 project import/headless parse.
+2. Scientific model, source data and capsule smoke suite.
+3. All scenario-deck cases executed through the real ScienceAdapter and checked against mission parameter bounds.
+4. Campus scene startup: player, camera, field HUD, optional directory, nine lab-door interaction areas and room transforms.
+5. XR rig: world-space panel, both UI lasers, both teleport/interact rays.
+6. All nine lab workspaces: room set dressing, apparatus, four station areas, scenario deck, result panel, evidence panel and capsule picker.
+7. Prediction lock required before run; parameter/scenario changes clear the previous prediction.
+8. Lab apparatus responds to model output for pendulum, beam and diffusion.
+9. XR HUD can be reparented into the world-space SubViewport and restored to desktop CanvasLayer.
+10. Windows export, Android generic ARM64 OpenXR export, APK structural verification, source-data report build and actual desktop screenshot capture.
 
-The smoke suite covers nine catalogue tracks, reference calculations for analytical models, source-row integrity for the real datasets, source-value regression checks, all nine mission entries, evidence panels, headset UI construction, and blind protocol round-trip.
-
-## Local validation commands
+## Local commands
 
     godot --headless --xr-mode off --editor --path . --quit
     godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-## Manual desktop acceptance
+## Manual Windows play test
 
-- [ ] Fresh clone imports using Godot 4.8.0 Standard.
-- [ ] Dashboard search and discipline filter narrow the catalogue correctly.
-- [ ] Nine mission cards show the source/evidence description.
-- [ ] Every mission opens and returns to the dashboard.
-- [ ] Prediction must be entered and locked before running.
-- [ ] All parameter controls change the intended source filters or model inputs.
-- [ ] Result metrics, assumptions, source labels and charts are readable.
-- [ ] Source measurements and calculated model curves remain distinct.
-- [ ] PIV profile shows source standard deviations and states the row-order axis limitation.
-- [ ] NASA archive filters produce non-empty source-derived population results and annual counts.
-- [ ] Battery cell, conditioning and SOC selectors load source traces and reject missing combinations.
-- [ ] Capsule export/import works for all nine mission IDs and keeps prediction/outcome blind.
-- [ ] No network is required for mission execution.
+- [ ] New user launches directly into the 3D campus, not a full-screen chart/dashboard.
+- [ ] W/A/S/D, sprint, look and E interaction behave as documented.
+- [ ] All nine lab doorways can be entered and exited.
+- [ ] Each lab has four approachable stations and visible apparatus.
+- [ ] Scenario deck contains at least two valid scenarios per mission.
+- [ ] Scenario changes require a new prediction.
+- [ ] Prediction lock is mandatory before a run.
+- [ ] Pendulum, beam and diffusion apparatus respond to model outputs.
+- [ ] Source/reference observations remain distinguishable from calculated models.
+- [ ] Blind protocol export/import works in every lab.
+- [ ] Directory and field guide remain available as navigation support.
 
-## Build outputs
+## Manual headset test
 
-- [ ] Windows x86_64 executable/PCK exports and is present in the CI artifact.
-- [ ] Android ARM64 generic OpenXR APK exports and has a valid debug signature.
-- [ ] APK package ID, ARM64 Godot runtime library, and OpenXR action map are present.
-- [ ] ZIP artifacts include SHA-256 checksums.
-- [ ] Windows executable launches outside the editor.
+- [ ] Generic OpenXR APK installs and launches on the chosen headset.
+- [ ] Head pose and both controllers track.
+- [ ] Controller ray/trigger operates the UI and lab stations.
+- [ ] Teleport works on floor surfaces and snap turning is discrete.
+- [ ] Panel is readable, placed to the side and doesn't occlude apparatus.
+- [ ] Open/exit every lab.
+- [ ] AR button performs capability detection; unavailable state is honest.
+- [ ] On supported passthrough devices, apparatus appears as a camera-relative overlay and virtual shell is hidden/restored cleanly.
+- [ ] Do not claim spatial anchors or occlusion until implemented and physically tested.
+- [ ] Ten-minute sustained session and comfort review.
 
-## Visual evidence output
+## Known release boundary
 
-CI generates ten source-data PNG charts and a landscape RIGOR-XR-Evidence-Preview-Report.pdf from the committed experiment CSVs/reference tables. A separate Xvfb/Mesa job launches the Godot app and captures the dashboard plus all nine mission workspaces. These are actual desktop application captures, not headset-camera footage. Verify each screenshot and PDF before using them in a competition submission.
-
-## Physical Android headset acceptance
-
-CI cannot emulate a real OpenXR headset. On the target device, record the headset model/runtime, Godot version, APK SHA-256 and renderer, then test:
-- [ ] cold launch and OpenXR session initialization;
-- [ ] head pose and left/right controller tracking;
-- [ ] world-space panel placement, legibility, controller ray hits and trigger clicks;
-- [ ] all nine labs open/exit without app loss;
-- [ ] sustained ten-minute thermal and frame-rate test;
-- [ ] APK installation and offline run.
-
-Do not label the project device-certified until these physical checks have been completed.
+CI can test script/scene construction, desktop application capture and Android APK packaging. It cannot certify physical locomotion comfort, controller tracking, passthrough permissions, environmental occlusion, headset thermals or frame rate. Those remain physical-device release gates.

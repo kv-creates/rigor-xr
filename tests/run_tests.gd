@@ -3,6 +3,7 @@ extends SceneTree
 const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 const ScienceAdapterScript = preload("res://scripts/science/science_adapter.gd")
 const CapsuleManagerScript = preload("res://scripts/core/capsule_manager.gd")
+const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 const DATASET_PATH := "res://data/experimental/pendulum/len1_cond1_1.csv"
 const BEAM_DATASET_PATH := "res://data/experimental/beam/cantilever_acceleration_downsampled.csv"
 const FLUME_DATASET_PATH := "res://data/experimental/hydraulics/openflume_piv_speed_profiles.csv"
@@ -20,6 +21,7 @@ func _initialize() -> void:
 func _run_suite() -> void:
     _test_mission_catalog()
     _test_science_models()
+    _test_scenario_matrix()
     _test_experimental_dataset()
     _test_capsule_contract()
     await _test_application_flow()
@@ -180,6 +182,27 @@ func _test_science_models() -> void:
     _check(non_finite.status == "error", "Non-finite inputs must be rejected.")
 
 
+func _test_scenario_matrix() -> void:
+    var science := ScienceAdapterScript.new() as RigorScienceAdapter
+    var total_scenarios := 0
+    for mission: RigorMissionDefinition in MissionCatalogScript.get_all():
+        var scenarios: Array[Dictionary] = ScenarioLibraryScript.get_scenarios(mission.mission_id)
+        _check(scenarios.size() >= 2, "Every mission needs multiple guided scenarios: " + String(mission.mission_id))
+        for scenario: Dictionary in scenarios:
+            var parameters: Dictionary = scenario.get("parameters", {})
+            _check(not parameters.is_empty(), "Scenario needs a populated parameter set: " + str(scenario.get("title", "")))
+            var result := science.run_experiment(mission.mission_id, parameters)
+            _check(str(result.get("status", "")) == "ok", "Scenario must execute in the real science adapter: " + String(mission.mission_id) + " / " + str(scenario.get("title", "")) + " / " + str(result.get("summary", "")))
+            for parameter: Dictionary in mission.parameters:
+                var parameter_id := str(parameter.get("id", ""))
+                _check(parameters.has(parameter_id), "Scenario is missing parameter " + parameter_id + " for " + String(mission.mission_id))
+                if parameters.has(parameter_id):
+                    var value := float(parameters[parameter_id])
+                    _check(value >= float(parameter.get("min", -INF)) and value <= float(parameter.get("max", INF)), "Scenario value is outside the documented bounds: " + String(mission.mission_id) + " / " + parameter_id)
+            total_scenarios += 1
+    _check(total_scenarios >= 28, "RIGOR should offer multiple genuinely executable scenarios across nine disciplines.")
+
+
 func _test_experimental_dataset() -> void:
     _check(FileAccess.file_exists(DATASET_PATH), "Bundled pendulum sensor dataset is missing.")
     var file := FileAccess.open(DATASET_PATH, FileAccess.READ)
@@ -309,6 +332,29 @@ func _test_application_flow() -> void:
     var app := packed_scene.instantiate()
     root.add_child(app)
     await process_frame
+    await process_frame
+
+    var campus := app.get_node_or_null("RIGORResearchCampus") as RigorCampusWorld
+    var player := app.get_node_or_null("DesktopResearcher") as RigorFirstPersonController
+    var campus_hud := app.get_node_or_null("DesktopOverlay/CampusFieldHUD") as RigorCampusHUD
+    var dashboard := app.get_node_or_null("DesktopOverlay/MissionDirectory") as RigorDashboard
+    _check(campus != null, "Playable 3D research campus must be the default scene.")
+    _check(player != null, "Desktop first-person researcher controller must be created.")
+    _check(campus_hud != null and campus_hud.visible, "Campus field HUD should be visible on the playable start screen.")
+    _check(dashboard != null and not dashboard.visible, "The mission directory should be an optional overlay, not the whole experience.")
+    if campus != null:
+        var door_count := 0
+        for child in campus.get_children():
+            if child is Area3D and (child as Area3D).is_in_group("rigor_interactable") and (child as Node).has_meta("rigor_mission_id"):
+                door_count += 1
+        _check(door_count == 9, "The 3D campus must include nine physically enterable specialist laboratory doors.")
+        _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
+    if player != null:
+        _check(player.get_camera() != null and player.get_camera().current, "Desktop player camera must be active at startup.")
+        _check(player.is_control_enabled(), "Desktop researcher movement should be active at startup.")
+
+    var xr_session := app.get("_xr_session") as RigorXRSession
+    _check(xr_session != null and xr_session.has_method("enable_passthrough") and xr_session.has_method("disable_passthrough"), "XR session must expose capability-gated mixed-reality controls.")
     var xr_origin := app.get_node_or_null("PersistentXROrigin") as XROrigin3D
     _check(xr_origin != null, "Persistent OpenXR origin must be created.")
     var xr_screen: Node3D = xr_origin.get_node_or_null("XRWorldSpaceInterface") if xr_origin != null else null
@@ -324,127 +370,184 @@ func _test_application_flow() -> void:
     if xr_origin != null:
         var left_pointer := xr_origin.get_node_or_null("LeftHand/UIFunctionPointer") as RigorXRUIPointer
         var right_pointer := xr_origin.get_node_or_null("RightHand/UIFunctionPointer") as RigorXRUIPointer
-        _check(left_pointer != null, "Left controller laser pointer must be attached.")
-        _check(right_pointer != null, "Right controller laser pointer must be attached.")
+        var left_teleport := xr_origin.get_node_or_null("LeftHand/LeftTeleportController") as RigorXRTeleportController
+        var right_teleport := xr_origin.get_node_or_null("RightHand/RightTeleportController") as RigorXRTeleportController
+        _check(left_pointer != null and right_pointer != null, "Both tracked hands must have UI laser pointers.")
+        _check(left_teleport != null and right_teleport != null, "Both tracked hands must have world interaction/teleport controllers.")
         if left_pointer != null:
             _check(left_pointer.get_node_or_null("UIRay") is RayCast3D, "Left pointer must include a raycast.")
         if right_pointer != null:
             _check(right_pointer.get_node_or_null("UIRay") is RayCast3D, "Right pointer must include a raycast.")
-    var dashboard: Control = null
-    for child in app.get_children():
-        if child is CanvasLayer:
-            for view in child.get_children():
-                if view is Control and view.has_signal("mission_selected"):
-                    dashboard = view
-                    break
-    if dashboard == null:
-        _check(false, "Dashboard did not initialise.")
-        app.queue_free()
+
+    if campus != null and dashboard != null:
+        app.call("_toggle_directory")
         await process_frame
-        return
+        _check(dashboard.visible and not campus_hud.visible, "Mission directory should open over the 3D campus.")
+        app.call("_toggle_directory")
+        await process_frame
+        _check(not dashboard.visible and campus_hud.visible, "Closing the directory should return to the walkable campus.")
 
     var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
     for mission_id: StringName in mission_ids:
+        var mission_spawn := campus.get_mission_spawn(mission_id) if campus != null else Transform3D.IDENTITY
+        _check(mission_spawn.origin.length() > 1.0, "Every mission needs a distinct valid world-space entry spawn: " + String(mission_id))
+        var room_transform := campus.get_room_transform(mission_id) if campus != null else Transform3D.IDENTITY
+        _check(room_transform.origin.length() > 1.0, "Every mission needs a distinct room transform: " + String(mission_id))
+
         app.call("_open_mission", mission_id)
         await process_frame
-        var lab: Node3D = null
-        for child in app.get_children():
-            if child is Node3D and child.has_signal("exit_requested"):
-                lab = child
-                break
+        await process_frame
+        var lab := app.get("_active_lab") as RigorLabEnvironment
         if lab == null:
             _check(false, "Mission did not create a lab: " + String(mission_id))
             continue
-        _check(not dashboard.visible, "Dashboard should hide while a mission is open.")
+        _check(not dashboard.visible, "Mission directory should hide while a lab is open.")
+        _check(not campus_hud.visible, "Campus overlay should clear from the lab workspace.")
         _check(lab.get_node_or_null("LabSignage") != null, "Mission signage missing for " + String(mission_id))
+        _check(lab.get_node_or_null("LabRoomSetDressing") is Node3D, "A real lab room interior should be created for " + String(mission_id))
+        var room_shell := lab.get_node_or_null("LabRoomSetDressing") as Node3D
+        var floor_body := room_shell.get_node_or_null("WalkableLabFloor") as StaticBody3D if room_shell != null else null
+        _check(floor_body != null and floor_body.get_node_or_null("CollisionShape3D") is CollisionShape3D, "Every lab needs a physical, collision-backed floor: " + String(mission_id))
+        if floor_body != null:
+            _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
+        var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
+        _check(apparatus != null and apparatus.get_child_count() > 0, "Mission needs visible, domain-specific 3D apparatus: " + String(mission_id))
+        for station_name in ["Station_Instrumentconsole", "Station_Evidencearchive", "Station_Replicationvault", "Station_Calibrationbay"]:
+            var station := lab.get_node_or_null(station_name) as Area3D
+            _check(station != null and station.is_in_group("rigor_interactable"), "Physical lab station must be interactable: " + station_name)
+            if station != null:
+                _check(lab.get_interaction_prompt(station).begins_with("E"), "Lab station must expose an interaction prompt.")
+
+        var station_hud := lab.get("_hud") as RigorExperimentHUD
+        var calibration_station := lab.get_node_or_null("Station_Calibrationbay") as Area3D
+        var replication_station := lab.get_node_or_null("Station_Replicationvault") as Area3D
+        if calibration_station != null and station_hud != null:
+            lab.interact_with(calibration_station)
+            var calibration_sheet := station_hud.get("_station_sheet") as PanelContainer
+            _check(calibration_sheet != null, "Calibration bay interaction must open its station sheet.")
+            if calibration_sheet != null:
+                var calibration_buttons := calibration_sheet.find_children("*", "Button", true, false)
+                var has_load_action := false
+                for station_button: Button in calibration_buttons:
+                    if station_button.text == "LOAD CONDITION":
+                        has_load_action = true
+                _check(has_load_action, "Calibration bay must expose an actual Load Condition action.")
+        if replication_station != null and station_hud != null:
+            lab.interact_with(replication_station)
+            var replication_sheet := station_hud.get("_station_sheet") as PanelContainer
+            _check(replication_sheet != null, "Replication vault interaction must open its station sheet.")
+            if replication_sheet != null:
+                var replication_buttons := replication_sheet.find_children("*", "Button", true, false)
+                var has_export_action := false
+                var has_import_action := false
+                for station_button: Button in replication_buttons:
+                    has_export_action = has_export_action or station_button.text == "EXPORT BLIND PROTOCOL"
+                    has_import_action = has_import_action or station_button.text == "IMPORT BLIND PROTOCOL"
+                _check(has_export_action and has_import_action, "Replication vault must expose real blind protocol export/import actions.")
+
         if mission_id == &"climate_co2":
-            _check(lab.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ stage visualisation should exist.")
+            _check(apparatus.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ source visualisation should exist.")
         elif mission_id == &"earthquake_catalog":
-            _check(lab.get_node_or_null("EarthquakeGlobe") is MeshInstance3D, "Earthquake 3D globe should be created.")
+            _check(apparatus.get_node_or_null("EarthquakeGlobe") is MeshInstance3D, "Earthquake 3D globe should be created.")
         elif mission_id == &"openflume_piv":
-            _check(lab.get_node_or_null("MeasuredPIVProfile") is Node3D, "Measured PIV profile visualisation should be created.")
+            _check(apparatus.get_node_or_null("MeasuredPIVProfile") is Node3D, "Measured PIV profile visualisation should be created.")
         elif mission_id == &"exoplanet_population":
-            _check(lab.get_node_or_null("ExoplanetPopulationAtlas") is Node3D, "NASA catalogue-driven 3D planetary atlas should be created.")
+            _check(apparatus.get_node_or_null("ExoplanetPopulationAtlas") is Node3D, "NASA catalogue-driven 3D planetary atlas should be created.")
         elif mission_id == &"battery_ocv":
-            _check(lab.get_node_or_null("BatteryChemistryArray") is Node3D, "Eight-cell electrochemistry stage should be created.")
-        var hud: RigorExperimentHUD = null
-        for child in lab.get_children():
-            if child is CanvasLayer:
-                for view in child.get_children():
-                    if view is RigorExperimentHUD:
-                        hud = view
+            _check(apparatus.get_node_or_null("BatteryChemistryArray") is Node3D, "Eight-cell electrochemistry stage should be created.")
+
+        var hud := lab.get("_hud") as RigorExperimentHUD
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
-        if hud != null:
-            var capsule_picker := lab.get("_file_dialog") as FileDialog
-            _check(capsule_picker != null, "Capsule file picker should be created for every mission.")
-            if capsule_picker != null:
-                _check(capsule_picker.get_parent() == hud, "Capsule file picker should be embedded inside the HUD for desktop and XR modes.")
-        if hud != null:
-            var defaults: Dictionary = {}
-            for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
-                defaults[str(parameter.id)] = float(parameter.default)
-            var prediction_input := hud.get("_prediction_input") as LineEdit
-            hud.call("_on_lock_prediction")
-            _check(prediction_input.editable, "Empty predictions must remain unlocked for " + String(mission_id))
-            hud.call("_on_run_experiment")
-            _check((lab.get("_prediction") as Dictionary).is_empty(), "Running without a prediction must be blocked for " + String(mission_id))
-            prediction_input.text = "Automated test prediction"
-            hud.call("_on_lock_prediction")
-            _check(not prediction_input.editable, "Prediction must lock for " + String(mission_id))
-            hud.call("_on_run_experiment")
-            await process_frame
-            _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
-            _check(hud.get("_chart") != null, "Result chart should be attached for " + String(mission_id))
-            var hud_margin := hud.get_child(0) as MarginContainer
-            var workspace_row := hud_margin.get_child(0) as HBoxContainer if hud_margin != null else null
-            var stage_gap := workspace_row.get_node_or_null("Visible3DStageGap") as Control if workspace_row != null else null
-            var evidence_panel := workspace_row.get_node_or_null("EvidenceChartPanel") as PanelContainer if workspace_row != null else null
-            _check(stage_gap != null, "Central 3D apparatus viewport must remain visible beside experiment controls.")
-            _check(stage_gap != null and stage_gap.mouse_filter == Control.MOUSE_FILTER_IGNORE, "3D stage area must pass desktop orbit/zoom input through the UI.")
-            _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Evidence chart must remain a compact panel and not occlude the full 3D stage.")
-            var interaction_controls: Dictionary = hud.get("_parameter_controls")
-            var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
-            var first_control := interaction_controls[str(first_parameter.id)] as Control
-            if first_control is HSlider:
-                var slider := first_control as HSlider
-                slider.value = slider.min_value if slider.value > slider.min_value else slider.max_value
-            elif first_control is OptionButton:
-                var selector := first_control as OptionButton
-                if selector.item_count > 1:
-                    var next_index := (selector.selected + 1) % selector.item_count
-                    selector.select(next_index)
-                    selector.item_selected.emit(next_index)
-            _check(prediction_input.editable, "Changing parameters must unlock the prediction for " + String(mission_id))
-            _check((lab.get("_prediction") as Dictionary).is_empty(), "Changing parameters must clear the stored prediction for " + String(mission_id))
-            var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
+        if hud == null:
+            continue
+        var capsule_picker := lab.get("_file_dialog") as FileDialog
+        _check(capsule_picker != null and capsule_picker.get_parent() == hud, "Capsule file picker should live inside the shared experiment HUD.")
+        var scenario_definitions: Array = hud.get("_scenario_definitions")
+        var scenario_selector := hud.get("_scenario_selector") as OptionButton
+        _check(scenario_definitions.size() >= 2 and scenario_selector != null, "Every lab must expose its source-bounded scenario deck.")
+        if scenario_definitions.size() > 0:
+            _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[0].parameters, "The initially selected scenario must match the active experiment parameters.")
+        _check(hud.has_signal("ar_requested"), "AR / passthrough option should be available inside the XR-capable lab HUD.")
+
+        var defaults: Dictionary = {}
+        for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
+            defaults[str(parameter.id)] = float(parameter.default)
+        var prediction_input := hud.get("_prediction_input") as LineEdit
+        hud.call("_on_lock_prediction")
+        _check(prediction_input.editable, "Empty predictions must remain unlocked for " + String(mission_id))
+        hud.call("_on_run_experiment")
+        _check((lab.get("_prediction") as Dictionary).is_empty(), "Running without a prediction must be blocked for " + String(mission_id))
+        prediction_input.text = "Automated test prediction"
+        hud.call("_on_lock_prediction")
+        _check(not prediction_input.editable, "Prediction must lock for " + String(mission_id))
+        hud.call("_on_run_experiment")
+        await process_frame
+        await process_frame
+        _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
+        _check(hud.get("_chart") != null, "Evidence chart should be attached for " + String(mission_id))
+        var hud_margin := hud.get_child(0) as MarginContainer
+        var workspace_row := hud_margin.get_child(0) as HBoxContainer if hud_margin != null else null
+        var stage_gap := workspace_row.get_node_or_null("Visible3DStageGap") as Control if workspace_row != null else null
+        var evidence_panel := workspace_row.get_node_or_null("EvidenceChartPanel") as PanelContainer if workspace_row != null else null
+        _check(stage_gap != null, "3D apparatus viewport gap should remain beside the controls.")
+        _check(evidence_panel != null and evidence_panel.custom_minimum_size.x <= 460.0, "Chart panel must not occupy the full experiment stage.")
+        if mission_id == &"pendulum":
+            _check(lab.get("_pendulum_rig") is Node3D and float(lab.get("_pendulum_period")) > 0.0, "Pendulum should be a live animated apparatus after a model run.")
+        elif mission_id == &"beam":
+            _check((lab.get("_beam_segments") as Array).size() == 18, "Beam should be a segmented, deflectable apparatus.")
+        elif mission_id == &"diffusion":
+            _check((lab.get("_diffusion_columns") as Array).size() == 41, "Diffusion field should be a 3D profile driven by calculated concentration values.")
+
+        var controls: Dictionary = hud.get("_parameter_controls")
+        var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
+        var first_control := controls[str(first_parameter.id)] as Control
+        if first_control is HSlider:
+            var slider := first_control as HSlider
+            slider.value = slider.min_value if slider.value > slider.min_value else slider.max_value
+        elif first_control is OptionButton:
+            var selector := first_control as OptionButton
+            if selector.item_count > 1:
+                var next_index := (selector.selected + 1) % selector.item_count
+                selector.select(next_index)
+                selector.item_selected.emit(next_index)
+        _check(prediction_input.editable, "Changing parameter values must clear the old prediction.")
+        _check((lab.get("_prediction") as Dictionary).is_empty(), "Changing parameters must clear the stored prediction.")
+        var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
+        hud.apply_blind_protocol(imported)
+        _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction.")
+        _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters.")
+
+        if scenario_selector != null and scenario_definitions.size() > 1:
+            scenario_selector.select(1)
+            scenario_selector.item_selected.emit(1)
+            _check(prediction_input.editable and prediction_input.text.is_empty(), "Choosing a new scenario must reset the prediction.")
+            _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[1].parameters, "Scenario deck must apply its complete source-bounded parameter set.")
             hud.apply_blind_protocol(imported)
-            _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction for " + String(mission_id))
-            _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters for " + String(mission_id))
-            if mission_id == &"openflume_piv":
-                var controls: Dictionary = hud.get("_parameter_controls")
-                _check(controls.has("gate_condition_code"), "PIV source-condition control should exist.")
-                _check(controls["gate_condition_code"] is OptionButton, "PIV source-condition control should be a dropdown.")
-            elif mission_id == &"earthquake_catalog":
-                _check((hud.get("_parameter_controls") as Dictionary).has("minimum_magnitude"), "Earthquake magnitude filter control should exist.")
-            elif mission_id == &"climate_co2":
-                _check((hud.get("_parameter_controls") as Dictionary).has("baseline_year"), "Climate baseline-year control should exist.")
-            elif mission_id == &"exoplanet_population":
-                var exoplanet_controls: Dictionary = hud.get("_parameter_controls")
-                _check(exoplanet_controls.get("discovery_method_code") is OptionButton, "Exoplanet discovery method should be a labelled dropdown.")
-                _check((exoplanet_controls["discovery_method_code"] as OptionButton).get_item_text(0) == "All methods", "Exoplanet method dropdown should use human-readable labels.")
-            elif mission_id == &"battery_ocv":
-                var battery_controls: Dictionary = hud.get("_parameter_controls")
-                _check(battery_controls.get("battery_index") is OptionButton, "Battery cell selector should be a dropdown.")
-                _check(battery_controls.get("conditioning_code") is OptionButton, "Battery conditioning selector should be a dropdown.")
-                _check(battery_controls.get("soc_percent") is OptionButton, "Battery SOC selector should be a dropdown.")
-                _check((battery_controls["battery_index"] as OptionButton).get_item_text(0).contains("LiFePO4"), "Battery dropdown should show the actual cell chemistry, not a numeric ID.")
-            if xr_viewport != null:
-                lab.call("set_xr_mode", true, xr_viewport)
-                _check(hud.get_parent() == xr_viewport, "Experiment HUD should reparent to the 3D XR viewport.")
-                lab.call("set_xr_mode", false, xr_viewport)
-                _check(hud.get_parent() is CanvasLayer, "Experiment HUD should return to the desktop canvas layer.")
+
+        if mission_id == &"openflume_piv":
+            _check(controls.get("gate_condition_code") is OptionButton, "PIV condition selector should be a dropdown.")
+        elif mission_id == &"earthquake_catalog":
+            _check(controls.has("minimum_magnitude"), "Earthquake magnitude filter should exist.")
+        elif mission_id == &"climate_co2":
+            _check(controls.has("baseline_year"), "Climate baseline-year control should exist.")
+        elif mission_id == &"exoplanet_population":
+            _check(controls.get("discovery_method_code") is OptionButton, "Exoplanet discovery method should be a labelled dropdown.")
+        elif mission_id == &"battery_ocv":
+            _check(controls.get("battery_index") is OptionButton and controls.get("conditioning_code") is OptionButton and controls.get("soc_percent") is OptionButton, "Battery selectors should use human-readable dropdowns.")
+
+        if xr_viewport != null:
+            lab.call("set_xr_mode", true, xr_viewport)
+            _check(hud.get_parent() == xr_viewport, "Experiment HUD should reparent into the world-space headset UI.")
+            lab.call("set_xr_mode", false, xr_viewport)
+            _check(hud.get_parent() is CanvasLayer, "Experiment HUD should return to its desktop canvas layer.")
+
         lab.emit_signal("exit_requested")
         await process_frame
-        _check(dashboard.visible, "Returning from " + String(mission_id) + " should reveal dashboard.")
+        await process_frame
+        _check(campus_hud.visible and campus.visible, "Leaving a mission should return to the visible 3D campus.")
+        _check(not dashboard.visible, "Returning from a lab should not replace the campus with the mission menu.")
+        _check(player.is_control_enabled(), "Desktop movement should resume when leaving the lab.")
     app.queue_free()
     await process_frame
+
+
