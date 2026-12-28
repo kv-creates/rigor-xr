@@ -1,0 +1,76 @@
+{
+  "rubric_id": "monsoon_city_v1",
+  "scale": {
+    "min": 0,
+    "max": 3,
+    "labels": [
+      "Not demonstrated",
+      "Emerging",
+      "Competent",
+      "Strong"
+    ]
+  },
+  "criteria": [
+    {
+      "id": "hypothesis",
+      "weight": 15,
+      "levels": [
+        "No testable claim",
+        "Claim is vague or not testable",
+        "Testable claim with a relevant variable",
+        "Specific causal claim with measurable prediction"
+      ]
+    },
+    {
+      "id": "spatial_evidence",
+      "weight": 15,
+      "levels": [
+        "No evidence selected",
+        "Evidence selected but misread",
+        "Relevant evidence interpreted with units",
+        "Multiple spatial evidence layers combined accurately"
+      ]
+    },
+    {
+      "id": "experimental_control",
+      "weight": 15,
+      "levels": [
+        "No controlled comparison",
+        "Changes multiple variables without noting it",
+        "Compares baseline and intervention under same storm",
+        "Identifies controlled variables and tests a deliberate contrast"
+      ]
+    },
+    {
+      "id": "causal_reasoning",
+      "weight": 20,
+      "levels": [
+        "No causal explanation",
+        "Names a factor without mechanism",
+        "Links intervention to runoff/storage outcome",
+        "Explains mechanism, trade-off and alternative explanation"
+      ]
+    },
+    {
+      "id": "uncertainty",
+      "weight": 15,
+      "levels": [
+        "Treats output as certain",
+        "Mentions uncertainty generically",
+        "Identifies at least one relevant model/data limit",
+        "Explains how uncertainty changes confidence in the decision"
+      ]
+    },
+    {
+      "id": "transfer",
+      "weight": 20,
+      "levels": [
+        "Repeats prior solution without reasoning",
+        "Partially adapts previous approach",
+        "Applies core principle to changed context",
+        "Adapts strategy to new constraints and defends why it should work"
+      ]
+    }
+  ],
+  "scoring_policy": "Deterministic rubric support only. AI must not assign an unreviewable final grade. Store evidence references and rationale for every score. Educator may override with a reason."
+}
