@@ -63,9 +63,9 @@ static func get_scenarios(mission_id: StringName) -> Array[Dictionary]:
             ]
         &"monsoon_city":
             scenarios = [
-                _scenario("Baseline neighbourhood", "No added green infrastructure or detention; establish the reference water balance.", defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true)),
-                _scenario("Sponge blocks", "Convert 30% of the site to green infrastructure and add moderate detention.", defaults.merged({"green_infrastructure_pct": 30.0, "detention_storage_m3": 450.0}, true)),
-                _scenario("Intense cloudburst", "Push the same neighbourhood through a shorter, heavier storm.", defaults.merged({"rainfall_mm": 220.0, "storm_duration_h": 1.5}, true))
+                _scenario("Sponge blocks", "Start with the neighbourhood retrofit: green infrastructure and detention. Compare its water balance with the automatic baseline reference.", defaults),
+                _scenario("Baseline neighbourhood", "Remove the added green infrastructure and detention to expose the untreated reference case.", defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true)),
+                _scenario("Intense cloudburst", "Test the same neighbourhood under a shorter, heavier monsoon event.", defaults.merged({"rainfall_mm": 220.0, "storm_duration_h": 1.5}, true))
             ]
         &"battery_ocv":
             scenarios = [
