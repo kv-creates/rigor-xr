@@ -536,6 +536,13 @@ func _test_application_flow() -> void:
         _check(hud.get("_chart") != null, "Evidence chart should be attached for " + String(mission_id))
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
+            var green_tiles: Array = lab.get("_monsoon_green_tiles")
+            var visible_green_tiles := 0
+            for tile: MeshInstance3D in green_tiles:
+                if tile.visible:
+                    visible_green_tiles += 1
+            _check(green_tiles.size() == 8 and visible_green_tiles == 3, "The default 18% green-infrastructure intervention should activate three of eight visible neighbourhood plots.")
+            _check(not (lab.get("_room_shell") as Node3D).visible, "MONSOON CITY should present as a standalone diorama, not be obscured by the generic room shell.")
             lab.call("_on_export_evidence_passport_requested")
             var notice := hud.get("_notice_label") as Label
             _check(notice != null and notice.text.contains("JSON + TEXT"), "MONSOON CITY should export both JSON and human-readable evidence passport files.")
