@@ -113,12 +113,12 @@ func _build_atrium() -> void:
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
     _add_box(Vector3(18.0, 0.08, 0.12), Vector3(0.0, 3.05, 2.6), Color("#5CCBD7"), true, 1.1)
 
-    _add_wall_text("RIGOR XR", Vector3(0.0, 2.75, 7.8), 0.16, Color("#E9F2FA"))
-    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.28, 7.78), 0.042, Color("#92B1C6"))
+    _add_wall_text("RIGOR XR", Vector3(0.0, 2.75, 7.8), 0.034, Color("#E9F2FA"))
+    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS", Vector3(0.0, 2.28, 7.78), 0.016, Color("#92B1C6"))
     _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
     _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.75, 4.2), 0.06, Color("#69D9E6"))
-    _add_wall_text("9 SPECIALIST LABS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.42, 4.2), 0.032, Color("#A9BBC9"))
+    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.75, 4.2), 0.022, Color("#69D9E6"))
+    _add_wall_text("9 LABS  /  OPEN DATA  /  BLIND REPLICATION", Vector3(0.0, 1.42, 4.2), 0.012, Color("#A9BBC9"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
@@ -149,8 +149,8 @@ func _build_corridor() -> void:
         light.omni_range = 5.5
         add_child(light)
 
-    _add_wall_text("SPECIALIST LABORATORIES", Vector3(0.0, 2.85, -1.0), 0.085, Color("#6DDCE7"))
-    _add_wall_text("PHYSICS   /   MATERIALS   /   CHEMISTRY   /   BIOPHYSICS   /   EARTH SYSTEMS", Vector3(0.0, 2.48, -1.0), 0.029, Color("#9EB5C7"))
+    _add_wall_text("SPECIALIST LABS", Vector3(0.0, 2.85, -1.0), 0.026, Color("#6DDCE7"))
+    _add_wall_text("PHYSICS  /  MATERIALS  /  CHEMISTRY  /  BIOLOGY  /  EARTH SYSTEMS", Vector3(0.0, 2.48, -1.0), 0.013, Color("#9EB5C7"))
 
 
 func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: float, index: int) -> void:
@@ -188,9 +188,9 @@ func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: f
     add_child(door)
     _door_areas[mission.mission_id] = door
 
-    _add_wall_text("%02d  /  %s" % [index, mission.discipline], Vector3(center.x, 3.05, center.z + 3.86), 0.053, accent)
-    _add_wall_text(mission.title.to_upper(), Vector3(center.x, 2.68, center.z + 3.86), 0.036, Color("#E1EDF5"))
-    _add_wall_text("E  /  ENTER LAB", Vector3(entrance_x - side * 0.2, 1.2, center.z + 1.8), 0.024, accent)
+    _add_wall_text("%02d  /  %s" % [index, mission.discipline], Vector3(center.x, 3.05, center.z + 3.86), 0.026, accent)
+    _add_wall_text(mission.title.to_upper(), Vector3(center.x, 2.68, center.z + 3.86), 0.018, Color("#E1EDF5"))
+    _add_wall_text("E  /  ENTER LAB", Vector3(entrance_x - side * 0.2, 1.2, center.z + 1.8), 0.014, accent)
 
     var bench_x := center.x - side * 1.7
     _add_box(Vector3(2.8, 0.14, 1.0), Vector3(bench_x, 0.92, center.z - 1.7), Color("#263C50"), true, 0.1)
@@ -223,7 +223,7 @@ func _add_wall_text(value: String, position: Vector3, pixel_size: float, color: 
     var label := Label3D.new()
     label.text = value
     label.position = position
-    label.font_size = 32 if pixel_size > 0.09 else 20
+    label.font_size = 28 if pixel_size > 0.03 else 20
     label.pixel_size = pixel_size
     label.modulate = color
     label.outline_size = 5
