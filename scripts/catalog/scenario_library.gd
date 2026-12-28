@@ -61,6 +61,12 @@ static func get_scenarios(mission_id: StringName) -> Array[Dictionary]:
                 _scenario("Radial velocity", "Radial-velocity discovery sample", defaults.merged({"discovery_method_code": 2.0}, true)),
                 _scenario("Compact worlds", "Transit discoveries · radius ≤ 4 Earth radii", defaults.merged({"discovery_method_code": 1.0, "maximum_radius_earth": 4.0, "maximum_orbital_period_days": 100.0}, true))
             ]
+        &"monsoon_city":
+            scenarios = [
+                _scenario("Baseline neighbourhood", "No added green infrastructure or detention; establish the reference water balance.", defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true)),
+                _scenario("Sponge blocks", "Convert 30% of the site to green infrastructure and add moderate detention.", defaults.merged({"green_infrastructure_pct": 30.0, "detention_storage_m3": 450.0}, true)),
+                _scenario("Intense cloudburst", "Push the same neighbourhood through a shorter, heavier storm.", defaults.merged({"rainfall_mm": 220.0, "storm_duration_h": 1.5}, true))
+            ]
         &"battery_ocv":
             scenarios = [
                 _scenario("APR / charge / 80%", "LiFePO4 · source cell BATT_001", defaults.merged({"battery_index": 1.0, "conditioning_code": 0.0, "soc_percent": 80.0}, true)),
