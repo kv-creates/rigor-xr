@@ -1,0 +1,90 @@
+{
+  "manifest_version": "1.0",
+  "status": "candidate_sources_not_yet_bundled",
+  "rule": "Do not label a scenario as real-world geospatial data until the exact product, coverage, retrieval date, licence and processing are verified. If not verified, use schematic data and label it.",
+  "candidates": [
+    {
+      "id": "nasa_gpm_imerg",
+      "provider": "NASA",
+      "name": "GPM IMERG precipitation",
+      "url": "https://gpm.nasa.gov/data/imerg",
+      "potential_use": "Rainfall time series or gridded precipitation",
+      "verification_required": [
+        "exact product/version",
+        "temporal/spatial coverage",
+        "download/API terms",
+        "redistribution terms",
+        "units and quality flags"
+      ]
+    },
+    {
+      "id": "copernicus_dem",
+      "provider": "Copernicus",
+      "name": "Copernicus DEM",
+      "url": "https://dataspace.copernicus.eu/",
+      "potential_use": "Elevation surface",
+      "verification_required": [
+        "product/version",
+        "resolution",
+        "tile coverage",
+        "licence/attribution",
+        "vertical datum",
+        "processing"
+      ]
+    },
+    {
+      "id": "openstreetmap",
+      "provider": "OpenStreetMap contributors",
+      "name": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "potential_use": "Roads, buildings and mapped drainage features where available",
+      "verification_required": [
+        "ODbL attribution",
+        "extract date",
+        "coverage completeness",
+        "geometry transformations"
+      ]
+    },
+    {
+      "id": "imd",
+      "provider": "India Meteorological Department",
+      "name": "IMD data services",
+      "url": "https://mausam.imd.gov.in/",
+      "potential_use": "Indian rainfall observations and climatology",
+      "verification_required": [
+        "dataset availability",
+        "station metadata",
+        "access terms",
+        "licence",
+        "quality control"
+      ]
+    },
+    {
+      "id": "cwc",
+      "provider": "Central Water Commission",
+      "name": "CWC hydrological data",
+      "url": "https://cwc.gov.in/",
+      "potential_use": "Hydrological context and water-level records where available",
+      "verification_required": [
+        "dataset availability",
+        "station metadata",
+        "access terms",
+        "licence",
+        "temporal coverage"
+      ]
+    },
+    {
+      "id": "isro_bhuvan",
+      "provider": "ISRO NRSC",
+      "name": "Bhuvan geospatial services",
+      "url": "https://bhuvan.nrsc.gov.in/",
+      "potential_use": "Indian geospatial context",
+      "verification_required": [
+        "service terms",
+        "dataset provenance",
+        "redistribution rights",
+        "spatial resolution"
+      ]
+    }
+  ]
+}
