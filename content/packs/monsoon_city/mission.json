@@ -1,0 +1,190 @@
+{
+  "mission_id": "monsoon_city",
+  "version": "0.1.0-design",
+  "title": "MONSOON CITY",
+  "tagline": "Design a neighbourhood that can absorb the storm.",
+  "status": "design_specification",
+  "discipline": [
+    "geography",
+    "environmental_science",
+    "civil_engineering",
+    "data_literacy"
+  ],
+  "audience": {
+    "min_age": 13,
+    "bands": [
+      "secondary",
+      "higher_secondary",
+      "undergraduate"
+    ],
+    "duration_minutes": 12
+  },
+  "learning_objectives": [
+    "Distinguish rainfall, runoff, infiltration, storage and drainage capacity.",
+    "Interpret spatial evidence including elevation, land cover and drainage.",
+    "Predict how a constrained intervention changes runoff pathways and storage.",
+    "Explain uncertainty and limits of a simplified runoff model.",
+    "Transfer the underlying principles to an unfamiliar neighbourhood."
+  ],
+  "runtime_requirements": {
+    "inputs": [
+      "desktop_mouse_keyboard",
+      "openxr_controller"
+    ],
+    "comfort": [
+      "seated_mode",
+      "teleport_or_stationary_navigation",
+      "pause_anytime"
+    ],
+    "fallback": "All essential tasks must be completable in desktop mode."
+  },
+  "model_contract": {
+    "model_id": "educational_cell_runoff_sandbox",
+    "version": "0.1",
+    "status": "not_implemented",
+    "claim_boundary": "Comparative educational sandbox only; not a calibrated flood model, forecast, engineering design or public-safety tool.",
+    "required_inputs": [
+      "rainfall_depth_mm",
+      "rainfall_duration_min",
+      "cell_area_m2",
+      "slope_field",
+      "infiltration_capacity_mm_per_step",
+      "drain_capacity_l_s",
+      "drain_blockage_fraction",
+      "intervention_map"
+    ],
+    "required_outputs": [
+      "surface_water_by_cell",
+      "infiltrated_volume_l",
+      "stored_volume_l",
+      "outflow_volume_l",
+      "overflow_cells",
+      "mass_balance_residual_l"
+    ],
+    "invariant": "rainfall_input + initial_storage = infiltration + final_storage + outflow + residual within declared numerical tolerance",
+    "deterministic": true
+  },
+  "stages": [
+    {
+      "id": "recon",
+      "type": "spatial_exploration",
+      "title": "Field reconnaissance",
+      "required_actions": [
+        "inspect_elevation",
+        "inspect_land_cover",
+        "inspect_drainage",
+        "mark_flow_path"
+      ],
+      "completion": "At least one evidence-backed flow-path hypothesis is recorded."
+    },
+    {
+      "id": "hypothesis",
+      "type": "prediction",
+      "title": "Make a prediction",
+      "required_actions": [
+        "select_claim",
+        "set_confidence",
+        "attach_evidence"
+      ],
+      "completion": "Prediction is locked before simulation."
+    },
+    {
+      "id": "intervention",
+      "type": "spatial_build",
+      "title": "Build an intervention",
+      "required_actions": [
+        "place_intervention",
+        "respect_budget"
+      ],
+      "completion": "At least one intervention is placed within budget."
+    },
+    {
+      "id": "storm",
+      "type": "simulation",
+      "title": "Stress-test the neighbourhood",
+      "required_actions": [
+        "select_storm",
+        "run_model",
+        "inspect_overlay"
+      ],
+      "completion": "Simulation completes and mass balance is displayed."
+    },
+    {
+      "id": "reason",
+      "type": "evidence_review",
+      "title": "Defend the trade-off",
+      "required_actions": [
+        "compare_baseline",
+        "compare_intervention",
+        "write_explanation"
+      ],
+      "completion": "Learner cites at least two evidence items and one model limitation."
+    },
+    {
+      "id": "transfer",
+      "type": "blind_transfer",
+      "title": "A different neighbourhood",
+      "required_actions": [
+        "solve_new_layout",
+        "justify_transfer"
+      ],
+      "completion": "Transfer response is saved without revealing the previous solution."
+    }
+  ],
+  "interventions": [
+    {
+      "id": "permeable_paving",
+      "label": "Permeable paving",
+      "budget_cost": 2,
+      "parameter": "infiltration_capacity"
+    },
+    {
+      "id": "rain_garden",
+      "label": "Rain garden",
+      "budget_cost": 3,
+      "parameter": "local_storage_and_infiltration"
+    },
+    {
+      "id": "retention_tank",
+      "label": "Retention tank",
+      "budget_cost": 4,
+      "parameter": "storage_capacity"
+    },
+    {
+      "id": "drain_upgrade",
+      "label": "Drain upgrade",
+      "budget_cost": 5,
+      "parameter": "drain_capacity"
+    },
+    {
+      "id": "debris_clearance",
+      "label": "Clear drain grate",
+      "budget_cost": 1,
+      "parameter": "drain_blockage_fraction"
+    }
+  ],
+  "evidence_policy": {
+    "allowed_classes": [
+      "measured",
+      "source_processed",
+      "calculated",
+      "simulated",
+      "schematic",
+      "learner_created"
+    ],
+    "mandatory_fields": [
+      "source_id",
+      "source_version",
+      "retrieval_date",
+      "unit",
+      "spatial_or_temporal_coverage",
+      "licence",
+      "processing",
+      "limitations"
+    ],
+    "forbid_unlabelled_synthetic_data": true
+  },
+  "assessment_ref": "rubric.json",
+  "source_manifest_ref": "sources.json",
+  "passport_schema": "rigor.evidence-passport/1.0"
+}
