@@ -223,6 +223,7 @@ func _build_lab() -> void:
     floor.material_override = _material(Color("#132437"), 0.92)
     floor_body.add_child(floor)
     var floor_collision := CollisionShape3D.new()
+    floor_collision.name = "FloorCollision"
     var floor_shape := BoxShape3D.new()
     floor_shape.size = Vector3(8.1, 0.06, 8.1)
     floor_collision.shape = floor_shape

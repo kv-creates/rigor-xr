@@ -407,7 +407,7 @@ func _test_application_flow() -> void:
         _check(lab.get_node_or_null("LabRoomSetDressing") is Node3D, "A real lab room interior should be created for " + String(mission_id))
         var room_shell := lab.get_node_or_null("LabRoomSetDressing") as Node3D
         var floor_body := room_shell.get_node_or_null("WalkableLabFloor") as StaticBody3D if room_shell != null else null
-        _check(floor_body != null and floor_body.get_node_or_null("CollisionShape3D") is CollisionShape3D, "Every lab needs a physical, collision-backed floor: " + String(mission_id))
+        _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every lab needs a physical, collision-backed floor: " + String(mission_id))
         if floor_body != null:
             _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
         var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
