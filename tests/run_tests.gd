@@ -386,6 +386,12 @@ func _test_application_flow() -> void:
                 door_count += 1
         _check(door_count == 10, "The 3D campus must include ten physically enterable specialist laboratory doors.")
         _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
+        var welcome_sign: Label3D
+        for campus_child in campus.get_children():
+            if campus_child is Label3D and (campus_child as Label3D).text == "RIGOR XR":
+                welcome_sign = campus_child as Label3D
+                break
+        _check(welcome_sign != null and absf(wrapf(welcome_sign.rotation.y, -PI, PI) - PI) < 0.01 and welcome_sign.pixel_size <= 0.04, "Atrium welcome sign should face the entrance and use controlled readable scale.")
     if player != null:
         _check(player.get_camera() != null and player.get_camera().current, "Desktop player camera must be active at startup.")
         _check(not player.is_control_enabled(), "Desktop movement should be paused while the launch dashboard has focus.")
@@ -421,6 +427,8 @@ func _test_application_flow() -> void:
         app.call("_toggle_directory")
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
+        var visit_label := campus_hud.get("_room_count") as Label
+        _check(visit_label != null and visit_label.text == "00 / 10 INVESTIGATIONS VISITED", "Campus visit counter should reflect all ten investigations.")
         app.call("_toggle_directory")
         await process_frame
         _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The expedition directory should reopen as a modal overlay.")
