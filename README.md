@@ -1,25 +1,26 @@
 # RIGOR XR
-**The Scientific Discovery & Reproducibility Campus**
+**The Evidence-First Experiential Science Studio**
 
 [![Validation and builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
 
-RIGOR XR is a local-first, multi-room scientific exploration environment for Windows desktop and Android OpenXR headsets. It is designed around a different workflow from a chart dashboard: enter a research campus, physically reach a specialist lab, operate its stations and apparatus, compare a prediction with source evidence, then hand a blind protocol to another learner for independent replication.
+RIGOR XR is a local-first, multi-room scientific investigation environment for Windows desktop and Android OpenXR headsets. A responsive expedition dashboard opens the experience; learners can then enter a navigable 3D research campus, operate specialist apparatus, compare a locked prediction with measured or modelled evidence, and export a reproducible record of the investigation.
 
-**Explore → Operate → Predict → Experiment → Inspect evidence → Replicate.**
+**Discover → Question → Set conditions → Predict → Run → Explain → Preserve evidence.**
 
-## The research campus
+## The expedition dashboard and research campus
 
-The default scene is a 3D campus atrium and specialist-lab corridor, not a mission-selection screen. Nine discipline rooms have physical entrances, room-specific identity, lighting, set dressing, and a navigable interior.
+The app opens on an editorial-style mission directory with live counts, topic search, discipline filtering and evidence-first mission cards. The 3D campus remains a first-class exploration space with physical entrances, room-specific lighting, set dressing and navigable interiors. Ten investigation rooms are available; nine interrogate source-backed datasets or established scientific models, while MONSOON CITY is a clearly labelled schematic teaching model.
 
 Inside each lab:
 - **Instrument console** — access the experiment workspace and operate its parameter controls.
 - **Calibration bay** — choose a named, source-bounded scenario from the scenario deck or adjust the controls manually.
 - **Evidence archive** — inspect the source, evidence class, latest result, assumptions, and model/data limitations.
-- **Replication vault** — use blind protocol export/import to pass the experiment to another learner.
+- **Replication vault** — use blind protocol export/import to pass conditions to another learner, who must make a fresh prediction.
+- **Evidence passport** — export the exact run conditions, locked prediction, result metrics, source label, model version and assumptions as paired JSON and readable text files.
 
 The experiment HUD remains a compact instrument panel. It is not intended to replace the 3D lab with full-screen charts. The room, apparatus, and interaction stations remain the primary environment; plots and metrics are supporting evidence.
 
-## Nine specialist laboratories
+## Ten specialist laboratories and investigations
 
 | Discipline | Laboratory | Scientific experience and evidence |
 |---|---|---|
@@ -32,6 +33,7 @@ The experiment HUD remains a compact instrument panel. It is not intended to rep
 | Hydraulics | **Open-channel flow laboratory** | Inspect seven Brown University OpenFlume PIV profiles with measured velocities and source-reported standard deviations. The horizontal axis remains explicitly sample order because the source has no physical coordinate column. |
 | Astronomy | **Exoplanet archive** | Explore 6,451 confirmed planets in the NASA PSCompPars snapshot, filter discovery method/year/radius/period, and inspect a 3D catalogue atlas. The atlas is schematic, not a solar-system simulator. |
 | Electrochemistry | **Battery diagnostics bay** | Inspect 30 measured 24-hour OCV traces across eight cells and six chemistries. Select cell, conditioning and recorded SOC; compare charge/discharge where the same source pair exists. Missing measurements are rejected, never filled with synthetic traces. |
+| Environmental science | **MONSOON CITY** | Rework a schematic one-hectare neighbourhood for a storm. Compare rainfall, runoff, infiltration, green-infrastructure conversion, detention and drainage against a baseline; the 3D city and storage tank respond to the model. This is a transparent educational water-balance model, not a real location, calibrated flood forecast or engineering tool. |
 
 ## Evidence integrity
 
@@ -43,6 +45,7 @@ The experiment HUD remains a compact instrument panel. It is not intended to rep
 - NIST rate-table markers are labelled as calculated from the reported experimental Arrhenius fit, not independent raw detector readings.
 - NOAA products are distinct time series; USGS records are observations; OpenFlume row order is not claimed as physical depth; NASA's dated composite parameters are not treated as a single self-consistent solution.
 - Calculated beam deflection and Fickian concentration columns are visual explanations of model outputs, not simulated detector data.
+- MONSOON CITY is explicitly labelled as a schematic one-hectare educational model. Its assumptions, water-balance terms, baseline comparison and limits are included in each run result.
 - All procedural 3D apparatus are explicitly labelled schematic / not to scale. They are not claimed to be photos, scans or licensed 3D lab reconstructions.
 
 ## Desktop controls
@@ -92,9 +95,9 @@ Run locally with Godot 4.8.0 Standard:
     godot --headless --xr-mode off --editor --path . --quit
     godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-CI covers source data, reference calculations, all scenario presets, campus creation, nine door areas, first-person player and camera, lab station construction, apparatus, prediction lock, scenario changes, capsule import/export, XR pointer/teleport creation, navigation back to campus and screenshots.
+CI covers source data, reference calculations, all scenario presets, campus creation, ten door areas, first-person player and camera, lab station construction, domain-specific apparatus, prediction lock, scenario changes, blind protocol import/export, evidence-passport file export and validation, XR pointer/teleport creation, navigation back to campus and screenshots.
 
-The visual evidence workflow produces separate source-data charts and a landscape PDF. The application screenshot job launches the real Godot desktop app and captures the campus, mission directory and each lab.
+The visual evidence workflow produces separate source-data charts and a landscape PDF. The application screenshot job launches the real Godot desktop app and captures the expedition dashboard, research campus, mission directory and all ten lab workspaces.
 
 ## Documentation
 

@@ -32,6 +32,11 @@ var _reaction_light: OmniLight3D
 var _beam_segments: Array[MeshInstance3D] = []
 var _diffusion_columns: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
+var _monsoon_water_surface: MeshInstance3D
+var _monsoon_storage_fill: MeshInstance3D
+var _monsoon_status_label: Label3D
+var _monsoon_rain_drops: Array[MeshInstance3D] = []
+var _monsoon_rain_speed := 1.0
 
 
 func _ready() -> void:
@@ -48,6 +53,7 @@ func _ready() -> void:
     _hud.run_requested.connect(_on_run_requested)
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
+    _hud.evidence_passport_requested.connect(_on_export_evidence_passport_requested)
     _hud.ar_requested.connect(func() -> void: ar_requested.emit())
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 
@@ -58,6 +64,8 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _xr_ui_viewport = xr_ui_viewport
     _external_camera = desktop_camera
     _build_cameras(_external_camera)
+    if _mission.mission_id == &"monsoon_city" and is_instance_valid(_desktop_camera):
+        _desktop_camera.set_overview(Vector3(0.0, 0.78, -0.05), 8.1, 0.72, 0.18)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
@@ -354,6 +362,117 @@ func _build_mission_apparatus() -> void:
             var battery_result := _science_adapter.run_experiment(_mission.mission_id, battery_defaults)
             if str(battery_result.get("status", "")) == "ok":
                 EvidenceApparatusScript.build_battery_array(_apparatus_root, int(battery_result.get("visualization_battery_index", 1)))
+        &"monsoon_city":
+            _build_monsoon_city_apparatus()
+
+
+func _build_monsoon_city_apparatus() -> void:
+    # A hand-built schematic city block gives the model a spatial home without
+    # suggesting that its geometry comes from a surveyed neighbourhood.
+    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.08, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.15, 0.055, 0.58), Vector3(0.0, 0.19, 0.0), Color("#293D4A"))
+    _add_box(Vector3(0.58, 0.055, 4.1), Vector3(0.0, 0.20, -0.05), Color("#293D4A"))
+    _add_box(Vector3(0.07, 0.025, 4.0), Vector3(-0.37, 0.23, -0.05), Color("#B6A987"))
+    _add_box(Vector3(0.07, 0.025, 4.0), Vector3(0.37, 0.23, -0.05), Color("#B6A987"))
+    _add_box(Vector3(6.0, 0.025, 0.045), Vector3(0.0, 0.23, 0.0), Color("#B6A987"))
+
+    var block_positions := [
+        Vector3(-1.95, 0.0, -1.25), Vector3(0.0, 0.0, -1.25), Vector3(1.95, 0.0, -1.25),
+        Vector3(-1.95, 0.0, 1.20), Vector3(0.0, 0.0, 1.20), Vector3(1.95, 0.0, 1.20)
+    ]
+    var building_heights := [0.62, 0.94, 0.72, 0.82, 0.58, 1.08]
+    var building_colours := [Color("#8C9AA1"), Color("#718B96"), Color("#B08D70"), Color("#667D8B"), Color("#A0A28B"), Color("#7A91A0")]
+    for index in range(block_positions.size()):
+        var centre: Vector3 = block_positions[index]
+        var height := float(building_heights[index])
+        var size := Vector3(1.12, height, 0.78)
+        _add_box(size, centre + Vector3(0.0, 0.25 + height * 0.5, 0.0), building_colours[index])
+        _add_box(Vector3(1.16, 0.055, 0.82), centre + Vector3(0.0, 0.28 + height, 0.0), Color("#4A6B5B"))
+        _add_box(Vector3(0.78, 0.035, 0.055), centre + Vector3(0.0, 0.47, 0.405), Color("#D0D9D8"))
+        _add_box(Vector3(0.055, 0.31, 0.035), centre + Vector3(-0.36, 0.47, 0.41), Color("#D0D9D8"))
+
+    # Small green courtyards and tree canopies make land-cover interventions visible.
+    for tree_position in [Vector3(-2.7, 0.35, 0.35), Vector3(2.72, 0.35, -0.25), Vector3(-0.92, 0.35, 1.78), Vector3(0.92, 0.35, -1.86)]:
+        _add_box(Vector3(0.24, 0.62, 0.24), tree_position + Vector3(0.0, 0.28, 0.0), Color("#6D6857"))
+        _add_sphere(0.30, tree_position + Vector3(0.0, 0.82, 0.0), Color("#5C9B78"), 0.05)
+
+    _add_box(Vector3(0.62, 0.06, 0.9), Vector3(-2.75, 0.27, -1.35), Color("#5A9E7F"))
+    _add_box(Vector3(0.62, 0.06, 0.9), Vector3(2.75, 0.27, 1.30), Color("#5A9E7F"))
+    _add_box(Vector3(0.88, 0.12, 0.42), Vector3(-2.0, 0.28, 1.95), Color("#377F82"))
+    _add_box(Vector3(0.88, 0.12, 0.42), Vector3(2.0, 0.28, -2.00), Color("#377F82"))
+
+    var tank := MeshInstance3D.new()
+    tank.name = "DetentionStorageTank"
+    var tank_mesh := CylinderMesh.new()
+    tank_mesh.top_radius = 0.23
+    tank_mesh.bottom_radius = 0.23
+    tank_mesh.height = 0.66
+    tank.mesh = tank_mesh
+    tank.material_override = _material(Color("#6B8290"), 0.32)
+    tank.position = Vector3(2.72, 0.63, -1.9)
+    _apparatus_root.add_child(tank)
+    _monsoon_storage_fill = MeshInstance3D.new()
+    _monsoon_storage_fill.name = "StorageVolumeIndicator"
+    var fill_mesh := CylinderMesh.new()
+    fill_mesh.top_radius = 0.19
+    fill_mesh.bottom_radius = 0.19
+    fill_mesh.height = 0.48
+    _monsoon_storage_fill.mesh = fill_mesh
+    _monsoon_storage_fill.material_override = _material(Color("#55B9CF"), 0.28, 0.3)
+    _monsoon_storage_fill.position = Vector3(2.72, 0.43, -1.9)
+    _apparatus_root.add_child(_monsoon_storage_fill)
+
+    _monsoon_water_surface = MeshInstance3D.new()
+    _monsoon_water_surface.name = "ModelledStreetWater"
+    var water_mesh := BoxMesh.new()
+    water_mesh.size = Vector3(5.75, 0.035, 3.72)
+    _monsoon_water_surface.mesh = water_mesh
+    var water_material := _material(Color(0.18, 0.57, 0.75, 0.48), 0.18, 0.22)
+    water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    water_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    _monsoon_water_surface.material_override = water_material
+    _monsoon_water_surface.position = Vector3(0.0, 0.27, -0.05)
+    _monsoon_water_surface.visible = false
+    _apparatus_root.add_child(_monsoon_water_surface)
+
+    var title := Label3D.new()
+    title.text = "MONSOON CITY  /  SCHEMATIC 1 ha CATCHMENT"
+    title.font_size = 20
+    title.pixel_size = 0.0042
+    title.modulate = Color("#8DE0CD")
+    title.position = Vector3(0.0, 2.62, -0.18)
+    _apparatus_root.add_child(title)
+    var subtitle := Label3D.new()
+    subtitle.text = "ROOFS  ·  STREETS  ·  GREEN SPACE  ·  STORAGE  ·  DRAINAGE"
+    subtitle.font_size = 11
+    subtitle.pixel_size = 0.004
+    subtitle.modulate = Color("#BED0D8")
+    subtitle.position = Vector3(0.0, 2.39, -0.18)
+    _apparatus_root.add_child(subtitle)
+
+    _monsoon_status_label = Label3D.new()
+    _monsoon_status_label.text = "AWAITING STORM RUN  /  MODEL OUTPUT ONLY"
+    _monsoon_status_label.font_size = 12
+    _monsoon_status_label.pixel_size = 0.004
+    _monsoon_status_label.modulate = Color("#F0CD8A")
+    _monsoon_status_label.position = Vector3(0.0, 0.40, 2.15)
+    _apparatus_root.add_child(_monsoon_status_label)
+
+    var random_seed := 241
+    for index in range(28):
+        random_seed = int((random_seed * 1103515245 + 12345) & 0x7fffffff)
+        var x := -2.85 + float(random_seed % 570) / 100.0
+        random_seed = int((random_seed * 1103515245 + 12345) & 0x7fffffff)
+        var z := -2.05 + float(random_seed % 410) / 100.0
+        var drop := MeshInstance3D.new()
+        var drop_mesh := BoxMesh.new()
+        drop_mesh.size = Vector3(0.012, 0.11, 0.012)
+        drop.mesh = drop_mesh
+        drop.material_override = _material(Color("#75CDE4"), 0.24, 0.22)
+        drop.position = Vector3(x, 1.55 + float(index % 6) * 0.17, z)
+        _apparatus_root.add_child(drop)
+        _monsoon_rain_drops.append(drop)
 
 
 func _default_mission_parameters() -> Dictionary:
@@ -573,12 +692,44 @@ func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> vo
         _update_beam_deflection(float(result.metrics.get("midspan_deflection_mm", 0.0)))
     elif _mission.mission_id == &"diffusion":
         _update_diffusion_field(result.get("series", []))
+    elif _mission.mission_id == &"monsoon_city":
+        _update_monsoon_city(result)
 
 
 func _process(delta: float) -> void:
     if is_instance_valid(_pendulum_rig) and _pendulum_period > 0.0:
         _visual_elapsed += delta
         _pendulum_rig.rotation.z = _pendulum_amplitude * cos(TAU * _visual_elapsed / _pendulum_period)
+    if _mission != null and _mission.mission_id == &"monsoon_city":
+        for index in range(_monsoon_rain_drops.size()):
+            var drop := _monsoon_rain_drops[index]
+            if not is_instance_valid(drop):
+                continue
+            drop.position.y -= delta * _monsoon_rain_speed * (1.2 + float(index % 4) * 0.18)
+            if drop.position.y < 0.25:
+                drop.position.y = 2.25 + float(index % 5) * 0.15
+
+
+func _update_monsoon_city(result: Dictionary) -> void:
+    if not is_instance_valid(_monsoon_water_surface):
+        return
+    var metrics: Dictionary = result.get("metrics", {})
+    var runoff := maxf(float(metrics.get("generated_runoff_m3", 0.0)), 0.0)
+    var overflow := maxf(float(metrics.get("overflow_volume_m3", 0.0)), 0.0)
+    var rainfall := maxf(float(metrics.get("rainfall_volume_m3", 1.0)), 1.0)
+    var flood_fraction := clampf(overflow / rainfall, 0.0, 0.72)
+    _monsoon_water_surface.visible = overflow > 1.0
+    _monsoon_water_surface.scale = Vector3(0.48 + flood_fraction * 0.72, 1.0, 0.48 + flood_fraction * 0.72)
+    _monsoon_water_surface.position.y = 0.27 + flood_fraction * 0.035
+    _monsoon_rain_speed = 0.8 + clampf(float(metrics.get("rainfall_volume_m3", 0.0)) / 2400.0, 0.0, 1.0) * 1.8
+    if is_instance_valid(_monsoon_storage_fill):
+        var fill_fraction := clampf(float(metrics.get("detention_fill_fraction", 0.0)), 0.0, 1.0)
+        _monsoon_storage_fill.visible = fill_fraction > 0.01
+        _monsoon_storage_fill.scale.y = maxf(fill_fraction, 0.025)
+        _monsoon_storage_fill.position.y = 0.19 + 0.24 * maxf(fill_fraction, 0.025)
+    if is_instance_valid(_monsoon_status_label):
+        _monsoon_status_label.text = str(metrics.get("model_status", "MODEL RUN COMPLETE")) + "  /  " + String.num(overflow, 0) + " m³ MODELLED OVERFLOW"
+        _monsoon_status_label.modulate = Color("#F0CD8A") if overflow > 0.0 else Color("#8DE0CD")
 
 
 func _update_beam_deflection(deflection_mm: float) -> void:
@@ -702,6 +853,7 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
         EvidenceApparatusScript.update_earthquake_markers(_earthquake_globe, result.get("visualization_events", []))
     elif mission_id == &"openflume_piv":
         EvidenceApparatusScript.draw_openflume_profile(_apparatus_root, int(round(float(parameters.get("gate_condition_code", 22.0)))))
+    result["parameters"] = parameters.duplicate(true)
     _last_result = result.duplicate(true)
     _hud.show_result(result)
     _apply_apparatus_response(parameters, result)
@@ -726,6 +878,98 @@ func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionar
         _hud.show_notice("BLIND PROTOCOL EXPORTED  /  " + path)
     else:
         _hud.show_notice("CAPSULE EXPORT FAILED  /  " + str(saved.get("message", "Unknown error.")))
+
+
+func _on_export_evidence_passport_requested() -> void:
+    if _mission == null or _last_result.is_empty() or str(_last_result.get("status", "")) != "ok":
+        _hud.show_notice("RUN A VALID INVESTIGATION BEFORE EXPORTING ITS EVIDENCE PASSPORT.")
+        return
+    var directory := "user://evidence_passports"
+    var absolute_directory := ProjectSettings.globalize_path(directory)
+    var make_dir_error := DirAccess.make_dir_recursive_absolute(absolute_directory)
+    if make_dir_error != OK and make_dir_error != ERR_ALREADY_EXISTS:
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  " + error_string(make_dir_error))
+        return
+
+    var created_at := Time.get_datetime_string_from_system(true)
+    var safe_timestamp := created_at.replace(":", "-").replace("+", "_")
+    var base_path := directory.path_join(String(_mission.mission_id) + "_" + safe_timestamp)
+    var metrics: Dictionary = _last_result.get("metrics", {})
+    var assumptions: Array = _last_result.get("assumptions", [])
+    var passport := {
+        "schema": "rigor-xr.evidence-passport",
+        "schema_version": "1.0.0",
+        "created_at": created_at,
+        "mission": {
+            "id": String(_mission.mission_id),
+            "title": _mission.title,
+            "discipline": _mission.discipline,
+            "learning_outcome": _mission.learning_outcome
+        },
+        "prediction": _prediction.duplicate(true),
+        "conditions": _last_result.get("parameters", _default_mission_parameters()).duplicate(true),
+        "result": {
+            "status": _last_result.get("status", ""),
+            "summary": _last_result.get("summary", ""),
+            "metrics": metrics.duplicate(true),
+            "assumptions": assumptions.duplicate(true),
+            "evidence_source": _last_result.get("evidence_source", ""),
+            "model_version": _last_result.get("model_version", "")
+        }
+    }
+
+    var json_path := base_path + ".json"
+    var json_file := FileAccess.open(json_path, FileAccess.WRITE)
+    if json_file == null:
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  " + error_string(FileAccess.get_open_error()))
+        return
+    json_file.store_string(JSON.stringify(passport, "\t") + "\n")
+    json_file.close()
+    if not FileAccess.file_exists(json_path):
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  JSON FILE WAS NOT CREATED.")
+        return
+
+    var report := PackedStringArray()
+    report.append("# RIGOR XR — Evidence Passport")
+    report.append("")
+    report.append("Created: " + created_at)
+    report.append("Mission: " + _mission.title + " (" + String(_mission.mission_id) + ")")
+    report.append("Discipline: " + _mission.discipline)
+    report.append("")
+    report.append("## Prediction")
+    report.append(str(_prediction.get("statement", "No prediction recorded.")))
+    report.append("")
+    report.append("## Conditions")
+    for key: Variant in passport.conditions:
+        report.append("- " + str(key).replace("_", " ") + ": " + str(passport.conditions[key]))
+    report.append("")
+    report.append("## Result")
+    report.append(str(passport.result.summary))
+    report.append("")
+    report.append("## Reported metrics")
+    for key: Variant in metrics:
+        var value: Variant = metrics[key]
+        if not (value is Array or value is Dictionary):
+            report.append("- " + str(key).replace("_", " ") + ": " + str(value))
+    report.append("")
+    report.append("## Evidence source")
+    report.append(str(passport.result.evidence_source))
+    report.append("")
+    report.append("## Model version")
+    report.append(str(passport.result.model_version))
+    report.append("")
+    report.append("## Assumptions and limits")
+    for assumption: Variant in assumptions:
+        report.append("- " + str(assumption))
+
+    var text_path := base_path + ".txt"
+    var text_file := FileAccess.open(text_path, FileAccess.WRITE)
+    if text_file != null:
+        text_file.store_string("\n".join(report) + "\n")
+        text_file.close()
+        _hud.show_notice("EVIDENCE PASSPORT SAVED  /  JSON + TEXT  /  " + json_path)
+    else:
+        _hud.show_notice("EVIDENCE PASSPORT SAVED AS JSON  /  TEXT SIDECAR FAILED  /  " + json_path)
 
 
 func _on_import_protocol_requested() -> void:

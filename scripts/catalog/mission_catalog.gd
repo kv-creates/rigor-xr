@@ -80,6 +80,19 @@ static func get_all() -> Array[RigorMissionDefinition]:
             {"id":"soc_percent","label":"Target state of charge","unit":"%","min":0.0,"max":100.0,"step":1.0,"default":80.0,"options":[{"value":0,"label":"0% SOC"},{"value":20,"label":"20% SOC"},{"value":40,"label":"40% SOC"},{"value":50,"label":"50% SOC"},{"value":60,"label":"60% SOC"},{"value":80,"label":"80% SOC"},{"value":100,"label":"100% SOC"}]}
         ], "30 REAL 24-HOUR OCV MEASUREMENTS / 8 CELLS / 6 CHEMISTRIES", "Voicila et al. / IEEE DataPort DOI 10.21227/651q-8v82 / CC BY 4.0"))
 
+    missions.append(_create_mission(&"monsoon_city", "MONSOON CITY — Design for the storm", "ENVIRONMENTAL SCIENCE",
+        "A one-hectare schematic neighbourhood faces an intense monsoon event. Test how surface cover, green infrastructure, infiltration, detention and drainage change the neighbourhood water balance. The city is an educational model, not a mapped real location or a flood forecast.",
+        "Trace rainfall into runoff, infiltration, storage and drainage; compare a baseline with an intervention; explain trade-offs and the limits of a simplified catchment model.",
+        [
+            {"id":"rainfall_mm","label":"Storm rainfall","unit":"mm","min":30.0,"max":240.0,"step":5.0,"default":120.0},
+            {"id":"storm_duration_h","label":"Storm duration","unit":"h","min":1.0,"max":6.0,"step":0.5,"default":3.0},
+            {"id":"impervious_pct","label":"Hard surface cover","unit":"%","min":20.0,"max":90.0,"step":1.0,"default":72.0},
+            {"id":"green_infrastructure_pct","label":"Green infrastructure area","unit":"% of site","min":0.0,"max":50.0,"step":1.0,"default":18.0},
+            {"id":"soil_infiltration_mm_h","label":"Soil infiltration capacity","unit":"mm/h","min":2.0,"max":60.0,"step":1.0,"default":18.0},
+            {"id":"detention_storage_m3","label":"Detention storage","unit":"m³","min":0.0,"max":900.0,"step":10.0,"default":250.0},
+            {"id":"drainage_capacity_m3_h","label":"Drainage capacity","unit":"m³/h","min":100.0,"max":1600.0,"step":25.0,"default":200.0}
+        ], "SCHEMATIC CATCHMENT / EXPLICIT WATER-BALANCE MODEL", "RIGOR educational catchment model v1.0 / no external site observations"))
+
     return missions
 
 
