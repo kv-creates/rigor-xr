@@ -82,7 +82,7 @@ func _build_campus() -> void:
     var room_order := [
         &"pendulum", &"beam", &"reaction_landscape", &"diffusion",
         &"climate_co2", &"earthquake_catalog", &"openflume_piv",
-        &"exoplanet_population", &"battery_ocv"
+        &"exoplanet_population", &"battery_ocv", &"monsoon_city"
     ]
     var row_positions := [-5.0, -15.0, -25.0, -35.0, -45.0]
     for index in range(room_order.size()):
@@ -113,12 +113,12 @@ func _build_atrium() -> void:
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
     _add_box(Vector3(18.0, 0.08, 0.12), Vector3(0.0, 3.05, 2.6), Color("#5CCBD7"), true, 1.1)
 
-    _add_wall_text("RIGOR XR", Vector3(0.0, 2.75, 7.8), 0.034, Color("#E9F2FA"))
-    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS", Vector3(0.0, 2.28, 7.78), 0.016, Color("#92B1C6"))
+    _add_wall_text("RIGOR XR", Vector3(0.0, 2.75, 7.8), 0.16, Color("#E9F2FA"))
+    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.28, 7.78), 0.042, Color("#92B1C6"))
     _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
     _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.75, 4.2), 0.022, Color("#69D9E6"))
-    _add_wall_text("9 LABS  /  OPEN DATA  /  BLIND REPLICATION", Vector3(0.0, 1.42, 4.2), 0.012, Color("#A9BBC9"))
+    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.75, 4.2), 0.06, Color("#69D9E6"))
+    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.42, 4.2), 0.032, Color("#A9BBC9"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
@@ -148,6 +148,7 @@ func _build_corridor() -> void:
         light.light_energy = 0.32
         light.omni_range = 5.5
         add_child(light)
+
 
 
 
@@ -251,6 +252,7 @@ func _accent_for(mission_id: StringName) -> Color:
         &"openflume_piv": return Color("#5DA7E8")
         &"exoplanet_population": return Color("#A997E5")
         &"battery_ocv": return Color("#A7C86D")
+        &"monsoon_city": return Color("#69C5A6")
     return Color("#64C9D8")
 
 
@@ -258,7 +260,7 @@ func _add_wall_text(value: String, position: Vector3, pixel_size: float, color: 
     var label := Label3D.new()
     label.text = value
     label.position = position
-    label.font_size = 28 if pixel_size > 0.03 else 20
+    label.font_size = 32 if pixel_size > 0.09 else 20
     label.pixel_size = pixel_size
     label.modulate = color
     label.outline_size = 5
