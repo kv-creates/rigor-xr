@@ -29,7 +29,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion and _dragging:
         var motion := event as InputEventMouseMotion
         _yaw -= motion.relative.x * mouse_sensitivity
-        _pitch = clampf(_pitch + motion.relative.y * mouse_sensitivity, -0.65, 0.35)
+        _pitch = clampf(_pitch + motion.relative.y * mouse_sensitivity, -0.65, 0.90)
         _sync_transform()
 
 
@@ -46,3 +46,11 @@ func _sync_transform() -> void:
     )
     global_position = target + direction * distance
     look_at(target, Vector3.UP)
+
+
+func set_overview(point: Vector3, distance_value: float, pitch_value: float, yaw_value: float = 0.0) -> void:
+    target = point
+    distance = clampf(distance_value, 2.5, 12.0)
+    _pitch = clampf(pitch_value, -0.65, 0.90)
+    _yaw = yaw_value
+    _sync_transform()
