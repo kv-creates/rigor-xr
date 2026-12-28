@@ -45,7 +45,7 @@ func _near(actual: float, expected: float, tolerance: float, message: String) ->
 
 func _test_mission_catalog() -> void:
     var missions: Array = MissionCatalogScript.get_all()
-    _check(missions.size() == 9, "Expected exactly nine evidence-backed mission tracks.")
+    _check(missions.size() == 10, "Expected ten evidence-backed and model-backed investigation tracks.")
     var seen_ids: Dictionary = {}
     for mission in missions:
         _check(mission.is_valid(), "Mission definition failed validation: " + String(mission.mission_id))
@@ -138,6 +138,30 @@ func _test_science_models() -> void:
     })
     _check(transit_exoplanets.status == "ok", "Transit-only exoplanet filter should return archive records.")
     _check(int(transit_exoplanets.metrics.filtered_planet_count) < int(exoplanets.metrics.filtered_planet_count), "Discovery-method filter should reduce the NASA catalogue population.")
+
+    var monsoon_defaults := {
+        "rainfall_mm": 120.0,
+        "storm_duration_h": 3.0,
+        "impervious_pct": 72.0,
+        "green_infrastructure_pct": 18.0,
+        "soil_infiltration_mm_h": 18.0,
+        "detention_storage_m3": 250.0,
+        "drainage_capacity_m3_h": 200.0
+    }
+    var monsoon_baseline := science.run_experiment(&"monsoon_city", monsoon_defaults.merged({"green_infrastructure_pct": 0.0, "detention_storage_m3": 0.0}, true))
+    var monsoon_design := science.run_experiment(&"monsoon_city", monsoon_defaults)
+    _check(monsoon_baseline.status == "ok" and monsoon_design.status == "ok", "MONSOON CITY should calculate baseline and intervention water balances.")
+    _check(float(monsoon_design.metrics.generated_runoff_m3) < float(monsoon_baseline.metrics.generated_runoff_m3), "Green infrastructure conversion should reduce modelled generated runoff in the default scenario.")
+    _check(float(monsoon_design.metrics.overflow_volume_m3) <= float(monsoon_baseline.metrics.overflow_volume_m3), "Added detention should not increase modelled event overflow.")
+    _check(float(monsoon_design.metrics.detention_used_m3) <= float(monsoon_design.metrics.detention_storage_m3), "Modelled detention use must never exceed installed capacity.")
+    var rainfall_balance := float(monsoon_design.metrics.rainfall_volume_m3)
+    var accounted_balance := float(monsoon_design.metrics.generated_runoff_m3) + float(monsoon_design.metrics.infiltrated_volume_m3) + float(monsoon_design.metrics.other_surface_retention_m3)
+    _check(absf(rainfall_balance - accounted_balance) < 0.001, "The catchment's rainfall, infiltration, runoff and surface-retention terms must close the event water balance.")
+    _check(float(monsoon_design.metrics.detention_fill_fraction) > 0.0, "The default storm should visibly use some detention volume.")
+    _check(float(monsoon_baseline.metrics.overflow_volume_m3) > float(monsoon_design.metrics.overflow_volume_m3), "The intervention should reduce default modelled overflow relative to the baseline.")
+    _check(monsoon_design.assumptions.size() >= 5 and str(monsoon_design.evidence_source).contains("schematic"), "MONSOON CITY must disclose model assumptions and schematic provenance.")
+    var invalid_monsoon := science.run_experiment(&"monsoon_city", monsoon_defaults.merged({"green_infrastructure_pct": 80.0}, true))
+    _check(invalid_monsoon.status == "error", "MONSOON CITY must reject green infrastructure area above impervious site coverage.")
 
     var battery := science.run_experiment(&"battery_ocv", {
         "battery_index": 1.0,
@@ -340,18 +364,26 @@ func _test_application_flow() -> void:
     var dashboard := app.get_node_or_null("DesktopOverlay/MissionDirectory") as RigorDashboard
     _check(campus != null, "Playable 3D research campus must be the default scene.")
     _check(player != null, "Desktop first-person researcher controller must be created.")
-    _check(campus_hud != null and campus_hud.visible, "Campus field HUD should be visible on the playable start screen.")
-    _check(dashboard != null and not dashboard.visible, "The mission directory should be an optional overlay, not the whole experience.")
+    _check(campus_hud != null and not campus_hud.visible, "Campus HUD should stay out of the way on the launch dashboard.")
+    _check(dashboard != null and dashboard.visible, "The expedition directory should be the first screen on launch.")
+    if dashboard != null:
+        var launch_grid := dashboard.get("_mission_grid") as GridContainer
+        var first_card := launch_grid.get_child(0) as RigorMissionCard if launch_grid != null and launch_grid.get_child_count() > 0 else null
+        var featured_mission := first_card.get("_mission") as RigorMissionDefinition if first_card != null else null
+        _check(featured_mission != null and featured_mission.mission_id == &"monsoon_city", "MONSOON CITY should be the featured first investigation in the launch directory.")
+    if player != null:
+        var initial_forward := -(player.global_basis.z)
+        _check(initial_forward.dot(Vector3(0.0, 0.0, 1.0)) > 0.95, "The walkable campus should open facing the welcome atrium.")
     if campus != null:
         var door_count := 0
         for child in campus.get_children():
             if child is Area3D and (child as Area3D).is_in_group("rigor_interactable") and (child as Node).has_meta("rigor_mission_id"):
                 door_count += 1
-        _check(door_count == 9, "The 3D campus must include nine physically enterable specialist laboratory doors.")
+        _check(door_count == 10, "The 3D campus must include ten physically enterable specialist laboratory doors.")
         _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
     if player != null:
         _check(player.get_camera() != null and player.get_camera().current, "Desktop player camera must be active at startup.")
-        _check(player.is_control_enabled(), "Desktop researcher movement should be active at startup.")
+        _check(not player.is_control_enabled(), "Desktop movement should be paused while the launch dashboard has focus.")
 
     var xr_session := app.get("_xr_session") as RigorXRSession
     _check(xr_session != null and xr_session.has_method("enable_passthrough") and xr_session.has_method("disable_passthrough"), "XR session must expose capability-gated mixed-reality controls.")
@@ -380,14 +412,18 @@ func _test_application_flow() -> void:
             _check(right_pointer.get_node_or_null("UIRay") is RayCast3D, "Right pointer must include a raycast.")
 
     if campus != null and dashboard != null:
+        _check(dashboard.visible and not campus_hud.visible, "Launch dashboard should be visible above the 3D campus.")
         app.call("_toggle_directory")
         await process_frame
-        _check(dashboard.visible and not campus_hud.visible, "Mission directory should open over the 3D campus.")
+        _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
         app.call("_toggle_directory")
         await process_frame
-        _check(not dashboard.visible and campus_hud.visible, "Closing the directory should return to the walkable campus.")
+        _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The expedition directory should reopen as a modal overlay.")
+        app.call("_toggle_directory")
+        await process_frame
+        _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "The campus should be playable after the directory is dismissed.")
 
-    var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
+    var mission_ids: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv", &"monsoon_city"]
     for mission_id: StringName in mission_ids:
         var mission_spawn := campus.get_mission_spawn(mission_id) if campus != null else Transform3D.IDENTITY
         _check(mission_spawn.origin.length() > 1.0, "Every mission needs a distinct valid world-space entry spawn: " + String(mission_id))
@@ -445,7 +481,12 @@ func _test_application_flow() -> void:
                     has_import_action = has_import_action or station_button.text == "IMPORT BLIND PROTOCOL"
                 _check(has_export_action and has_import_action, "Replication vault must expose real blind protocol export/import actions.")
 
-        if mission_id == &"climate_co2":
+        if mission_id == &"monsoon_city":
+            var overview_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera
+            _check(overview_camera != null and float(overview_camera.get("_pitch")) >= 0.6 and overview_camera.distance >= 7.5, "MONSOON CITY should use a raised overview camera to keep the full district readable.")
+            _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
+            _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
+        elif mission_id == &"climate_co2":
             _check(apparatus.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ source visualisation should exist.")
         elif mission_id == &"earthquake_catalog":
             _check(apparatus.get_node_or_null("EarthquakeGlobe") is MeshInstance3D, "Earthquake 3D globe should be created.")
@@ -468,6 +509,8 @@ func _test_application_flow() -> void:
         if scenario_definitions.size() > 0:
             _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[0].parameters, "The initially selected scenario must match the active experiment parameters.")
         _check(hud.has_signal("ar_requested"), "AR / passthrough option should be available inside the XR-capable lab HUD.")
+        _check(hud.has_signal("evidence_passport_requested"), "Every lab should expose an evidence passport export action.")
+        _check((hud.get("_passport_button") as Button).disabled, "An evidence passport must remain disabled until a result exists.")
 
         var defaults: Dictionary = {}
         for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
@@ -485,6 +528,36 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
         _check(hud.get("_chart") != null, "Evidence chart should be attached for " + String(mission_id))
+        _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
+        if mission_id == &"monsoon_city":
+            lab.call("_on_export_evidence_passport_requested")
+            var notice := hud.get("_notice_label") as Label
+            _check(notice != null and notice.text.contains("JSON + TEXT"), "MONSOON CITY should export both JSON and human-readable evidence passport files.")
+            var passport_directory := ProjectSettings.globalize_path("user://evidence_passports")
+            var passport_files := DirAccess.get_files_at(passport_directory)
+            var json_filename := ""
+            var text_filename := ""
+            for filename: String in passport_files:
+                if filename.begins_with("monsoon_city_") and filename.ends_with(".json"):
+                    json_filename = filename
+                elif filename.begins_with("monsoon_city_") and filename.ends_with(".txt"):
+                    text_filename = filename
+            _check(not json_filename.is_empty() and not text_filename.is_empty(), "Evidence passport JSON and text sidecar should exist.")
+            if not json_filename.is_empty():
+                var passport_file := FileAccess.open(passport_directory.path_join(json_filename), FileAccess.READ)
+                if passport_file != null:
+                    var parsed := JSON.new()
+                    var parse_error := parsed.parse(passport_file.get_as_text())
+                    passport_file.close()
+                    _check(parse_error == OK and parsed.data is Dictionary, "Evidence passport JSON should be parseable.")
+                    if parse_error == OK and parsed.data is Dictionary:
+                        var passport_data: Dictionary = parsed.data
+                        _check(str(passport_data.get("schema", "")) == "rigor-xr.evidence-passport", "Evidence passport should identify its versioned schema.")
+                        _check(str(passport_data.get("mission", {}).get("id", "")) == "monsoon_city", "Evidence passport should preserve the mission identity.")
+                        _check(str(passport_data.get("prediction", {}).get("statement", "")) == "Automated test prediction", "Evidence passport should preserve the locked prediction.")
+            for filename: String in passport_files:
+                if filename.begins_with("monsoon_city_"):
+                    DirAccess.remove_absolute(passport_directory.path_join(filename))
         var hud_margin := hud.get_child(0) as MarginContainer
         var workspace_row := hud_margin.get_child(0) as HBoxContainer if hud_margin != null else null
         var stage_gap := workspace_row.get_node_or_null("Visible3DStageGap") as Control if workspace_row != null else null
@@ -512,6 +585,7 @@ func _test_application_flow() -> void:
                 selector.item_selected.emit(next_index)
         _check(prediction_input.editable, "Changing parameter values must clear the old prediction.")
         _check((lab.get("_prediction") as Dictionary).is_empty(), "Changing parameters must clear the stored prediction.")
+        _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
         var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
         hud.apply_blind_protocol(imported)
         _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction.")
