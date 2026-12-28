@@ -1,116 +1,88 @@
-# RIGOR XR
-**The Evidence-First Experiential Science Studio**
+# RIGOR XR — Spatial Learning Studio
 
-[![Validation and builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+**Learn by stepping inside.**
 
-RIGOR XR is a local-first, multi-room scientific investigation environment for Windows desktop and Android OpenXR headsets. A responsive expedition dashboard opens the experience; learners can then enter a navigable 3D research campus, operate specialist apparatus, compare a locked prediction with measured or modelled evidence, and export a reproducible record of the investigation.
+RIGOR XR is a local-first spatial learning prototype for the REALMS 2.0 EDU-01 challenge: virtual exploration, experiential learning, interactive 3D models and assessment. It is designed around a simple learner journey rather than a catalogue of technical demonstrations.
 
-**Discover → Question → Set conditions → Predict → Run → Explain → Preserve evidence.**
+## The learning loop
 
-## The expedition dashboard and research campus
+1. **Step inside** — enter a spatial world and inspect a life-sized or scaled 3D model.
+2. **Try something** — change a condition, design choice or physical setting.
+3. **See the world respond** — the 3D scene changes as the underlying model runs.
+4. **Show mastery** — complete a short concept check tied to the experience.
+5. **Keep progress** — mastery is saved locally and reflected in the learner's path.
 
-The app opens on an editorial-style mission directory with live counts, topic search, discipline filtering and evidence-first mission cards. The 3D campus remains a first-class exploration space with physical entrances, room-specific lighting, set dressing and navigable interiors. Ten investigation rooms are available; nine interrogate source-backed datasets or established scientific models, while MONSOON CITY is a clearly labelled schematic teaching model.
+## Four guided learning worlds
 
-Inside each lab:
-- **Instrument console** — access the experiment workspace and operate its parameter controls.
-- **Calibration bay** — choose a named, source-bounded scenario from the scenario deck or adjust the controls manually.
-- **Evidence archive** — inspect the source, evidence class, latest result, assumptions, and model/data limitations.
-- **Replication vault** — use blind protocol export/import to pass conditions to another learner, who must make a fresh prediction.
-- **Evidence passport** — export the exact run conditions, locked prediction, result metrics, source label, model version and assumptions as paired JSON and readable text files.
-
-The experiment HUD remains a compact instrument panel. It is not intended to replace the 3D lab with full-screen charts. The room, apparatus, and interaction stations remain the primary environment; plots and metrics are supporting evidence.
-
-## Ten specialist laboratories and investigations
-
-| Discipline | Laboratory | Scientific experience and evidence |
+| World | The challenge | What learners do |
 |---|---|---|
-| Physics | **Pendulum dynamics** | Adjustable physical pendulum rig. The bob swings using the calculated finite-amplitude period and selected initial angle. Compare the small-angle approximation with the elliptic-integral solution and the separate 6,000-row PASCO rotary-sensor trace. |
-| Engineering | **Beam mechanics** | Simply supported beam and central load. Eighteen beam segments visibly deflect from the Euler–Bernoulli result; a separately labelled real cantilever acceleration trace provides a second experiment for comparison, not false direct validation. |
-| Chemistry | **Reaction kinetics** | NIST shock-tube reaction record. Temperature changes the Arrhenius result and reaction indicator; NIST's fit-derived table values remain clearly labelled as calculated from the published fit. |
-| Biophysics | **Diffusion chamber** | A transparent chamber displays 41 columns driven by the calculated Fickian concentration profile. Published Alexa 647 diffusion coefficients with uncertainty remain a separate source panel. |
-| Climate science | **Atmospheric CO₂ observatory** | Explore NOAA Mauna Loa monthly observations, the processed trend and the distinct global marine-surface record. The mission is observational analysis, not a climate forecast. |
-| Geoscience | **Seismic globe** | Explore 14,477 USGS ComCat-derived magnitude-6+ event records on a 3D globe, filter time and magnitude, and inspect catalogue distribution. Not an earthquake prediction tool. |
-| Hydraulics | **Open-channel flow laboratory** | Inspect seven Brown University OpenFlume PIV profiles with measured velocities and source-reported standard deviations. The horizontal axis remains explicitly sample order because the source has no physical coordinate column. |
-| Astronomy | **Exoplanet archive** | Explore 6,451 confirmed planets in the NASA PSCompPars snapshot, filter discovery method/year/radius/period, and inspect a 3D catalogue atlas. The atlas is schematic, not a solar-system simulator. |
-| Electrochemistry | **Battery diagnostics bay** | Inspect 30 measured 24-hour OCV traces across eight cells and six chemistries. Select cell, conditioning and recorded SOC; compare charge/discharge where the same source pair exists. Missing measurements are rejected, never filled with synthetic traces. |
-| Environmental science | **MONSOON CITY** | Rework a schematic one-hectare neighbourhood for a storm. Compare rainfall, runoff, infiltration, green-infrastructure conversion, detention and drainage against a baseline; the 3D city and storage tank respond to the model. This is a transparent educational water-balance model, not a real location, calibrated flood forecast or engineering tool. |
+| **City Under Rain** | Can you keep a neighbourhood above water? | Rework hard surfaces, green spaces, water storage and drainage, then observe how the modelled storm response changes. |
+| **Bridge Builder** | Can your bridge carry the load? | Change span, material stiffness and load; watch the beam physically deflect. |
+| **The Moving Swing** | What changes the rhythm of a swing? | Change rope length, starting angle and gravity; watch a live pendulum animation. |
+| **Particle Playground** | How do tiny particles spread? | Change movement rate and elapsed time; watch the 3D concentration field evolve. |
 
-## Evidence integrity
+The previous specialist research catalogue is no longer part of the student-facing experience. Existing calculation and data implementations remain in the repository as internal research assets; they are not presented as separate student lessons.
 
-- Source observations, calculated scientific models, schematic apparatus and experiment protocols are separate data classes.
-- No fabricated sensor readings are presented as laboratory measurements.
-- The PASCO pendulum CSV is included unchanged under Apache-2.0.
-- The cantilever beam trace is a documented 40:1 row selection of real measured acceleration data under CC BY-SA 4.0. Its different support condition is stated.
-- The Alexa 647 coefficients and uncertainty are transcribed from a CC BY 4.0 paper table.
-- NIST rate-table markers are labelled as calculated from the reported experimental Arrhenius fit, not independent raw detector readings.
-- NOAA products are distinct time series; USGS records are observations; OpenFlume row order is not claimed as physical depth; NASA's dated composite parameters are not treated as a single self-consistent solution.
-- Calculated beam deflection and Fickian concentration columns are visual explanations of model outputs, not simulated detector data.
-- MONSOON CITY is explicitly labelled as a schematic one-hectare educational model. Its assumptions, water-balance terms, baseline comparison and limits are included in each run result.
-- All procedural 3D apparatus are explicitly labelled schematic / not to scale. They are not claimed to be photos, scans or licensed 3D lab reconstructions.
+## Educator view
 
-## Desktop controls
+The dashboard includes a device-local educator view that summarises world completion, preserves the learner's prediction, chosen settings, model outcome, all three understanding-check responses and attempt counts, shows the learning goal for each world, and makes the scope and limitations of each model explicit. This is a prototype progress review for a shared device: it does not yet provide named learner profiles, class rosters, multi-device sync or a teacher cloud dashboard.
 
-| Input | Action |
-|---|---|
-| W / A / S / D | Walk through the campus and lab |
-| Shift | Sprint |
-| Space | Step / jump |
-| Hold right mouse button and move | Look around |
-| E | Interact with the focused door or lab station |
-| Tab | Open/close the mission directory |
-| F1 | Open the field guide |
-| Esc | Release the mouse cursor |
+## What makes the experience different
 
-At the campus, aim at a labelled lab doorway and press E. Inside a lab, use E at the instrument console, evidence archive, calibration bay or replication vault. The scenario deck is also available in the experiment panel.
+The product is organised around **observable learner actions** rather than passive viewing:
 
-## OpenXR headset controls
+- the 3D scene is the primary learning surface;
+- the learner changes the conditions before running the experience;
+- each world has a three-question, context-specific understanding check;
+- completed mastery checks are stored on-device and update the learner's path;
+- desktop and OpenXR share the same learning flow;
+- no account or cloud service is required for the prototype's core loop.
 
-- Enter headset mode using the mission-directory interface.
-- Aim either controller's laser at the world-space UI panel and press the trigger.
-- Aim a controller at a teleportable floor and press the trigger to teleport.
-- Use the right controller's primary thumbstick for 30-degree snap turns.
-- Controller rays can also activate lab doors and stations.
+Virtual labs and field trips are already established product categories. RIGOR's prototype focuses on making the **explore → manipulate → explain → demonstrate** loop the centre of each experience.
 
-Teleport and snap turning are used instead of continuous artificial locomotion as a comfort-oriented starting point. Physical headset comfort and tracking must still be tested on the target device.
+## Platforms and controls
 
-### Mixed-reality / passthrough
+- **Windows desktop:** WASD to move, mouse to look, E to interact, Tab to open learning worlds.
+- **OpenXR:** tracked headset camera, controller pointer interaction and teleport controls. Passthrough is capability-gated and depends on the headset runtime.
+- **Learning progress:** stored locally as a versioned JSON record.
+- **Science runs:** computed locally from bundled model implementations.
 
-The lab HUD includes an **AR / Passthrough** control. It checks the active OpenXR runtime for passthrough support and compatible environment blend modes before attempting to enable it. When available, the virtual instrument stage is placed in front of the user and the virtual room shell is hidden.
+## Build
 
-This is a capability-dependent passthrough presentation, not a claim of persistent spatial anchors, room meshing, scene understanding or occlusion reconstruction. The generic Android APK does not bundle a headset-vendor passthrough extension; many devices will correctly report that passthrough is unavailable until their required OpenXR vendor extension and permissions are configured. The app must not pretend passthrough succeeded when the runtime rejects it.
+The project uses Godot 4.8.
 
-## Download and run
+1. Open the project in Godot 4.8.
+2. Import project resources.
+3. Run the main scene at scenes/app_root.tscn.
+4. Run automated checks with:
+   godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
-1. Open [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions) and choose the latest successful **Validate and build RIGOR XR** run.
-2. Download **RIGOR-XR-Windows-x86_64** or **RIGOR-XR-Android-OpenXR-ARM64-debug** from Artifacts.
-3. Windows: extract the ZIP, keep `RIGOR-XR.exe` and `RIGOR-XR.pck` together, and launch the EXE.
-4. Android: extract the debug package and install with `adb install -r RIGOR-XR.apk`, then launch through the headset app library.
+The GitHub Actions workflow validates the project, runs automated tests, exports a Windows desktop build and a generic Android OpenXR ARM64 debug APK, and captures application screenshots.
 
-The Android build is a generic ARM64 OpenXR debug APK, not a vendor-specific store release. CI verifies the exported APK structure and signature, but does not certify a physical headset.
+## Rendering
 
-## Automated verification
+The desktop Forward+ renderer enables screen-space ambient occlusion and indirect lighting for more grounded contact and material depth. The Android Compatibility renderer keeps a conservative path for broader device support. Rendering quality and frame rate still need profiling on the target headset; desktop visual quality is not a substitute for headset performance testing.
 
-Run locally with Godot 4.8.0 Standard:
+## Model boundaries
 
-    godot --headless --xr-mode off --editor --path . --quit
-    godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+The scenes are educational models, not professional engineering, hydrology or medical tools. City Under Rain is a transparent schematic catchment exercise, not a surveyed real neighbourhood or calibrated flood forecast. Model assumptions remain available in the evidence archive and exported evidence passport.
 
-CI covers source data, reference calculations, all scenario presets, campus creation, ten door areas, first-person player and camera, lab station construction, domain-specific apparatus, prediction lock, scenario changes, blind protocol import/export, evidence-passport file export and validation, XR pointer/teleport creation, navigation back to campus and screenshots.
+## Current validation boundary
 
-The visual evidence workflow produces separate source-data charts and a landscape PDF. The application screenshot job launches the real Godot desktop app and captures the expedition dashboard, research campus, mission directory and all ten lab workspaces.
+Automated CI verifies project import, headless application flow, model checks, scenario execution, Windows export, Android APK signing/package checks and screenshots. A physical headset session, controller comfort, passthrough and headset-specific performance are not claimed as tested until validated on the actual device.
 
-## Documentation
+## Repository structure
 
-- [Learner quick-start and controls](docs/USER_GUIDE.md)
-- [Campus redesign and interaction design](docs/CAMPUS_EXPERIENCE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Scientific models and validation](docs/SCIENTIFIC_MODELS.md)
-- [Open-data register and provenance](docs/OPEN_DATA_SOURCES.md)
-- [Experiment capsule schema](docs/EXPERIMENT_CAPSULES.md)
-- [Windows and Android OpenXR build guide](docs/BUILD_WINDOWS_ANDROID.md)
-- [QA and release gates](docs/QA_RELEASE.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- scenes/ — application and learning-world scenes
+- scripts/app/ — application composition, navigation and lighting
+- scripts/campus/ — immersive learning hub
+- scripts/catalog/ — curated worlds and guided scenarios
+- scripts/lab/ — 3D apparatus and responsive world behaviour
+- scripts/ui/ — learner dashboard, world cards and assessment interface
+- scripts/core/learning_progress.gd — local mastery progress
+- scripts/science/ and data/ — internal calculation engines and research assets
+- tests/ — automated model, interaction and application-flow checks
 
-## Licensing
+## License and third-party data
 
-Original RIGOR XR source and documentation are MIT licensed. Third-party datasets retain their own Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 and source-specific terms. See THIRD_PARTY_NOTICES.md before redistribution.
+See the bundled data README files and source-specific notices for attribution and license details. Third-party datasets retain their own licenses and are not relicensed by this repository.
