@@ -65,7 +65,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _external_camera = desktop_camera
     _build_cameras(_external_camera)
     if _mission.mission_id == &"monsoon_city" and is_instance_valid(_desktop_camera):
-        _desktop_camera.set_overview(Vector3(0.0, 0.78, -0.05), 8.1, 0.72, 0.18)
+        _desktop_camera.set_overview(to_global(Vector3(0.0, 0.78, -0.05)), 8.1, 0.72, 0.18)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
