@@ -479,38 +479,11 @@ func _test_application_flow() -> void:
             _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
         var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
         _check(apparatus != null and apparatus.get_child_count() > 0, "Mission needs visible, domain-specific 3D apparatus: " + String(mission_id))
+        var legacy_station_count := 0
         for station_name in ["Station_Instrumentconsole", "Station_Evidencearchive", "Station_Replicationvault", "Station_Calibrationbay"]:
-            var station := lab.get_node_or_null(station_name) as Area3D
-            _check(station != null and station.is_in_group("rigor_interactable"), "Physical lab station must be interactable: " + station_name)
-            if station != null:
-                _check(lab.get_interaction_prompt(station).begins_with("E"), "Lab station must expose an interaction prompt.")
-
-        var station_hud := lab.get("_hud") as RigorExperimentHUD
-        var calibration_station := lab.get_node_or_null("Station_Calibrationbay") as Area3D
-        var replication_station := lab.get_node_or_null("Station_Replicationvault") as Area3D
-        if calibration_station != null and station_hud != null:
-            lab.interact_with(calibration_station)
-            var calibration_sheet := station_hud.get("_station_sheet") as PanelContainer
-            _check(calibration_sheet != null, "Calibration bay interaction must open its station sheet.")
-            if calibration_sheet != null:
-                var calibration_buttons := calibration_sheet.find_children("*", "Button", true, false)
-                var has_load_action := false
-                for station_button: Button in calibration_buttons:
-                    if station_button.text == "LOAD CONDITION":
-                        has_load_action = true
-                _check(has_load_action, "Calibration bay must expose an actual Load Condition action.")
-        if replication_station != null and station_hud != null:
-            lab.interact_with(replication_station)
-            var replication_sheet := station_hud.get("_station_sheet") as PanelContainer
-            _check(replication_sheet != null, "Replication vault interaction must open its station sheet.")
-            if replication_sheet != null:
-                var replication_buttons := replication_sheet.find_children("*", "Button", true, false)
-                var has_export_action := false
-                var has_import_action := false
-                for station_button: Button in replication_buttons:
-                    has_export_action = has_export_action or station_button.text == "EXPORT BLIND PROTOCOL"
-                    has_import_action = has_import_action or station_button.text == "IMPORT BLIND PROTOCOL"
-                _check(has_export_action and has_import_action, "Replication vault must expose real blind protocol export/import actions.")
+            if lab.get_node_or_null(station_name) != null:
+                legacy_station_count += 1
+        _check(legacy_station_count == 0, "Student worlds must not spawn the old research-console, evidence-archive, replication-vault or calibration-bay stations.")
 
         if mission_id == &"monsoon_city":
             var overview_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera

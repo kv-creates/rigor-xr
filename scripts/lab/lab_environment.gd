@@ -24,7 +24,6 @@ var _external_camera: Camera3D
 var _xr_enabled := false
 var _apparatus_root: Node3D
 var _room_shell: Node3D
-var _station_areas: Array[Area3D] = []
 var _pendulum_rig: Node3D
 var _pendulum_period := 2.0
 var _pendulum_amplitude := 0.35
@@ -87,7 +86,6 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     if _file_dialog == null:
         _build_file_dialog()
     _build_mission_apparatus()
-    _build_interactive_stations()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
 
@@ -123,12 +121,12 @@ func set_ar_visual_mode(enabled: bool) -> void:
 func get_interaction_prompt(target: Object) -> String:
     if target is Node and (target as Node).has_meta("rigor_prompt"):
         return str((target as Node).get_meta("rigor_prompt"))
-    return "INTERACT WITH LAB STATION"
+    return "EXPLORE THE 3D WORLD"
 
 
 func set_interaction_prompt(message: String) -> void:
     if is_instance_valid(_hud):
-        _hud.show_notice(message if not message.is_empty() else "LAB READY  /  EXPLORE THE APPARATUS AND STATIONS")
+        _hud.show_notice(message if not message.is_empty() else "WORLD READY  /  EXPLORE THE 3D MODEL")
 
 
 func interact_with(target: Object) -> void:
@@ -156,65 +154,6 @@ func interact_with(target: Object) -> void:
             _hud.show_station_sheet("Calibration bay", scenario_text)
         _:
             _hud.show_station_sheet("Laboratory station", station.name)
-
-
-func _build_interactive_stations() -> void:
-    _station_areas.clear()
-    _create_station("Instrument console", "instrument", "E  /  OPERATE INSTRUMENT CONSOLE", Vector3(-3.15, 0.88, 2.45), Color("#63D6E4"))
-    _create_station("Evidence archive", "evidence", "E  /  INSPECT SOURCE EVIDENCE", Vector3(3.15, 0.88, -2.35), Color("#D2AA70"))
-    _create_station("Replication vault", "replication", "E  /  OPEN BLIND REPLICATION", Vector3(3.15, 0.88, 2.45), Color("#A997E5"))
-    _create_station("Calibration bay", "calibration", "E  /  OPEN SCENARIO DECK", Vector3(-3.15, 0.88, -2.35), Color("#79C69F"))
-
-
-func _create_station(station_name: String, action: String, prompt: String, position: Vector3, accent: Color) -> void:
-    var pedestal := MeshInstance3D.new()
-    pedestal.name = station_name.replace(" ", "") + "Pedestal"
-    var pedestal_mesh := BoxMesh.new()
-    pedestal_mesh.size = Vector3(0.86, 0.96, 0.66)
-    pedestal.mesh = pedestal_mesh
-    pedestal.material_override = _material(Color("#243B50"), 0.38)
-    pedestal.position = position
-    _room_shell.add_child(pedestal)
-
-    var screen := MeshInstance3D.new()
-    var screen_mesh := BoxMesh.new()
-    screen_mesh.size = Vector3(0.68, 0.36, 0.035)
-    screen.mesh = screen_mesh
-    screen.material_override = _material(Color("#081724"), 0.24, 0.65)
-    screen.position = position + Vector3(0.0, 0.17, -0.09)
-    _room_shell.add_child(screen)
-
-    var strip := MeshInstance3D.new()
-    var strip_mesh := BoxMesh.new()
-    strip_mesh.size = Vector3(0.68, 0.035, 0.045)
-    strip.mesh = strip_mesh
-    strip.material_override = _material(accent, 0.24, 1.0)
-    strip.position = position + Vector3(0.0, -0.43, -0.35)
-    _room_shell.add_child(strip)
-
-    var label := Label3D.new()
-    label.text = station_name.to_upper()
-    label.font_size = 17
-    label.pixel_size = 0.0045
-    label.modulate = accent
-    label.position = position + Vector3(0.0, 0.68, -0.05)
-    _room_shell.add_child(label)
-
-    var area := Area3D.new()
-    area.name = "Station_" + station_name.replace(" ", "")
-    area.position = position + Vector3(0.0, 0.0, -0.43)
-    area.collision_layer = 2
-    area.collision_mask = 0
-    area.add_to_group("rigor_interactable")
-    area.set_meta("rigor_station_action", action)
-    area.set_meta("rigor_prompt", prompt)
-    var collision := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = Vector3(1.15, 1.2, 1.0)
-    collision.shape = shape
-    area.add_child(collision)
-    add_child(area)
-    _station_areas.append(area)
 
 
 func _build_file_dialog() -> void:
