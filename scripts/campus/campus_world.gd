@@ -113,12 +113,25 @@ func _build_atrium() -> void:
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
     _add_box(Vector3(18.0, 0.08, 0.12), Vector3(0.0, 3.05, 2.6), Color("#5CCBD7"), true, 1.1)
 
-    _add_wall_text("RIGOR XR", Vector3(0.0, 2.92, 7.8), 0.028, Color("#E9F2FA"))
-    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.36, 7.78), 0.008, Color("#92B1C6"))
+    _add_wall_text("RIGOR XR", Vector3(0.0, 2.92, 7.8), 0.018, Color("#E9F2FA"))
+    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.36, 7.78), 0.0055, Color("#92B1C6"))
     _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
     _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.78, 4.2), 0.012, Color("#69D9E6"))
-    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.34, 4.2), 0.007, Color("#A9BBC9"))
+    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.78, 4.2), 0.0085, Color("#69D9E6"))
+    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.34, 4.2), 0.0048, Color("#A9BBC9"))
+
+    # Restrained architectural lighting frames the atrium instead of leaving
+    # the welcome wall as a floating title in a dark void.
+    _add_box(Vector3(0.035, 2.75, 0.045), Vector3(-7.3, 1.85, 9.72), Color("#3D7184"), false, 0.55)
+    _add_box(Vector3(0.035, 2.75, 0.045), Vector3(7.3, 1.85, 9.72), Color("#3D7184"), false, 0.55)
+    _add_box(Vector3(14.65, 0.035, 0.045), Vector3(0.0, 3.25, 9.72), Color("#3D7184"), false, 0.55)
+    _add_box(Vector3(14.65, 0.025, 0.045), Vector3(0.0, 0.48, 9.72), Color("#294B60"), false, 0.28)
+    for display_x in [-5.2, 5.2]:
+        _add_box(Vector3(2.25, 1.05, 0.14), Vector3(display_x, 1.88, 9.68), Color("#102337"), false, 0.08)
+        _add_box(Vector3(1.82, 0.035, 0.035), Vector3(display_x, 2.25, 9.58), Color("#4E9DA5"), false, 0.65)
+        _add_box(Vector3(1.82, 0.022, 0.035), Vector3(display_x, 1.48, 9.58), Color("#36566A"), false, 0.16)
+    _add_wall_text("OBSERVED  /  MODELLED  /  REPRODUCIBLE", Vector3(-5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
+    _add_wall_text("TEN INVESTIGATIONS  /  NINE DISCIPLINES", Vector3(5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
