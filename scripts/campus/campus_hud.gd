@@ -37,7 +37,7 @@ func set_status(message: String) -> void:
 
 func set_visited_count(count: int) -> void:
     if is_instance_valid(_room_count):
-        _room_count.text = "%02d / 09 INVESTIGATIONS VISITED" % count
+        _room_count.text = "%02d / 10 INVESTIGATIONS VISITED" % count
 
 
 func show_field_guide() -> void:
@@ -58,7 +58,7 @@ func _build() -> void:
     brand.add_child(_label("RIGOR XR  /  FIELD CAMPUS", 14, TEXT, true))
     _status = _label("FACILITY ONLINE  ·  LOCAL SCIENCE CORE", 9, CYAN, true)
     brand.add_child(_status)
-    _room_count = _label("00 / 09 INVESTIGATIONS VISITED", 8, MUTED)
+    _room_count = _label("00 / 10 INVESTIGATIONS VISITED", 8, MUTED)
     brand.add_child(_room_count)
 
     var controls_panel := _panel(Vector2(286, 70), Vector2(-308, 18), true)
