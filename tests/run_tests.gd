@@ -489,6 +489,7 @@ func _test_application_flow() -> void:
         if mission_id == &"monsoon_city":
             var overview_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera
             _check(overview_camera != null and float(overview_camera.get("_pitch")) >= 0.6 and overview_camera.distance >= 7.5, "MONSOON CITY should use a raised overview camera to keep the full district readable.")
+            _check(overview_camera.target.distance_to(lab.global_position) < 1.0, "MONSOON CITY overview camera must target the transformed lab stage, not the global origin.")
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
         elif mission_id == &"climate_co2":
