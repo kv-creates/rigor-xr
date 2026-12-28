@@ -113,12 +113,12 @@ func _build_atrium() -> void:
     _add_box(Vector3(0.35, 0.25, 12.0), Vector3(8.5, 3.35, 3.0), Color("#2F5368"), true, 0.45)
     _add_box(Vector3(18.0, 0.08, 0.12), Vector3(0.0, 3.05, 2.6), Color("#5CCBD7"), true, 1.1)
 
-    _add_wall_text("RIGOR XR", Vector3(0.0, 2.75, 7.8), 0.035, Color("#E9F2FA"))
-    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.28, 7.78), 0.012, Color("#92B1C6"))
+    _add_wall_text("RIGOR XR", Vector3(0.0, 2.92, 7.8), 0.028, Color("#E9F2FA"))
+    _add_wall_text("SCIENTIFIC DISCOVERY CAMPUS  /  FIELD LABORATORIES", Vector3(0.0, 2.36, 7.78), 0.008, Color("#92B1C6"))
     _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
     _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.75, 4.2), 0.018, Color("#69D9E6"))
-    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.42, 4.2), 0.010, Color("#A9BBC9"))
+    _add_wall_text("EXPEDITION DIRECTORY", Vector3(0.0, 1.78, 4.2), 0.012, Color("#69D9E6"))
+    _add_wall_text("10 INVESTIGATIONS   /   OPEN DATA   /   BLIND REPLICATION", Vector3(0.0, 1.34, 4.2), 0.007, Color("#A9BBC9"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
@@ -264,7 +264,7 @@ func _add_wall_text(value: String, position: Vector3, pixel_size: float, color: 
     label.pixel_size = pixel_size
     label.rotation.y = PI
     label.modulate = color
-    label.outline_size = 3
+    label.outline_size = 2
     label.outline_modulate = Color("#07121D")
     add_child(label)
 
