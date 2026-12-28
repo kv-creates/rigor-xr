@@ -800,15 +800,19 @@ func _build_beam_apparatus() -> void:
     var dial := MeshInstance3D.new()
     dial.name = "DeflectionDial"
     var dial_mesh := CylinderMesh.new()
-    dial_mesh.top_radius = 0.22
-    dial_mesh.bottom_radius = 0.22
-    dial_mesh.height = 0.075
+    dial_mesh.top_radius = 0.15
+    dial_mesh.bottom_radius = 0.15
+    dial_mesh.height = 0.055
     dial.mesh = dial_mesh
     dial.rotation_degrees.x = 90.0
     dial.position = Vector3(0.0, 2.30, 0.48)
-    dial.material_override = _material(Color("#B4B8A9"), 0.28)
+    dial.material_override = _material(Color("#68766F"), 0.34)
     _apparatus_root.add_child(dial)
-    _add_segment(Vector3(0.0, 2.30, 0.535), Vector3(0.12, 2.40, 0.535), 0.018, Color("#B36E50"))
+    for tick_index in range(12):
+        var tick_angle := TAU * float(tick_index) / 12.0
+        var tick_position := Vector3(sin(tick_angle) * 0.115, 2.30 + cos(tick_angle) * 0.115, 0.535)
+        _add_sphere(0.009, tick_position, Color("#C9C5B1"))
+    _add_segment(Vector3(0.0, 2.30, 0.548), Vector3(0.075, 2.355, 0.548), 0.012, Color("#C58A62"))
 
     var note := Label3D.new()
     note.text = "MIDSPAN MOVEMENT  /  VISUAL DEFLECTION EXAGGERATED"
