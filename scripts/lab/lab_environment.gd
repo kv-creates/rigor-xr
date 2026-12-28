@@ -412,26 +412,30 @@ func _build_monsoon_city_apparatus() -> void:
 
     # Eight discrete verge plots turn the green-infrastructure control into a
     # visible land-cover intervention rather than a purely numeric slider.
-    for tile_index in range(8):
-        var side := -1.0 if tile_index < 4 else 1.0
-        var row := tile_index % 4
+    var green_plot_positions := [
+        Vector3(-0.92, 0.28, -1.25), Vector3(0.92, 0.28, -1.25),
+        Vector3(-0.92, 0.28, 1.20), Vector3(0.92, 0.28, 1.20),
+        Vector3(-2.72, 0.28, -0.45), Vector3(-2.72, 0.28, 0.45),
+        Vector3(2.72, 0.28, -0.45), Vector3(2.72, 0.28, 0.45)
+    ]
+    for tile_index in range(green_plot_positions.size()):
         var tile := MeshInstance3D.new()
         tile.name = "GreenInfrastructurePlot_%02d" % (tile_index + 1)
         var tile_mesh := BoxMesh.new()
-        tile_mesh.size = Vector3(0.42, 0.065, 0.42)
+        tile_mesh.size = Vector3(0.62, 0.075, 0.54)
         tile.mesh = tile_mesh
-        tile.material_override = _material(Color("#5DAD7B"), 0.72)
-        tile.position = Vector3(side * 2.70, 0.265, -1.55 + float(row) * 1.03)
+        tile.material_override = _material(Color("#3F9467"), 0.78)
+        tile.position = green_plot_positions[tile_index]
         tile.visible = false
         _apparatus_root.add_child(tile)
         _monsoon_green_tiles.append(tile)
         var planting := MeshInstance3D.new()
         var planting_mesh := SphereMesh.new()
-        planting_mesh.radius = 0.12
-        planting_mesh.height = 0.24
+        planting_mesh.radius = 0.15
+        planting_mesh.height = 0.30
         planting.mesh = planting_mesh
-        planting.material_override = _material(Color("#8BCB90"), 0.48)
-        planting.position = tile.position + Vector3(0.0, 0.14, 0.0)
+        planting.material_override = _material(Color("#9AD58C"), 0.5)
+        planting.position = tile.position + Vector3(0.0, 0.19, 0.0)
         planting.visible = false
         _apparatus_root.add_child(planting)
         tile.set_meta("planting_node", planting)
