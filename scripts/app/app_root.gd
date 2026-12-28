@@ -71,7 +71,7 @@ func _build_world_lighting() -> void:
     _environment.sky = sky
     _environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     _environment.ambient_light_color = Color("#B8C4BA")
-    _environment.ambient_light_energy = 0.62
+    _environment.ambient_light_energy = 0.40
     _environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     _environment.glow_enabled = true
     _environment.glow_intensity = 0.20
@@ -90,7 +90,7 @@ func _build_world_lighting() -> void:
     var key_light := DirectionalLight3D.new()
     key_light.name = "CampusKeyLight"
     key_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-    key_light.light_energy = 1.2
+    key_light.light_energy = 0.82
     key_light.shadow_enabled = true
     key_light.shadow_blur = 1.2
     key_light.light_angular_distance = 0.35
@@ -100,7 +100,7 @@ func _build_world_lighting() -> void:
     fill_light.name = "CampusAtriumFill"
     fill_light.position = Vector3(0.0, 5.8, 1.0)
     fill_light.light_color = Color("#B7D0C7")
-    fill_light.light_energy = 0.55
+    fill_light.light_energy = 0.24
     fill_light.omni_range = 22.0
     fill_light.shadow_enabled = false
     add_child(fill_light)

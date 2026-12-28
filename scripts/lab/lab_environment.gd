@@ -29,7 +29,7 @@ var _pendulum_period := 2.0
 var _pendulum_amplitude := 0.35
 var _visual_elapsed := 0.0
 var _reaction_light: OmniLight3D
-var _beam_segments: Array[MeshInstance3D] = []
+var _beam_segments: Array[Node3D] = []
 var _diffusion_particles: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
 var _monsoon_water_surface: MeshInstance3D
@@ -698,16 +698,17 @@ func _build_pendulum_apparatus() -> void:
 
 
 func _build_beam_apparatus() -> void:
-    # A bench-scale structural rig with bearing rollers, load frame and a
-    # readable deflection ruler. Segment positions are updated by the model.
-    _add_box(Vector3(3.15, 0.16, 0.82), Vector3(0.0, 0.13, -0.1), Color("#3D4948"))
-    _add_box(Vector3(2.92, 0.055, 0.66), Vector3(0.0, 0.245, -0.1), Color("#64716C"))
+    # A full-width structural test rig: dark fabricated frame, bearing blocks,
+    # a segmented steel I-section, load hanger and a physical deflection scale.
+    _add_box(Vector3(3.35, 0.18, 0.90), Vector3(0.0, 0.13, -0.10), Color("#303C3E"))
+    _add_box(Vector3(3.12, 0.055, 0.74), Vector3(0.0, 0.245, -0.10), Color("#4A5958"))
+    _add_box(Vector3(3.02, 0.025, 0.035), Vector3(0.0, 0.285, 0.355), Color("#A27E56"))
 
     for side in [-1.0, 1.0]:
         var support_x: float = float(side) * 1.20
-        _add_box(Vector3(0.48, 0.12, 0.54), Vector3(support_x, 0.34, -0.1), Color("#596762"))
-        _add_box(Vector3(0.28, 0.40, 0.30), Vector3(support_x, 0.60, -0.1), Color("#87958E"))
-        _add_box(Vector3(0.42, 0.07, 0.38), Vector3(support_x, 0.84, -0.1), Color("#A5AFA6"))
+        _add_box(Vector3(0.54, 0.13, 0.58), Vector3(support_x, 0.34, -0.10), Color("#465451"))
+        _add_box(Vector3(0.36, 0.34, 0.36), Vector3(support_x, 0.58, -0.10), Color("#697A74"))
+        _add_box(Vector3(0.48, 0.075, 0.42), Vector3(support_x, 0.79, -0.10), Color("#596C67"))
         var roller := MeshInstance3D.new()
         var roller_mesh := CylinderMesh.new()
         roller_mesh.top_radius = 0.105
@@ -715,26 +716,66 @@ func _build_beam_apparatus() -> void:
         roller_mesh.height = 0.34
         roller.mesh = roller_mesh
         roller.rotation_degrees.x = 90.0
-        roller.position = Vector3(support_x, 0.94, -0.1)
-        roller.material_override = _material(Color("#B7C0B7"), 0.22)
+        roller.position = Vector3(support_x, 0.91, -0.10)
+        roller.material_override = _material(Color("#94A19A"), 0.24)
         _apparatus_root.add_child(roller)
+        for bolt_side in [-1.0, 1.0]:
+            _add_sphere(0.034, Vector3(support_x + bolt_side * 0.16, 0.58, 0.085), Color("#C2B9A4"), 0.04)
+        _add_box(Vector3(0.62, 0.045, 0.66), Vector3(support_x, 0.25, -0.10), Color("#394847"))
 
     _beam_segments.clear()
     const SEGMENTS := 24
+    var segment_length := 2.4 / float(SEGMENTS)
     for index in range(SEGMENTS):
-        var segment := MeshInstance3D.new()
+        var segment := Node3D.new()
         segment.name = "DeflectingBeamSegment_%02d" % index
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(2.4 / float(SEGMENTS) + 0.012, 0.10, 0.24)
-        segment.mesh = mesh
-        segment.material_override = _material(Color("#7E9A9A"), 0.28)
-        segment.position = Vector3(-1.2 + (float(index) + 0.5) * 2.4 / float(SEGMENTS), 1.08, -0.1)
+        segment.position = Vector3(-1.2 + (float(index) + 0.5) * segment_length, 1.04, -0.10)
         _apparatus_root.add_child(segment)
+
+        var web := MeshInstance3D.new()
+        web.name = "SteelWeb"
+        var web_mesh := BoxMesh.new()
+        web_mesh.size = Vector3(segment_length + 0.009, 0.095, 0.052)
+        web.mesh = web_mesh
+        web.material_override = _material(Color("#526B70"), 0.34)
+        segment.add_child(web)
+
+        var top_flange := MeshInstance3D.new()
+        top_flange.name = "TopFlange"
+        var top_mesh := BoxMesh.new()
+        top_mesh.size = Vector3(segment_length + 0.012, 0.026, 0.25)
+        top_flange.mesh = top_mesh
+        top_flange.material_override = _material(Color("#718A87"), 0.30)
+        top_flange.position.y = 0.058
+        segment.add_child(top_flange)
+
+        var bottom_flange := MeshInstance3D.new()
+        bottom_flange.name = "BottomFlange"
+        var bottom_mesh := BoxMesh.new()
+        bottom_mesh.size = Vector3(segment_length + 0.012, 0.026, 0.25)
+        bottom_flange.mesh = bottom_mesh
+        bottom_flange.material_override = _material(Color("#465B60"), 0.36)
+        bottom_flange.position.y = -0.058
+        segment.add_child(bottom_flange)
+
+        # Small fastener heads make the segmented beam read as fabricated steel.
+        for face_side in [-1.0, 1.0]:
+            var bolt := MeshInstance3D.new()
+            var bolt_mesh := CylinderMesh.new()
+            bolt_mesh.top_radius = 0.018
+            bolt_mesh.bottom_radius = 0.018
+            bolt_mesh.height = 0.012
+            bolt.mesh = bolt_mesh
+            bolt.rotation_degrees.x = 90.0
+            bolt.material_override = _material(Color("#B3B9AD"), 0.25)
+            bolt.position = Vector3(0.0, 0.0, face_side * 0.035)
+            segment.add_child(bolt)
+
         _beam_segments.append(segment)
 
     # Central loading hanger and a machined weight stack.
-    _add_segment(Vector3(0.0, 1.83, -0.1), Vector3(0.0, 1.22, -0.1), 0.038, Color("#D9A66E"))
-    _add_box(Vector3(0.34, 0.10, 0.32), Vector3(0.0, 1.88, -0.1), Color("#D6A36D"))
+    _add_segment(Vector3(0.0, 1.82, -0.10), Vector3(0.0, 1.20, -0.10), 0.032, Color("#C49A63"))
+    _add_box(Vector3(0.42, 0.09, 0.36), Vector3(0.0, 1.86, -0.10), Color("#8B6747"))
     for weight_index in range(3):
         var weight := MeshInstance3D.new()
         var weight_mesh := CylinderMesh.new()
@@ -742,22 +783,39 @@ func _build_beam_apparatus() -> void:
         weight_mesh.bottom_radius = 0.15 - float(weight_index) * 0.012
         weight_mesh.height = 0.10
         weight.mesh = weight_mesh
-        weight.material_override = _material(Color("#B6794E"), 0.36)
-        weight.position = Vector3(0.0, 1.72 - float(weight_index) * 0.105, -0.1)
+        weight.material_override = _material(Color("#9A7654"), 0.32)
+        weight.position = Vector3(0.0, 1.70 - float(weight_index) * 0.105, -0.10)
         _apparatus_root.add_child(weight)
 
-    # Ruler and datum markers are physical markings on the rig, not a chart.
-    _add_box(Vector3(2.55, 0.025, 0.055), Vector3(0.0, 1.01, 0.20), Color("#D2D2C3"))
-    for index in range(21):
-        var x := -1.20 + float(index) * 0.12
+    # Front datum scale and centreline pointer make the deformation inspectable.
+    _add_box(Vector3(2.62, 0.035, 0.065), Vector3(0.0, 0.91, 0.25), Color("#6D817B"))
+    for index in range(25):
+        var x := -1.20 + float(index) * 0.10
         var major := index % 5 == 0
-        _add_box(Vector3(0.012, 0.018 if major else 0.010, 0.018), Vector3(x, 1.035, 0.20), Color("#38494A"))
+        _add_box(Vector3(0.012, 0.045 if major else 0.025, 0.02), Vector3(x, 0.95, 0.25), Color("#D1B17D") if major else Color("#A7B3A8"))
+
+    # Dial indicator and rigid stand are independent of the bending member.
+    _add_box(Vector3(0.075, 0.62, 0.075), Vector3(0.0, 2.05, 0.42), Color("#52635E"))
+    _add_box(Vector3(0.55, 0.075, 0.075), Vector3(0.0, 2.36, 0.42), Color("#6E7C75"))
+    var dial := MeshInstance3D.new()
+    dial.name = "DeflectionDial"
+    var dial_mesh := CylinderMesh.new()
+    dial_mesh.top_radius = 0.22
+    dial_mesh.bottom_radius = 0.22
+    dial_mesh.height = 0.075
+    dial.mesh = dial_mesh
+    dial.rotation_degrees.x = 90.0
+    dial.position = Vector3(0.0, 2.30, 0.48)
+    dial.material_override = _material(Color("#B4B8A9"), 0.28)
+    _apparatus_root.add_child(dial)
+    _add_segment(Vector3(0.0, 2.30, 0.535), Vector3(0.12, 2.40, 0.535), 0.018, Color("#B36E50"))
+
     var note := Label3D.new()
     note.text = "MIDSPAN MOVEMENT  /  VISUAL DEFLECTION EXAGGERATED"
     note.font_size = 10
     note.pixel_size = 0.004
-    note.modulate = Color("#E0C18F")
-    note.position = Vector3(0.0, 2.16, -0.12)
+    note.modulate = Color("#D6B27D")
+    note.position = Vector3(0.0, 2.66, -0.12)
     _apparatus_root.add_child(note)
 
 
@@ -1089,12 +1147,12 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
         normal_texture.height = 128
         normal_texture.noise = noise
         normal_texture.as_normal_map = true
-        normal_texture.bump_strength = 1.2
+        normal_texture.bump_strength = 0.45
         normal_texture.generate_mipmaps = true
         _surface_normal_texture = normal_texture
     material.normal_enabled = true
     material.normal_texture = _surface_normal_texture
-    material.normal_scale = 0.035
+    material.normal_scale = 0.020
     material.clearcoat_enabled = true
     material.clearcoat = 0.10
     material.clearcoat_roughness = 0.52

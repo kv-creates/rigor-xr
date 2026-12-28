@@ -613,7 +613,12 @@ func _test_application_flow() -> void:
         if mission_id == &"pendulum":
             _check(lab.get("_pendulum_rig") is Node3D and float(lab.get("_pendulum_period")) > 0.0, "Pendulum should be a live animated apparatus after a model run.")
         elif mission_id == &"beam":
-            _check((lab.get("_beam_segments") as Array).size() == 24, "Bridge Builder should be a segmented, deflectable apparatus.")
+            var beam_segments: Array = lab.get("_beam_segments")
+            _check(beam_segments.size() == 24, "Bridge Builder should contain 24 independently deflectable steel beam sections.")
+            if not beam_segments.is_empty():
+                var beam_section := beam_segments[0] as Node3D
+                _check(beam_section.get_node_or_null("SteelWeb") is MeshInstance3D and beam_section.get_node_or_null("TopFlange") is MeshInstance3D and beam_section.get_node_or_null("BottomFlange") is MeshInstance3D, "Each bridge section should use a fabricated I-section profile.")
+            _check(apparatus.find_child("DeflectionDial", true, false) is MeshInstance3D, "Bridge Builder should include a physical deflection dial.")
         elif mission_id == &"diffusion":
             _check((lab.get("_diffusion_particles") as Array).size() == 180, "Particle Playground should render a representative 3D concentration cloud rather than graph columns.")
             var diffusion_particles: Array = lab.get("_diffusion_particles")
