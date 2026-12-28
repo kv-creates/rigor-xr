@@ -26,18 +26,18 @@ func _draw() -> void:
     var panel_series: Array = []
     if not _primary.is_empty():
         var primary_type := str(_primary[0].get("evidence_type", "calculated"))
-        var primary_heading := "CALCULATED / PRIMARY SERIES"
-        if primary_type == "observed":
+        var primary_heading := str(_primary[0].get("heading", "CALCULATED / PRIMARY SERIES"))
+        if not _primary[0].has("heading") and primary_type == "observed":
             primary_heading = "OBSERVED / SOURCE MEASUREMENTS"
-        elif primary_type == "catalogue":
+        elif not _primary[0].has("heading") and primary_type == "catalogue":
             primary_heading = "MEASURED CATALOGUE / SOURCE PARAMETERS"
         panel_series.append({"series": _primary, "heading": primary_heading, "colour": MODEL})
     if not _reference.is_empty() and not Array(_reference.get("points", [])).is_empty():
         var ref_type := str(_reference.get("evidence_type", "observed"))
-        var ref_heading := "SOURCE MEASUREMENTS / REFERENCE"
-        if ref_type == "calculated":
+        var ref_heading := str(_reference.get("heading", "SOURCE MEASUREMENTS / REFERENCE"))
+        if not _reference.has("heading") and ref_type == "calculated":
             ref_heading = "CALCULATED / FIT-DERIVED REFERENCE"
-        elif ref_type == "catalogue":
+        elif not _reference.has("heading") and ref_type == "catalogue":
             ref_heading = "MEASURED CATALOGUE / REFERENCE"
         panel_series.append({"series": [_reference], "heading": ref_heading, "colour": REFERENCE})
     for additional: Variant in _additional:
@@ -89,6 +89,8 @@ func _draw_series_panel(rect: Rect2, series: Array, section_title: String, color
         max_x = float(points.size()) - 0.5
     elif is_equal_approx(min_x, max_x):
         max_x = min_x + 1.0
+    if style_name == "bar" and item.has("y_max"):
+        max_y = maxf(float(item["y_max"]), max_y)
     if is_equal_approx(min_y, max_y):
         max_y = min_y + 1.0
 
