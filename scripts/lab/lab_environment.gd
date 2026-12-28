@@ -293,7 +293,7 @@ func _build_lab() -> void:
     _room_shell.add_child(light_panel)
 
     var accent_light := OmniLight3D.new()
-    accent_light.name = "SpecialistLabLighting"
+    accent_light.name = "LearningWorldLighting"
     accent_light.position = Vector3(0.0, 2.85, -0.15)
     accent_light.light_color = Color("#66D9E8")
     accent_light.light_energy = 0.78
@@ -924,7 +924,7 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
 func _update_signage() -> void:
     var sign := get_node_or_null("LabSignage") as Label3D
     if sign != null and _mission != null:
-        sign.text = _mission.discipline + "  /  " + _mission.title.to_upper()
+        sign.text = _mission.title.to_upper()
 
 
 func _on_back_requested() -> void:

@@ -129,7 +129,7 @@ func _build_atrium() -> void:
         _add_box(Vector3(1.82, 0.035, 0.035), Vector3(display_x, 2.25, 9.58), Color("#4E9DA5"), false, 0.65)
         _add_box(Vector3(1.82, 0.022, 0.035), Vector3(display_x, 1.48, 9.58), Color("#36566A"), false, 0.16)
     _add_wall_text("OBSERVED  /  MODELLED  /  REPRODUCIBLE", Vector3(-5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
-    _add_wall_text("TEN INVESTIGATIONS  /  TEN DOMAINS", Vector3(5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
+    _add_wall_text("FOUR LEARNING WORLDS  /  EXPLORE TO MASTER", Vector3(5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
@@ -240,7 +240,7 @@ func _add_door_sign(mission: RigorMissionDefinition, entrance_x: float, room_z: 
     add_child(title)
 
     var prompt := Label3D.new()
-    prompt.text = "E  /  ENTER LAB"
+    prompt.text = "E  /  ENTER WORLD"
     prompt.position = Vector3(entrance_x - side * 0.04, 2.81, room_z)
     prompt.rotation.y = label_rotation
     prompt.font_size = 16

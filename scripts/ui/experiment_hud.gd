@@ -231,16 +231,6 @@ func _format_metric_value(value: Variant) -> String:
         return String.num_scientific(number)
     return String.num(number, 4)
 
-
-func _format_metric_value(value: Variant) -> String:
-    if value is int:
-        return str(value)
-    var number := float(value)
-    if absf(number) >= 10000.0 or (absf(number) > 0.0 and absf(number) < 0.0001):
-        return String.num_scientific(number)
-    return String.num(number, 4)
-
-
 func _build() -> void:
     for child: Node in get_children():
         remove_child(child)
