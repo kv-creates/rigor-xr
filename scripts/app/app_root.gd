@@ -234,12 +234,17 @@ func _open_mission(mission_id: StringName) -> void:
     _active_lab.global_transform = room_transform
     add_child(_active_lab)
     var active_camera: Camera3D = _xr_camera if _xr_enabled else _player.get_camera()
+    if mission_id == &"monsoon_city" and not _xr_enabled:
+        active_camera = null
     _active_lab.configure(mission, _xr_enabled, _xr_viewport, active_camera)
     _active_lab.exit_requested.connect(_return_to_campus)
     _active_lab.ar_requested.connect(_toggle_passthrough)
 
     _player.set_control_enabled(not _xr_enabled)
     _player.visible = not _xr_enabled
+    if mission_id == &"monsoon_city" and not _xr_enabled:
+        _player.set_control_enabled(false)
+        _player.visible = false
     if _xr_enabled:
         _xr_origin.global_transform = _campus.get_mission_spawn(mission_id)
         _xr_camera.current = true
