@@ -958,14 +958,14 @@ func _run_monsoon_city(p: Dictionary) -> Dictionary:
     var points := [
         {"x": 0.0, "y": infiltrated_m3, "label": "Infiltrated"},
         {"x": 1.0, "y": generated_runoff_m3, "label": "Runoff"},
-        {"x": 2.0, "y": other_surface_retention_m3, "label": "Surface\nretention"}
+        {"x": 2.0, "y": other_surface_retention_m3, "label": "Retention"}
     ]
     var baseline_points := [
         {"x": 0.0, "y": baseline_infiltrated_m3, "label": "Infiltrated"},
         {"x": 1.0, "y": baseline_runoff_m3, "label": "Runoff"},
-        {"x": 2.0, "y": baseline_surface_retention_m3, "label": "Surface\nretention"}
+        {"x": 2.0, "y": baseline_surface_retention_m3, "label": "Retention"}
     ]
-    var summary := "The selected design generates " + String.num(generated_runoff_m3, 1) + " m³ of runoff from " + String.num(rainfall_volume_m3, 1) + " m³ of rainfall. Modelled overflow after detention and drainage is " + String.num(overflow_m3, 1) + " m³."
+    var summary := "The intervention generates " + String.num(generated_runoff_m3, 1) + " m³ of runoff, compared with " + String.num(baseline_runoff_m3, 1) + " m³ in the baseline (" + String.num(runoff_reduction_pct, 1) + "% lower). Modelled overflow after drainage and detention is " + String.num(overflow_m3, 1) + " m³."
     return {
         "status": "ok",
         "summary": summary,
