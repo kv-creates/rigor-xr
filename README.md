@@ -111,3 +111,17 @@ The visual evidence workflow produces separate source-data charts and a landscap
 ## Licensing
 
 Original RIGOR XR source and documentation are MIT licensed. Third-party datasets retain their own Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 and source-specific terms. See THIRD_PARTY_NOTICES.md before redistribution.
+
+## EDU-01 product redesign (proposal branch)
+
+The current application is a scientific evidence prototype. The proposed next product direction is an evidence-to-action learning platform: spatial investigation, consequential intervention, transparent scientific modelling, reasoning assessment and blind transfer.
+
+Design and research documents on the `redesign/edu01-experiential-platform` branch:
+- [Market, competitor and hackathon-winner research](docs/PRODUCT_RESEARCH_EDU01.md)
+- [Product blueprint and MONSOON CITY flagship mission](docs/PRODUCT_BLUEPRINT_EDU01.md)
+- [Implementation and verification roadmap](docs/IMPLEMENTATION_ROADMAP_EDU01.md)
+- [MONSOON CITY mission pack specification](content/packs/monsoon_city/mission.json)
+- [Assessment rubric](content/packs/monsoon_city/rubric.json)
+- [Candidate data-source manifest](content/packs/monsoon_city/sources.json)
+
+**Important status boundary:** these documents and JSON files are design specifications on a separate branch. They do not mean the MONSOON CITY runtime, runoff simulation, teacher dashboard, handheld AR, or physical headset acceptance tests have been implemented. Candidate datasets must be verified for exact licence, coverage and redistribution before bundling.
