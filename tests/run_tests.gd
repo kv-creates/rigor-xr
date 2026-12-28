@@ -160,6 +160,11 @@ func _test_science_models() -> void:
     _check(float(monsoon_design.metrics.detention_fill_fraction) > 0.0, "The default storm should visibly use some detention volume.")
     _check(float(monsoon_baseline.metrics.overflow_volume_m3) > float(monsoon_design.metrics.overflow_volume_m3), "The intervention should reduce default modelled overflow relative to the baseline.")
     _check(monsoon_design.assumptions.size() >= 5 and str(monsoon_design.evidence_source).contains("schematic"), "MONSOON CITY must disclose model assumptions and schematic provenance.")
+    _check(monsoon_design.series.size() == 1 and monsoon_design.series[0].style == "bar", "MONSOON CITY should use categorical water-balance bars rather than a misleading line between unrelated quantities.")
+    _check(monsoon_design.series[0].points.size() == 3 and str(monsoon_design.series[0].points[0].label) == "Infiltrated" and str(monsoon_design.series[0].points[1].label) == "Runoff", "Water-balance chart categories should be explicitly named.")
+    _check(float(monsoon_design.series[0].y_max) == float(monsoon_design.reference_series.y_max), "Intervention and baseline charts must use the same vertical scale.")
+    var baseline_balance := float(monsoon_baseline.metrics.infiltrated_volume_m3) + float(monsoon_baseline.metrics.generated_runoff_m3) + float(monsoon_baseline.metrics.other_surface_retention_m3)
+    _check(absf(float(monsoon_baseline.metrics.rainfall_volume_m3) - baseline_balance) < 0.001, "The baseline water balance must also close.")
     var invalid_monsoon := science.run_experiment(&"monsoon_city", monsoon_defaults.merged({"green_infrastructure_pct": 80.0}, true))
     _check(invalid_monsoon.status == "error", "MONSOON CITY must reject green infrastructure area above impervious site coverage.")
 
@@ -381,6 +386,12 @@ func _test_application_flow() -> void:
                 door_count += 1
         _check(door_count == 10, "The 3D campus must include ten physically enterable specialist laboratory doors.")
         _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
+        var welcome_sign: Label3D
+        for campus_child in campus.get_children():
+            if campus_child is Label3D and (campus_child as Label3D).text == "RIGOR XR":
+                welcome_sign = campus_child as Label3D
+                break
+        _check(welcome_sign != null and absf(absf(welcome_sign.rotation.y) - PI) < 0.01 and welcome_sign.pixel_size <= 0.04, "Atrium welcome sign should face the entrance and use controlled readable scale.")
     if player != null:
         _check(player.get_camera() != null and player.get_camera().current, "Desktop player camera must be active at startup.")
         _check(not player.is_control_enabled(), "Desktop movement should be paused while the launch dashboard has focus.")
@@ -416,6 +427,8 @@ func _test_application_flow() -> void:
         app.call("_toggle_directory")
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
+        var visit_label := campus_hud.get("_room_count") as Label
+        _check(visit_label != null and visit_label.text == "00 / 10 INVESTIGATIONS VISITED", "Campus visit counter should reflect all ten investigations.")
         app.call("_toggle_directory")
         await process_frame
         _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The expedition directory should reopen as a modal overlay.")
@@ -484,6 +497,7 @@ func _test_application_flow() -> void:
         if mission_id == &"monsoon_city":
             var overview_camera := lab.get("_desktop_camera") as RigorDesktopOrbitCamera
             _check(overview_camera != null and float(overview_camera.get("_pitch")) >= 0.6 and overview_camera.distance >= 7.5, "MONSOON CITY should use a raised overview camera to keep the full district readable.")
+            _check(overview_camera.target.distance_to(lab.global_position) < 1.0, "MONSOON CITY overview camera must target the transformed lab stage, not the global origin.")
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
         elif mission_id == &"climate_co2":
@@ -530,6 +544,13 @@ func _test_application_flow() -> void:
         _check(hud.get("_chart") != null, "Evidence chart should be attached for " + String(mission_id))
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
+            var green_tiles: Array = lab.get("_monsoon_green_tiles")
+            var visible_green_tiles := 0
+            for tile: MeshInstance3D in green_tiles:
+                if tile.visible:
+                    visible_green_tiles += 1
+            _check(green_tiles.size() == 8 and visible_green_tiles == 3, "The default 18% green-infrastructure intervention should activate three of eight visible neighbourhood plots.")
+            _check(not (lab.get("_room_shell") as Node3D).visible, "MONSOON CITY should present as a standalone diorama, not be obscured by the generic room shell.")
             lab.call("_on_export_evidence_passport_requested")
             var notice := hud.get("_notice_label") as Label
             _check(notice != null and notice.text.contains("JSON + TEXT"), "MONSOON CITY should export both JSON and human-readable evidence passport files.")

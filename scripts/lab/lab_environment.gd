@@ -36,6 +36,7 @@ var _monsoon_water_surface: MeshInstance3D
 var _monsoon_storage_fill: MeshInstance3D
 var _monsoon_status_label: Label3D
 var _monsoon_rain_drops: Array[MeshInstance3D] = []
+var _monsoon_green_tiles: Array[MeshInstance3D] = []
 var _monsoon_rain_speed := 1.0
 
 
@@ -65,7 +66,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _external_camera = desktop_camera
     _build_cameras(_external_camera)
     if _mission.mission_id == &"monsoon_city" and is_instance_valid(_desktop_camera):
-        _desktop_camera.set_overview(Vector3(0.0, 0.78, -0.05), 8.1, 0.72, 0.18)
+        _desktop_camera.set_overview(to_global(Vector3(0.0, 0.78, -0.05)), 8.1, 0.72, 0.18)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
@@ -363,13 +364,21 @@ func _build_mission_apparatus() -> void:
             if str(battery_result.get("status", "")) == "ok":
                 EvidenceApparatusScript.build_battery_array(_apparatus_root, int(battery_result.get("visualization_battery_index", 1)))
         &"monsoon_city":
+            if is_instance_valid(_room_shell):
+                _room_shell.visible = false
             _build_monsoon_city_apparatus()
 
 
 func _build_monsoon_city_apparatus() -> void:
     # A hand-built schematic city block gives the model a spatial home without
     # suggesting that its geometry comes from a surveyed neighbourhood.
-    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.08, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.48, 0.22, 4.50), Vector3(0.0, -0.10, -0.05), Color("#172D38"))
+    _add_box(Vector3(6.32, 0.12, 4.34), Vector3(0.0, 0.05, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.14, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, -2.18), Color("#5D9F8A"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, 2.08), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(-3.08, 0.25, -0.05), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(3.08, 0.25, -0.05), Color("#5D9F8A"))
     _add_box(Vector3(6.15, 0.055, 0.58), Vector3(0.0, 0.19, 0.0), Color("#293D4A"))
     _add_box(Vector3(0.58, 0.055, 4.1), Vector3(0.0, 0.20, -0.05), Color("#293D4A"))
     _add_box(Vector3(0.07, 0.025, 4.0), Vector3(-0.37, 0.23, -0.05), Color("#B6A987"))
@@ -400,6 +409,36 @@ func _build_monsoon_city_apparatus() -> void:
     _add_box(Vector3(0.62, 0.06, 0.9), Vector3(2.75, 0.27, 1.30), Color("#5A9E7F"))
     _add_box(Vector3(0.88, 0.12, 0.42), Vector3(-2.0, 0.28, 1.95), Color("#377F82"))
     _add_box(Vector3(0.88, 0.12, 0.42), Vector3(2.0, 0.28, -2.00), Color("#377F82"))
+
+    # Eight discrete verge plots turn the green-infrastructure control into a
+    # visible land-cover intervention rather than a purely numeric slider.
+    var green_plot_positions := [
+        Vector3(-0.92, 0.28, -1.25), Vector3(0.92, 0.28, -1.25),
+        Vector3(-0.92, 0.28, 1.20), Vector3(0.92, 0.28, 1.20),
+        Vector3(-2.72, 0.28, -0.45), Vector3(-2.72, 0.28, 0.45),
+        Vector3(2.72, 0.28, -0.45), Vector3(2.72, 0.28, 0.45)
+    ]
+    for tile_index in range(green_plot_positions.size()):
+        var tile := MeshInstance3D.new()
+        tile.name = "GreenInfrastructurePlot_%02d" % (tile_index + 1)
+        var tile_mesh := BoxMesh.new()
+        tile_mesh.size = Vector3(0.62, 0.075, 0.54)
+        tile.mesh = tile_mesh
+        tile.material_override = _material(Color("#3F9467"), 0.78)
+        tile.position = green_plot_positions[tile_index]
+        tile.visible = false
+        _apparatus_root.add_child(tile)
+        _monsoon_green_tiles.append(tile)
+        var planting := MeshInstance3D.new()
+        var planting_mesh := SphereMesh.new()
+        planting_mesh.radius = 0.15
+        planting_mesh.height = 0.30
+        planting.mesh = planting_mesh
+        planting.material_override = _material(Color("#9AD58C"), 0.5)
+        planting.position = tile.position + Vector3(0.0, 0.19, 0.0)
+        planting.visible = false
+        _apparatus_root.add_child(planting)
+        tile.set_meta("planting_node", planting)
 
     var tank := MeshInstance3D.new()
     tank.name = "DetentionStorageTank"
@@ -450,6 +489,13 @@ func _build_monsoon_city_apparatus() -> void:
     subtitle.modulate = Color("#BED0D8")
     subtitle.position = Vector3(0.0, 2.39, -0.18)
     _apparatus_root.add_child(subtitle)
+    var controls_hint := Label3D.new()
+    controls_hint.text = "DESKTOP  /  LEFT-DRAG TO ORBIT  ·  SCROLL TO ZOOM"
+    controls_hint.font_size = 10
+    controls_hint.pixel_size = 0.0038
+    controls_hint.modulate = Color("#AFC7D1")
+    controls_hint.position = Vector3(0.0, 2.18, -0.18)
+    _apparatus_root.add_child(controls_hint)
 
     _monsoon_status_label = Label3D.new()
     _monsoon_status_label.text = "AWAITING STORM RUN  /  MODEL OUTPUT ONLY"
@@ -714,6 +760,15 @@ func _update_monsoon_city(result: Dictionary) -> void:
     if not is_instance_valid(_monsoon_water_surface):
         return
     var metrics: Dictionary = result.get("metrics", {})
+    var parameters: Dictionary = result.get("parameters", {})
+    var green_fraction := clampf(float(parameters.get("green_infrastructure_pct", 0.0)) / 50.0, 0.0, 1.0)
+    var green_plot_count := roundi(green_fraction * float(_monsoon_green_tiles.size()))
+    for index in range(_monsoon_green_tiles.size()):
+        var tile := _monsoon_green_tiles[index]
+        tile.visible = index < green_plot_count
+        var planting := tile.get_meta("planting_node") as MeshInstance3D
+        if is_instance_valid(planting):
+            planting.visible = tile.visible
     var runoff := maxf(float(metrics.get("generated_runoff_m3", 0.0)), 0.0)
     var overflow := maxf(float(metrics.get("overflow_volume_m3", 0.0)), 0.0)
     var rainfall := maxf(float(metrics.get("rainfall_volume_m3", 1.0)), 1.0)
