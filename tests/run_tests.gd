@@ -30,7 +30,7 @@ func _run_suite() -> void:
         push_error("RIGOR XR tests failed: " + str(_failure_count) + " check(s).")
         quit(1)
         return
-    print("RIGOR XR tests: PASS (curated learning worlds, local mastery tracking, analytical model checks, bundled research assets, blind setup round-trip, app boot, XR rig, interactive 3D challenges and return navigation).")
+    print("RIGOR XR tests: PASS (curated learning worlds, three-question assessment evidence, analytical model checks, bundled research assets, blind setup round-trip, app boot, XR rig, interactive 3D challenges and return navigation).")
     quit(0)
 
 
@@ -559,13 +559,33 @@ func _test_application_flow() -> void:
         _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should replace the graph dashboard for " + String(mission_id))
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
         var assessment_options := hud.get("_assessment_options") as VBoxContainer
-        _check(assessment_options != null and assessment_options.get_child_count() == 3, "A successful challenge should present three concept-check answers.")
-        if assessment_options != null and assessment_options.get_child_count() == 3:
-            var correct_answer_index := 1 if mission_id == &"monsoon_city" else 0
-            (assessment_options.get_child(correct_answer_index) as Button).pressed.emit()
-            await process_frame
-            _check(bool(hud.get("_assessment_complete")), "Correct answer should complete the mastery check for " + String(mission_id))
-            _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "Mastery completion should persist locally for " + String(mission_id))
+        var assessment_questions: Array = hud.get("_assessment_questions")
+        _check(assessment_questions.size() == 3, "Each world should present three short, experience-specific questions.")
+        _check(assessment_options != null and assessment_options.get_child_count() == 3, "Each understanding check should present three answer choices.")
+        if assessment_options != null and assessment_questions.size() == 3:
+            for question_index in range(3):
+                var current_options := hud.get("_assessment_options") as VBoxContainer
+                var correct_answer_index := int(hud.get("_assessment_correct_index"))
+                if question_index == 0:
+                    var wrong_answer_index := (correct_answer_index + 1) % 3
+                    (current_options.get_child(wrong_answer_index) as Button).pressed.emit()
+                    await process_frame
+                    _check(not bool(hud.get("_assessment_complete")), "An incorrect answer should not complete the understanding check.")
+                current_options = hud.get("_assessment_options") as VBoxContainer
+                correct_answer_index = int(hud.get("_assessment_correct_index"))
+                (current_options.get_child(correct_answer_index) as Button).pressed.emit()
+                await process_frame
+            _check(bool(hud.get("_assessment_complete")), "Three correct answers should complete the understanding check for " + String(mission_id))
+            _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "A completed understanding check should persist locally for " + String(mission_id))
+            var saved_record: Dictionary = LearningProgressScript.get_record(mission_id)
+            var saved_evidence: Dictionary = saved_record.get("evidence", {})
+            _check(saved_evidence.has("prediction") and not str(saved_evidence.get("prediction", "")).is_empty(), "The learning record should preserve the learner's prediction.")
+            _check(saved_evidence.has("parameters") and (saved_evidence.get("parameters", {}) as Dictionary).size() > 0, "The learning record should preserve the selected world conditions.")
+            _check(saved_evidence.has("observation") and not str(saved_evidence.get("observation", "")).is_empty(), "The learning record should preserve the observed model outcome.")
+            var saved_responses: Array = saved_evidence.get("responses", [])
+            _check(saved_responses.size() == 3 and int(saved_evidence.get("questions_completed", 0)) == 3, "The educator record should preserve all three correct answers.")
+            var first_question_attempts := int(saved_responses[0].get("attempts", 0)) if not saved_responses.is_empty() else 0
+            _check(int(saved_evidence.get("attempts", 0)) == 4 and first_question_attempts == 2, "The educator record should preserve retries and total attempt count.")
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
             var green_tiles: Array = lab.get("_monsoon_green_tiles")

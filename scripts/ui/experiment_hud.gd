@@ -15,7 +15,7 @@ signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
 signal evidence_passport_requested
 signal ar_requested
-signal mastery_completed(mission_id: StringName, score: float)
+signal mastery_completed(mission_id: StringName, score: float, evidence: Dictionary)
 
 var _mission: RigorMissionDefinition
 var _parameter_values: Dictionary = {}
@@ -38,6 +38,14 @@ var _assessment_options: VBoxContainer
 var _assessment_steps: VBoxContainer
 var _assessment_complete := false
 var _assessment_correct_index := -1
+var _assessment_attempts := 0
+var _assessment_question_attempts := 0
+var _assessment_question_index := 0
+var _assessment_correct_count := 0
+var _assessment_questions: Array = []
+var _assessment_responses: Array[Dictionary] = []
+var _last_result: Dictionary = {}
+var _last_prediction_statement := ""
 var _scenario_selector: OptionButton
 var _scenario_hint: Label
 var _scenario_definitions: Array[Dictionary] = []
@@ -204,6 +212,7 @@ func show_station_sheet(title_text: String, body_text: String) -> void:
 func show_result(result: Dictionary) -> void:
     if not is_instance_valid(_result_label):
         return
+    _last_result = result.duplicate(true)
     var metrics: Dictionary = result.get("metrics", {})
     var summary := str(result.get("summary", "The world has responded to your changes."))
     if _mission != null:
@@ -534,41 +543,58 @@ func _show_mastery_question() -> void:
     if _mission == null or not is_instance_valid(_assessment_title):
         return
     _assessment_complete = false
-    var questions := {
-        &"monsoon_city": {
-            "question": "Which change helps keep more rain out of the streets?",
-            "choices": ["Cover more ground with concrete", "Add green spaces and water storage", "Block the drains"],
-            "answer": 1,
-            "feedback": "Green spaces let more rain soak in, while storage holds some of the remaining runoff."
-        },
-        &"beam": {
-            "question": "Where does a simply supported bridge bend most under a load at its centre?",
-            "choices": ["At the centre", "Right beside the supports", "It stays perfectly straight"],
-            "answer": 0,
-            "feedback": "The centre is furthest from the supports, so the bending is greatest there for this loading case."
-        },
-        &"pendulum": {
-            "question": "What happens to the swing's timing when you make its rope longer?",
-            "choices": ["It takes longer to complete a swing", "It completes each swing faster", "The timing does not change"],
-            "answer": 0,
-            "feedback": "A longer pendulum has a longer period. You can see that directly in the moving apparatus."
-        },
-        &"diffusion": {
-            "question": "What do particles do when one area is crowded and another is less crowded?",
-            "choices": ["Spread from the crowded area into the less crowded area", "Stop moving completely", "All move in the same direction forever"],
-            "answer": 0,
-            "feedback": "Random motion produces a net spread down the concentration gradient."
-        }
-    }
-    var question: Dictionary = questions.get(_mission.mission_id, {})
-    if question.is_empty():
+    _assessment_attempts = 0
+    _assessment_question_attempts = 0
+    _assessment_question_index = 0
+    _assessment_correct_count = 0
+    _assessment_responses.clear()
+    _assessment_questions = _get_mastery_questions(_mission.mission_id)
+    if _assessment_questions.is_empty():
         return
     _assessment_steps.visible = false
     _assessment_title.text = "Show what you know."
-    _assessment_copy.text = str(question.get("question", "What did you discover?"))
-    _assessment_progress.text = "MASTERY CHECK  /  1 QUESTION"
-    _assessment_feedback.text = "Choose the best answer using what you observed in the world."
+    _assessment_progress.text = "UNDERSTANDING CHECK  /  3 QUICK QUESTIONS"
+    _assessment_feedback.text = "Answer using what you observed in the world. You can retry and learn from feedback."
     _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
+    _render_mastery_question()
+
+
+func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
+    match mission_id:
+        &"monsoon_city":
+            return [
+                {"question":"Which change helps keep more rain out of the streets?","choices":["Cover more ground with concrete","Add green spaces and water storage","Block the drains"],"answer":1,"feedback":"Green spaces help more rain soak into the ground, while storage holds some runoff."},
+                {"question":"The amount of rain stays the same, but more hard ground is replaced by green space. What should happen?","choices":["Less runoff is generated","More concrete runoff is generated","The rain stops falling"],"answer":0,"feedback":"More permeable green space means less water is turned into rapid surface runoff in this model."},
+                {"question":"The drains and storage tank are both full. What happens to the remaining runoff?","choices":["It disappears","It becomes drinking water","It remains as modelled overflow"],"answer":2,"feedback":"Once the available drainage and storage are used, the remaining modelled runoff is counted as overflow."}
+            ]
+        &"beam":
+            return [
+                {"question":"Where does a simply supported bridge bend most under a load at its centre?","choices":["At the centre","Right beside the supports","It stays perfectly straight"],"answer":0,"feedback":"For this loading case, the middle of the span has the greatest deflection."},
+                {"question":"What happens to bending when the bridge span gets longer and everything else stays the same?","choices":["Bending gets smaller","Bending increases strongly","The beam stops bending"],"answer":1,"feedback":"A longer span is much more flexible; the model's beam equation makes deflection rise rapidly with span."},
+                {"question":"Which change can reduce bending under the same load?","choices":["Use a stiffer or deeper beam","Make the bridge longer","Remove one of the supports"],"answer":0,"feedback":"A stiffer material or a section with greater bending resistance reduces deflection in this model."}
+            ]
+        &"pendulum":
+            return [
+                {"question":"What happens to the swing's timing when you make its rope longer?","choices":["It takes longer to complete a swing","It completes each swing faster","The timing does not change"],"answer":0,"feedback":"A longer pendulum has a longer period."},
+                {"question":"What happens when gravity is lower and the swing stays the same length?","choices":["Each swing takes longer","Each swing gets faster","The swing instantly stops"],"answer":0,"feedback":"A weaker gravitational pull produces a longer period."},
+                {"question":"At a very large starting angle, how does the real finite-angle model compare with the small-angle estimate?","choices":["The period becomes slightly longer","The period becomes zero","Gravity changes direction"],"answer":0,"feedback":"The finite-amplitude solution predicts a slightly longer period than the small-angle approximation."}
+            ]
+        &"diffusion":
+            return [
+                {"question":"What do particles do when one area is crowded and another is less crowded?","choices":["Spread towards the less crowded area","Stop moving completely","All move in the same direction forever"],"answer":0,"feedback":"Random movement produces a net spread down the concentration gradient."},
+                {"question":"What happens when particles spread faster for the same amount of time?","choices":["The spread reaches farther","They stay tightly packed","The particles disappear"],"answer":0,"feedback":"A larger diffusion coefficient means the concentration spreads farther in the same time."},
+                {"question":"What usually happens as you wait longer?","choices":["The concentration profile spreads out","The particles become heavier","Diffusion stops instantly"],"answer":0,"feedback":"The concentration profile becomes wider as diffusion continues."}
+            ]
+    return []
+
+
+func _render_mastery_question() -> void:
+    if _assessment_question_index < 0 or _assessment_question_index >= _assessment_questions.size():
+        return
+    var question: Dictionary = _assessment_questions[_assessment_question_index]
+    _assessment_title.text = "Show what you know."
+    _assessment_copy.text = str(question.get("question", "What did you discover?"))
+    _assessment_progress.text = "QUESTION %02d OF %02d" % [_assessment_question_index + 1, _assessment_questions.size()]
     _assessment_correct_index = int(question.get("answer", -1))
     for child in _assessment_options.get_children():
         child.queue_free()
@@ -590,23 +616,69 @@ func _show_mastery_question() -> void:
 func _on_mastery_answer(index: int, explanation: String) -> void:
     if _assessment_complete or _mission == null:
         return
+    _assessment_attempts += 1
+    _assessment_question_attempts += 1
     if index != _assessment_correct_index:
         _assessment_feedback.text = "Not quite. Look at the model's response and try again."
         _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
         return
+
+    var selected_option := _assessment_options.get_child(index) as Button
+    var selected_answer := selected_option.text if selected_option != null else ""
+    _assessment_responses.append({
+        "question": _assessment_copy.text,
+        "selected_answer": selected_answer,
+        "attempts": _assessment_question_attempts,
+        "correct": true,
+        "explanation": explanation
+    })
+    _assessment_correct_count += 1
+
+    if _assessment_question_index + 1 < _assessment_questions.size():
+        _assessment_question_index += 1
+        _assessment_question_attempts = 0
+        _assessment_feedback.text = "Correct. " + explanation
+        _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
+        _render_mastery_question()
+        return
+
     _assessment_complete = true
-    _assessment_feedback.text = "MASTERED  /  " + explanation
+    _assessment_feedback.text = "LEARNING CHECK COMPLETE  /  ALL THREE ANSWERS CORRECT"
     _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
-    _assessment_progress.text = "COMPLETE  /  100% MASTERY"
+    _assessment_progress.text = "COMPLETE  /  %d OF %d QUESTIONS" % [_assessment_correct_count, _assessment_questions.size()]
+    var selected_answers: Array[String] = []
+    for response: Dictionary in _assessment_responses:
+        selected_answers.append(str(response.get("selected_answer", "")))
+    var evidence_metrics: Dictionary = _last_result.get("metrics", {})
+    var evidence := {
+        "prediction": _last_prediction_statement,
+        "parameters": _parameter_values.duplicate(true),
+        "observation": str(_last_result.get("summary", "")),
+        "metrics": evidence_metrics.duplicate(true),
+        "question": str(_assessment_questions[0].get("question", "")),
+        "selected_answer": ", ".join(selected_answers),
+        "responses": _assessment_responses.duplicate(true),
+        "questions_completed": _assessment_correct_count,
+        "attempts": _assessment_attempts,
+        "model_version": str(_last_result.get("model_version", ""))
+    }
     for child in _assessment_options.get_children():
         if child is Button:
             (child as Button).disabled = true
-    mastery_completed.emit(_mission.mission_id, 1.0)
+    mastery_completed.emit(_mission.mission_id, 1.0, evidence)
 
 
 func _reset_assessment() -> void:
     _assessment_complete = false
     _assessment_correct_index = -1
+    _assessment_attempts = 0
+    _assessment_question_attempts = 0
+    _assessment_question_index = 0
+    _assessment_correct_count = 0
+    _assessment_questions.clear()
+    _assessment_responses.clear()
+    _last_result.clear()
+    _last_prediction_statement = ""
     if is_instance_valid(_assessment_steps):
         _assessment_steps.visible = true
     if is_instance_valid(_assessment_title):
@@ -614,9 +686,9 @@ func _reset_assessment() -> void:
     if is_instance_valid(_assessment_copy):
         _assessment_copy.text = "Look closely at the 3D model. Change one thing at a time. Make a guess, then run the challenge to see what happens."
     if is_instance_valid(_assessment_progress):
-        _assessment_progress.text = "MASTERY CHECK  /  COMPLETE THE CHALLENGE FIRST"
+        _assessment_progress.text = "UNDERSTANDING CHECK  /  COMPLETE THE CHALLENGE FIRST"
     if is_instance_valid(_assessment_feedback):
-        _assessment_feedback.text = "Your question will appear here after the 3D challenge runs."
+        _assessment_feedback.text = "Your questions will appear here after the 3D challenge runs."
         _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
     if is_instance_valid(_assessment_options):
         for child in _assessment_options.get_children():
@@ -760,6 +832,7 @@ func _on_lock_prediction() -> void:
         show_notice("ADD A PREDICTION BEFORE LOCKING IT.")
         return
     _prediction_input.editable = false
+    _last_prediction_statement = statement
     _lock_button.disabled = true
     prediction_locked.emit(_mission.mission_id, {"statement": statement})
     show_notice("GUESS SAVED  /  NOW RUN THE CHALLENGE")

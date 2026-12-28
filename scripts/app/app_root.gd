@@ -273,8 +273,8 @@ func _open_mission(mission_id: StringName) -> void:
     _campus_hud.set_status("ENTERED  /  " + mission.discipline + "  /  " + mission.title.to_upper())
 
 
-func _on_mastery_completed(mission_id: StringName, score: float) -> void:
-    var result := LearningProgressScript.record_completion(mission_id, score)
+func _on_mastery_completed(mission_id: StringName, score: float, evidence: Dictionary) -> void:
+    var result := LearningProgressScript.record_completion(mission_id, score, evidence)
     if bool(result.get("ok", false)):
         _dashboard.refresh_progress()
         _campus_hud.set_status("MASTERY SAVED  /  " + String(mission_id).replace("_", " ").to_upper())

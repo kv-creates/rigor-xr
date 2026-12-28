@@ -48,7 +48,7 @@ func _ready() -> void:
 func refresh_progress() -> void:
     _progress_records = LearningProgressScript.load_records()
     if is_instance_valid(_progress_label):
-        _progress_label.text = "%d OF %d WORLDS MASTERED" % [LearningProgressScript.get_completed_count(), _all_missions.size()]
+        _progress_label.text = "%d OF %d WORLDS COMPLETED" % [LearningProgressScript.get_completed_count(), _all_missions.size()]
     if is_instance_valid(_mission_grid):
         _refresh_missions()
 
@@ -228,7 +228,7 @@ func _build_learning_summary() -> Control:
     row.add_child(_metric_card("04", "IMMERSIVE WORLDS"))
     row.add_child(_metric_card("3D", "LEARN BY DOING"))
     var progress := _metric_card("—", "YOUR LEARNING PATH")
-    _progress_label = _label("%d OF %d WORLDS MASTERED" % [LearningProgressScript.get_completed_count(), _all_missions.size()], 9, ACCENT, true)
+    _progress_label = _label("%d OF %d WORLDS COMPLETED" % [LearningProgressScript.get_completed_count(), _all_missions.size()], 9, ACCENT, true)
     (progress.get_child(0) as VBoxContainer).add_child(_progress_label)
     row.add_child(progress)
     return row
@@ -337,7 +337,7 @@ func _open_educator_view() -> void:
     var metric := VBoxContainer.new()
     metric.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     summary_row.add_child(metric)
-    metric.add_child(_label("%02d / %02d WORLDS MASTERED" % [completed, _all_missions.size()], 19, ACCENT, true))
+    metric.add_child(_label("%02d / %02d WORLDS COMPLETED" % [completed, _all_missions.size()], 19, ACCENT, true))
     metric.add_child(_label("A local overview of completed learning checks on this device.", 10, TEXT_MUTED))
     summary_row.add_child(_label("NO ACCOUNT  ·  NO CLOUD SYNC", 9, Color("#A9DCC5"), true))
 
@@ -380,20 +380,68 @@ func _build_educator_record(mission: RigorMissionDefinition) -> Control:
     var heading := HBoxContainer.new()
     heading.add_theme_constant_override("separation", 10)
     stack.add_child(heading)
-    var name := _label(mission.title, 15, TEXT_MAIN, true)
-    name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    heading.add_child(name)
+    var world_name := _label(mission.title, 15, TEXT_MAIN, true)
+    world_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    heading.add_child(world_name)
 
     var progress: Dictionary = _progress_records.get(String(mission.mission_id), {})
     var completed := bool(progress.get("completed", false))
     var score := float(progress.get("mastery_score", 0.0)) * 100.0
-    var status := "MASTERED  ·  %d%%" % roundi(score) if completed else "NOT COMPLETED"
+    var status := "CHECK COMPLETE  ·  %d%%" % roundi(score) if completed else "NOT COMPLETED"
     heading.add_child(_label(status, 9, Color("#9ADAB4") if completed else TEXT_FAINT, true))
 
+    var evidence: Dictionary = progress.get("evidence", {})
     if completed:
         stack.add_child(_label("COMPLETED  /  " + str(progress.get("updated_at", "Date not recorded")), 9, Color("#9ABFB8")))
+
+        var prediction := str(evidence.get("prediction", ""))
+        if not prediction.is_empty():
+            var prediction_line := _label("LEARNER PREDICTION  /  " + prediction, 9, TEXT_MUTED)
+            prediction_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            stack.add_child(prediction_line)
+
+        var evidence_parameters: Dictionary = evidence.get("parameters", {})
+        var setup_summary := ""
+        for parameter: Dictionary in mission.parameters:
+            var parameter_id := str(parameter.get("id", ""))
+            if not evidence_parameters.has(parameter_id):
+                continue
+            var value := float(evidence_parameters[parameter_id])
+            var formatted := String.num_scientific(value) if absf(value) > 0.0 and absf(value) < 0.0001 else String.num(value, 3)
+            var unit := str(parameter.get("unit", ""))
+            if not unit.is_empty():
+                formatted += " " + unit
+            if not setup_summary.is_empty():
+                setup_summary += "  ·  "
+            setup_summary += str(parameter.get("label", parameter_id)) + ": " + formatted
+        if not setup_summary.is_empty():
+            var setup_line := _label("CHOSEN SETUP  /  " + setup_summary, 9, TEXT_MUTED)
+            setup_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            stack.add_child(setup_line)
+
+        var observation := str(evidence.get("observation", ""))
+        if not observation.is_empty():
+            var observation_line := _label("OBSERVED OUTPUT  /  " + observation, 9, Color("#A8D4C5"))
+            observation_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            stack.add_child(observation_line)
+
+        var responses: Array = evidence.get("responses", [])
+        for response_index in range(responses.size()):
+            var response: Dictionary = responses[response_index]
+            var response_line := _label("CHECK %d  /  %s  →  %s  ·  %d attempt(s)" % [
+                response_index + 1,
+                str(response.get("question", "")),
+                str(response.get("selected_answer", "")),
+                int(response.get("attempts", 1))
+            ], 9, ACCENT)
+            response_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            stack.add_child(response_line)
+
+        var check_total := int(evidence.get("questions_completed", responses.size()))
+        var check_summary := _label("UNDERSTANDING CHECK  /  %d OF 3 CORRECT  ·  %d TOTAL ATTEMPTS" % [check_total, int(evidence.get("attempts", 0))], 9, Color("#9ADAB4"), true)
+        stack.add_child(check_summary)
     else:
-        stack.add_child(_label("No mastery record on this device yet.", 9, TEXT_FAINT))
+        stack.add_child(_label("No learning-check record on this device yet.", 9, TEXT_FAINT))
 
     var learning := _label("LEARNING GOAL  /  " + mission.learning_outcome, 10, TEXT_MUTED)
     learning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -412,7 +460,7 @@ func _build_educator_record(mission: RigorMissionDefinition) -> Control:
 func _educator_model_note(mission_id: StringName) -> String:
     match mission_id:
         &"monsoon_city":
-            return "Schematic one-hectare water-balance exercise. It is not a surveyed neighbourhood or calibrated flood forecast."
+            return "Schematic one-hectare event-volume model. Assumes uniform rain, fixed runoff factors, green-space infiltration at 2.5× the soil rate, drainage first and detention second. It omits spatial routing and soil-saturation history; it is not a calibrated flood forecast."
         &"beam":
             return "Ideal simply supported elastic-beam model. It is not a structural safety assessment or a construction design."
         &"pendulum":

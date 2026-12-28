@@ -10,7 +10,7 @@ static func get_all() -> Array[RigorMissionDefinition]:
     # to learners as a catalogue of specialist research topics.
     var missions: Array[RigorMissionDefinition] = []
     missions.append(_create_mission(&"monsoon_city", "Design a city for heavy rain", "ENVIRONMENT",
-        "A powerful monsoon storm is on its way. Walk around a neighbourhood, change the streets and green spaces, and see what happens when the rain arrives.",
+        "A powerful monsoon storm is on its way. Explore a 3D neighbourhood, change the streets and green spaces, and see what happens when the rain arrives.",
         "Choose changes that help more rain soak into the ground or stay safely stored instead of flooding the streets.",
         [
             {"id":"rainfall_mm","label":"How much rain?","unit":"mm","min":30.0,"max":240.0,"step":5.0,"default":120.0},
@@ -39,7 +39,7 @@ static func get_all() -> Array[RigorMissionDefinition]:
             {"id":"length_m","label":"Rope length","unit":"m","min":0.35,"max":2.0,"step":0.05,"default":1.0},
             {"id":"initial_angle_deg","label":"Starting angle","unit":"°","min":5.0,"max":85.0,"step":1.0,"default":35.0},
             {"id":"gravity_m_s2","label":"Gravity","unit":"m/s²","min":1.0,"max":20.0,"step":0.01,"default":9.81}
-        ], "MOTION CHALLENGE", "Ideal pendulum model with an independently sourced sensor trace available in the educator view.", "8 MIN CHALLENGE"))
+        ], "MOTION CHALLENGE", "Ideal finite-amplitude pendulum model; friction and rope elasticity are not represented.", "8 MIN CHALLENGE"))
 
     missions.append(_create_mission(&"diffusion", "Watch tiny particles spread", "LIFE SCIENCE",
         "Imagine a crowded group of tiny particles in one part of a space. Change how quickly they move and how long you wait. Watch the crowded area spread out in 3D.",

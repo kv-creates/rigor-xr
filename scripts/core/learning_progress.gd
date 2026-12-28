@@ -23,12 +23,13 @@ static func load_records() -> Dictionary:
     return experiences if experiences is Dictionary else {}
 
 
-static func record_completion(mission_id: StringName, score: float = 1.0) -> Dictionary:
+static func record_completion(mission_id: StringName, score: float = 1.0, evidence: Dictionary = {}) -> Dictionary:
     var experiences := load_records()
     experiences[String(mission_id)] = {
         "completed": true,
         "mastery_score": clampf(score, 0.0, 1.0),
-        "updated_at": Time.get_datetime_string_from_system(true)
+        "updated_at": Time.get_datetime_string_from_system(true),
+        "evidence": _compact_evidence(evidence)
     }
     var payload := {
         "schema": SCHEMA,
@@ -45,6 +46,14 @@ static func record_completion(mission_id: StringName, score: float = 1.0) -> Dic
     file.store_string(JSON.stringify(payload, "\t") + "\n")
     file.close()
     return {"ok": FileAccess.file_exists(PROGRESS_PATH), "experiences": experiences}
+
+
+static func _compact_evidence(evidence: Dictionary) -> Dictionary:
+    var result: Dictionary = {}
+    for key in ["prediction", "parameters", "observation", "metrics", "question", "selected_answer", "responses", "questions_completed", "attempts", "model_version"]:
+        if evidence.has(key):
+            result[key] = evidence[key].duplicate(true) if evidence[key] is Dictionary or evidence[key] is Array else evidence[key]
+    return result
 
 
 static func get_completed_count() -> int:

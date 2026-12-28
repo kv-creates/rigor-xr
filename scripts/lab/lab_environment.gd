@@ -3,7 +3,7 @@ class_name RigorLabEnvironment
 
 signal exit_requested
 signal ar_requested
-signal mastery_completed(mission_id: StringName, score: float)
+signal mastery_completed(mission_id: StringName, score: float, evidence: Dictionary)
 
 const HUDScript = preload("res://scripts/ui/experiment_hud.gd")
 const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
@@ -57,7 +57,7 @@ func _ready() -> void:
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
     _hud.evidence_passport_requested.connect(_on_export_evidence_passport_requested)
-    _hud.mastery_completed.connect(func(mission_id: StringName, score: float) -> void: mastery_completed.emit(mission_id, score))
+    _hud.mastery_completed.connect(func(mission_id: StringName, score: float, evidence: Dictionary) -> void: mastery_completed.emit(mission_id, score, evidence))
     _hud.ar_requested.connect(func() -> void: ar_requested.emit())
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 

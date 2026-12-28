@@ -45,7 +45,7 @@ func _build() -> void:
     var category := _label(_mission.discipline.to_upper(), 9, accent, true)
     category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     meta.add_child(category)
-    var status_text := "MASTERED" if bool(_progress.get("completed", false)) else _mission.level.to_upper()
+    var status_text := "COMPLETED" if bool(_progress.get("completed", false)) else _mission.level.to_upper()
     var status := _label(status_text, 9, Color("#A8E0C0") if bool(_progress.get("completed", false)) else TEXT_FAINT, true)
     meta.add_child(status)
 

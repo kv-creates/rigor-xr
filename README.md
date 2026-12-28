@@ -25,7 +25,7 @@ The previous specialist research catalogue is no longer part of the student-faci
 
 ## Educator view
 
-The dashboard includes a device-local educator view that summarises world completion and mastery scores, shows the learning goal for each world, and makes the scope and limitations of each model explicit. This is a prototype progress review for a shared device: it does not yet provide named learner profiles, class rosters, multi-device sync or a teacher cloud dashboard.
+The dashboard includes a device-local educator view that summarises world completion, preserves the learner's prediction, chosen settings, model outcome, all three understanding-check responses and attempt counts, shows the learning goal for each world, and makes the scope and limitations of each model explicit. This is a prototype progress review for a shared device: it does not yet provide named learner profiles, class rosters, multi-device sync or a teacher cloud dashboard.
 
 ## What makes the experience different
 
@@ -33,7 +33,7 @@ The product is organised around **observable learner actions** rather than passi
 
 - the 3D scene is the primary learning surface;
 - the learner changes the conditions before running the experience;
-- each world has a short, context-specific mastery check;
+- each world has a three-question, context-specific understanding check;
 - completed mastery checks are stored on-device and update the learner's path;
 - desktop and OpenXR share the same learning flow;
 - no account or cloud service is required for the prototype's core loop.
