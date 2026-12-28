@@ -3,9 +3,12 @@ class_name RigorMissionCard
 
 signal launch_requested(mission_id: StringName)
 
-const TEXT_MAIN := Color("#F1F5FB")
-const TEXT_MUTED := Color("#A0AEC1")
-const ACCENT := Color("#66D9E8")
+const TEXT_MAIN := Color("#F2F6FA")
+const TEXT_MUTED := Color("#9DB0C1")
+const TEXT_FAINT := Color("#71889B")
+const ACCENT := Color("#73D8E3")
+const SURFACE := Color("#111F2F")
+const BORDER := Color("#2A4055")
 
 var _mission: RigorMissionDefinition
 
@@ -16,132 +19,153 @@ func configure(mission: RigorMissionDefinition) -> void:
 
 
 func _build() -> void:
+    if _mission == null:
+        return
     var accent := _discipline_accent(_mission.discipline)
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#111B2C")
-    style.border_color = Color("#26364D")
+    style.bg_color = SURFACE
+    style.border_color = BORDER
     style.set_border_width_all(1)
-    style.set_corner_radius_all(15)
-    style.content_margin_left = 17
-    style.content_margin_right = 17
+    style.border_width_left = 3
+    style.border_color = accent.darkened(0.18)
+    style.set_corner_radius_all(13)
+    style.content_margin_left = 15
+    style.content_margin_right = 15
     style.content_margin_top = 13
     style.content_margin_bottom = 12
     add_theme_stylebox_override("panel", style)
+    size_flags_vertical = Control.SIZE_EXPAND_FILL
 
     var content := VBoxContainer.new()
-    content.add_theme_constant_override("separation", 6)
+    content.add_theme_constant_override("separation", 7)
     add_child(content)
+
     var meta := HBoxContainer.new()
+    meta.add_theme_constant_override("separation", 7)
     content.add_child(meta)
-    var category := Label.new()
-    category.text = _mission.discipline
-    category.add_theme_color_override("font_color", accent)
-    category.add_theme_font_size_override("font_size", 10)
+    var category := PanelContainer.new()
+    category.add_theme_stylebox_override("panel", _pill_style(accent.darkened(0.75), accent.darkened(0.1)))
     meta.add_child(category)
+    var category_label := _label(_discipline_short(_mission.discipline), 8, accent, true)
+    category.add_child(category_label)
     var spacer := Control.new()
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     meta.add_child(spacer)
-    var level := Label.new()
-    level.text = _mission.level
-    level.add_theme_color_override("font_color", TEXT_MUTED)
-    level.add_theme_font_size_override("font_size", 9)
-    meta.add_child(level)
+    meta.add_child(_label(_mission.level.to_upper(), 8, TEXT_FAINT, true))
 
-    var title := Label.new()
-    title.text = _mission.title
+    var title := _label(_mission.title, 18, TEXT_MAIN, true)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    title.add_theme_color_override("font_color", TEXT_MAIN)
-    title.add_theme_font_size_override("font_size", 18)
+    title.custom_minimum_size.y = 44
     content.add_child(title)
 
-    var description := Label.new()
-    description.text = _mission.description
+    var description := _label(_mission.description, 10, TEXT_MUTED)
     description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.add_theme_color_override("font_color", TEXT_MUTED)
-    description.add_theme_font_size_override("font_size", 11)
-    description.max_lines_visible = 3
+    description.custom_minimum_size.y = 48
+    description.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_child(description)
 
-    var evidence_panel := PanelContainer.new()
-    var evidence_style := StyleBoxFlat.new()
-    evidence_style.bg_color = Color("#0B1624")
-    evidence_style.border_color = Color("#253A4E")
-    evidence_style.set_border_width_all(1)
-    evidence_style.set_corner_radius_all(7)
-    evidence_style.content_margin_left = 9
-    evidence_style.content_margin_right = 9
-    evidence_style.content_margin_top = 6
-    evidence_style.content_margin_bottom = 6
-    evidence_panel.add_theme_stylebox_override("panel", evidence_style)
-    content.add_child(evidence_panel)
+    var separator := ColorRect.new()
+    separator.color = Color("#27394B")
+    separator.custom_minimum_size.y = 1
+    content.add_child(separator)
+
+    content.add_child(_label("QUESTION TO INVESTIGATE", 8, accent, true))
+    var outcome := _label(_mission.learning_outcome, 10, Color("#D5DFE8"))
+    outcome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    outcome.custom_minimum_size.y = 38
+    content.add_child(outcome)
+
+    var evidence := PanelContainer.new()
+    evidence.add_theme_stylebox_override("panel", _pill_style(Color("#0B1724"), Color("#25384A")))
+    content.add_child(evidence)
     var evidence_stack := VBoxContainer.new()
     evidence_stack.add_theme_constant_override("separation", 3)
-    evidence_panel.add_child(evidence_stack)
-    var evidence_heading := Label.new()
-    evidence_heading.text = _mission.evidence_note
-    evidence_heading.add_theme_color_override("font_color", accent)
-    evidence_heading.add_theme_font_size_override("font_size", 9)
+    evidence.add_child(evidence_stack)
+    var evidence_heading := _label(_mission.evidence_note, 9, accent, true)
     evidence_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     evidence_stack.add_child(evidence_heading)
-    var evidence_source := Label.new()
-    evidence_source.text = _mission.source_label
-    evidence_source.add_theme_color_override("font_color", Color("#9FB0C3"))
-    evidence_source.add_theme_font_size_override("font_size", 8)
+    var evidence_source := _label(_mission.source_label, 8, TEXT_FAINT)
     evidence_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     evidence_stack.add_child(evidence_source)
 
-    var outcome := Label.new()
-    outcome.text = "LEARNING OUTCOME  /  " + _mission.learning_outcome
-    outcome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    outcome.add_theme_color_override("font_color", Color("#C5D0DF"))
-    outcome.add_theme_font_size_override("font_size", 9)
-    outcome.max_lines_visible = 2
-    content.add_child(outcome)
-
     var bottom := HBoxContainer.new()
-    bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
     bottom.alignment = BoxContainer.ALIGNMENT_END
+    bottom.add_theme_constant_override("separation", 8)
     content.add_child(bottom)
-    var code := Label.new()
-    code.text = "TRACK  /  " + String(_mission.mission_id).to_upper()
-    code.add_theme_color_override("font_color", Color("#71849C"))
-    code.add_theme_font_size_override("font_size", 9)
+    var code := _label("FIELD NOTE  /  " + String(_mission.mission_id).to_upper(), 8, TEXT_FAINT, true)
+    code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     bottom.add_child(code)
-    var bottom_spacer := Control.new()
-    bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    bottom.add_child(bottom_spacer)
     var launch := Button.new()
-    launch.text = "Enter lab  →"
-    launch.focus_mode = Control.FOCUS_ALL
-    launch.add_theme_color_override("font_color", Color("#06131D"))
-    launch.add_theme_color_override("font_hover_color", Color("#06131D"))
+    launch.text = "OPEN LAB  ↗"
+    launch.custom_minimum_size = Vector2(104, 34)
+    launch.add_theme_font_size_override("font_size", 9)
+    launch.add_theme_color_override("font_color", Color("#07151D"))
+    launch.add_theme_color_override("font_hover_color", Color("#07151D"))
     launch.add_theme_stylebox_override("normal", _button_style(accent))
-    launch.add_theme_stylebox_override("hover", _button_style(accent.lightened(0.16)))
-    launch.add_theme_stylebox_override("pressed", _button_style(accent.darkened(0.14)))
+    launch.add_theme_stylebox_override("hover", _button_style(accent.lightened(0.14)))
+    launch.add_theme_stylebox_override("pressed", _button_style(accent.darkened(0.15)))
     launch.pressed.connect(_on_launch_pressed)
     bottom.add_child(launch)
 
 
+func _discipline_short(discipline: String) -> String:
+    match discipline.to_upper():
+        "CLIMATE SCIENCE": return "EARTH SYSTEMS"
+        "GEOSCIENCE": return "GEOSCIENCE"
+        "BIOPHYSICS": return "LIFE SCIENCE"
+        "ELECTROCHEMISTRY": return "ENERGY & MATERIALS"
+        _: return discipline.to_upper()
+
+
 func _discipline_accent(discipline: String) -> Color:
-    match discipline:
-        "PHYSICS": return Color("#66D9E8")
-        "ENGINEERING": return Color("#E5A36D")
-        "CHEMISTRY": return Color("#BE9DF6")
-        "BIOPHYSICS": return Color("#7FD6AA")
-        "CLIMATE SCIENCE": return Color("#86C8E8")
-        "GEOSCIENCE": return Color("#F1C47C")
-        "HYDRAULICS": return Color("#54B4DC")
+    match discipline.to_upper():
+        "PHYSICS": return Color("#75D8E3")
+        "ENGINEERING": return Color("#D9A879")
+        "CHEMISTRY": return Color("#BEA4F1")
+        "BIOPHYSICS": return Color("#85D4A8")
+        "CLIMATE SCIENCE": return Color("#83BFE0")
+        "GEOSCIENCE": return Color("#E4BD7A")
+        "HYDRAULICS": return Color("#63B9E0")
+        "ASTRONOMY": return Color("#B6A2EF")
+        "ELECTROCHEMISTRY": return Color("#B0CB7A")
+        "ENVIRONMENTAL SCIENCE": return Color("#69C5A6")
         _: return ACCENT
+
+
+func _label(value: String, font_size: int, color: Color, strong: bool = false) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", color)
+    if strong:
+        label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.25))
+        label.add_theme_constant_override("shadow_offset_x", 1)
+        label.add_theme_constant_override("shadow_offset_y", 1)
+    return label
+
+
+func _pill_style(background: Color, border: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = background
+    style.border_color = border
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(7)
+    style.content_margin_left = 8
+    style.content_margin_right = 8
+    style.content_margin_top = 5
+    style.content_margin_bottom = 5
+    return style
 
 
 func _button_style(color: Color) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
     style.bg_color = color
     style.set_corner_radius_all(8)
-    style.content_margin_left = 12
-    style.content_margin_right = 12
-    style.content_margin_top = 7
-    style.content_margin_bottom = 7
+    style.content_margin_left = 10
+    style.content_margin_right = 10
+    style.content_margin_top = 6
+    style.content_margin_bottom = 6
     return style
 
 
