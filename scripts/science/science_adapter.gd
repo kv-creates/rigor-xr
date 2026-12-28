@@ -942,6 +942,8 @@ func _run_monsoon_city(p: Dictionary) -> Dictionary:
     var baseline := _calculate_monsoon_water_balance(baseline_parameters)
     var baseline_runoff_m3 := float(baseline["generated_runoff_m3"])
     var baseline_overflow_m3 := float(baseline["overflow_m3"])
+    var baseline_infiltrated_m3 := float(baseline["infiltrated_m3"])
+    var baseline_surface_retention_m3 := float(baseline["other_surface_retention_m3"])
     var runoff_reduction_pct := 0.0
     if baseline_runoff_m3 > 0.0:
         runoff_reduction_pct = (baseline_runoff_m3 - generated_runoff_m3) / baseline_runoff_m3 * 100.0
@@ -952,13 +954,16 @@ func _run_monsoon_city(p: Dictionary) -> Dictionary:
         status = "HIGH MODELLED OVERFLOW"
     elif overflow_m3 > 0.0:
         status = "MODELLED OVERFLOW"
+    var chart_maximum := maxf(rainfall_volume_m3, 1.0)
     var points := [
-        {"x": 0.0, "y": rainfall_volume_m3},
-        {"x": 1.0, "y": generated_runoff_m3}
+        {"x": 0.0, "y": infiltrated_m3, "label": "Infiltrated"},
+        {"x": 1.0, "y": generated_runoff_m3, "label": "Runoff"},
+        {"x": 2.0, "y": other_surface_retention_m3, "label": "Surface\nretention"}
     ]
     var baseline_points := [
-        {"x": 0.0, "y": rainfall_volume_m3},
-        {"x": 1.0, "y": baseline_runoff_m3}
+        {"x": 0.0, "y": baseline_infiltrated_m3, "label": "Infiltrated"},
+        {"x": 1.0, "y": baseline_runoff_m3, "label": "Runoff"},
+        {"x": 2.0, "y": baseline_surface_retention_m3, "label": "Surface\nretention"}
     ]
     var summary := "The selected design generates " + String.num(generated_runoff_m3, 1) + " m³ of runoff from " + String.num(rainfall_volume_m3, 1) + " m³ of rainfall. Modelled overflow after detention and drainage is " + String.num(overflow_m3, 1) + " m³."
     return {
@@ -992,19 +997,23 @@ func _run_monsoon_city(p: Dictionary) -> Dictionary:
             "The displayed overflow is a comparative model output, not an inundation depth, flood probability, property-level risk estimate or engineering design result."
         ],
         "series": [{
-            "label": "SELECTED DESIGN / RAINFALL INPUT TO GENERATED RUNOFF",
-            "x_unit": "0 = rainfall input · 1 = runoff produced",
-            "y_unit": "water volume (m³)",
+            "label": "INTERVENTION / EVENT WATER BALANCE",
+            "heading": "INTERVENTION / MODELLED WATER BALANCE",
+            "x_unit": "water-balance component",
+            "y_unit": "event water volume (m³)",
+            "y_max": chart_maximum,
             "points": points,
-            "style": "line",
+            "style": "bar",
             "evidence_type": "calculated"
         }],
         "reference_series": {
             "label": "BASELINE / NO GREEN INFRASTRUCTURE OR DETENTION",
-            "x_unit": "0 = rainfall input · 1 = runoff produced",
-            "y_unit": "water volume (m³)",
+            "heading": "BASELINE / MODELLED WATER BALANCE",
+            "x_unit": "water-balance component",
+            "y_unit": "event water volume (m³)",
+            "y_max": chart_maximum,
             "points": baseline_points,
-            "style": "line",
+            "style": "bar",
             "evidence_type": "calculated"
         },
         "evidence_source": "RIGOR educational catchment model v1.0 / schematic model / no site observations"
@@ -1032,6 +1041,7 @@ func _calculate_monsoon_water_balance(p: Dictionary) -> Dictionary:
         "rainfall_volume_m3": rain_volume,
         "generated_runoff_m3": runoff,
         "infiltrated_m3": natural_infiltration + green_infiltration,
+        "other_surface_retention_m3": maxf(rain_volume - (natural_infiltration + green_infiltration) - runoff, 0.0),
         "overflow_m3": overflow
     }
 
