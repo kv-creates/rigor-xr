@@ -1,76 +1,81 @@
-# Architecture — campus-first RIGOR XR
+# RIGOR XR — architecture
 
-## Product loop
+## Product shape
 
-Explore the campus → enter a specialist lab → use the instrument/evidence/calibration/replication stations → select a scenario → predict and lock → run the science model → inspect source evidence → hand off a blind capsule.
+RIGOR XR is a local-first spatial learning prototype. The shipped student experience has one learning hub and four curated worlds:
 
-The 3D environment is the primary learning surface. The experiment HUD is an instrument panel and evidence companion, not the entire product.
+| World ID | Learning goal | Primary 3D response |
+|---|---|---|
+| `monsoon_city` | Understand urban rainfall, infiltration, drainage and storage | Schematic neighbourhood catchment and water-balance response |
+| `beam` | Understand how span, load and stiffness affect bending | Segmented I-section beam deflection |
+| `pendulum` | Understand swing period and finite-amplitude motion | Animated pendulum |
+| `diffusion` | Understand how concentration spreads over time | 3D concentration field in a chamber |
 
-## Application tree
+The four-world catalogue is defined in `scripts/catalog/mission_catalog.gd`. Supporting scenario presets are in `scripts/catalog/scenario_library.gd`.
 
-    AppRoot
-     ├─ WorldEnvironment / campus lighting
-     ├─ RIGORResearchCampus
-     │   ├─ main atrium and exploration directory
-     │   ├─ specialist corridor
-     │   └─ nine labelled room modules / door interaction areas
-     ├─ DesktopResearcher (CharacterBody3D)
-     │   ├─ collision capsule
-     │   ├─ first-person camera
-     │   └─ interaction RayCast3D
-     ├─ PersistentXROrigin
-     │   ├─ XRCamera3D
-     │   ├─ left/right XRController3D
-     │   │   ├─ world-space UI laser pointer
-     │   │   └─ teleport/interact ray + right-hand snap turn
-     │   └─ world-space HUD SubViewport panel
-     ├─ DesktopOverlay
-     │   ├─ campus field HUD
-     │   └─ optional mission directory
-     └─ Active LabEnvironment (when entered)
-         ├─ LabRoomSetDressing
-         ├─ ExperimentApparatus
-         ├─ four interactive station objects
-         ├─ ExperimentHUD
-         │   ├─ scenario deck
-         │   ├─ parameter controls and prediction lock
-         │   ├─ compact evidence charts
-         │   ├─ result/assumption notes
-         │   └─ blind protocol import/export
-         └─ ScienceAdapter
+## Runtime flow
 
-## Input separation
+```mermaid
+flowchart TD
+    A["AppRoot"] --> B["Learning hub / dashboard"]
+    B --> C["Four-world catalogue"]
+    C --> D["Learning world stage"]
+    D --> E["World-specific apparatus"]
+    D --> F["Experiment HUD"]
+    F --> G["Local science adapter"]
+    G --> E
+    F --> H["Three-question understanding check"]
+    H --> I["Local learning progress"]
+    B --> J["Device-local educator review"]
+```
 
-- Desktop uses a CharacterBody3D and camera. Right mouse captures look input; WASD/sprint/space move the researcher; E activates the nearest ray-targeted door/station.
-- XR uses tracked OpenXR controllers. One ray/viewport bridge handles 2D HUD interaction. A second ray handles station/door activation and teleport-to-floor. The right primary thumbstick performs discrete snap turns.
-- The active lab uses the desktop player's camera when on Windows, or the headset camera when in OpenXR mode. The mission controls do not create a second competing camera.
+## Main code areas
 
-## Lab layout
+| Path | Responsibility |
+|---|---|
+| `scenes/app_root.tscn` | Application entry scene |
+| `scripts/app/app_root.gd` | App composition, world navigation and runtime setup |
+| `scripts/campus/` | Walkable learning hub and navigation |
+| `scripts/catalog/` | Curated world definitions and starting scenarios |
+| `scripts/lab/lab_environment.gd` | World stage, apparatus setup and visual response |
+| `scripts/lab/evidence_apparatus.gd` | Domain-specific 3D apparatus |
+| `scripts/lab/desktop_orbit_camera.gd` | Desktop orbit / inspection camera |
+| `scripts/science/science_adapter.gd` | Local calculations used by the learning worlds plus retained research engines |
+| `scripts/ui/` | Dashboard, controls, assessment and educator presentation |
+| `scripts/core/learning_progress.gd` | Device-local learning progress |
+| `scripts/xr/` | OpenXR session, UI pointer and teleport interaction |
+| `tests/` | Automated model, navigation, UI and screenshot checks |
 
-Every lab has:
-- discipline-specific apparatus under ExperimentApparatus;
-- furniture/light/signage under LabRoomSetDressing;
-- Instrument Console, Evidence Archive, Calibration Bay and Replication Vault interaction zones;
-- the common ExperimentHUD as a compact overlay.
+## Learning interaction
 
-This separation is important for mixed reality: when passthrough is available, the virtual room shell can be hidden and the scientific apparatus retained. This current overlay is camera-relative; it is not world-anchored spatial mapping.
+1. Choose one of the four worlds.
+2. Explore the apparatus from the desktop or XR view.
+3. Change the conditions using the world controls.
+4. Run the local calculation.
+5. Observe the computed response in the 3D scene.
+6. Complete the three contextual understanding questions.
+7. Review saved progress in the local educator view.
 
-## Scenario and model flow
+The 3D scene is driven by model outputs. It is a schematic educational representation, not a photogrammetry scan or professional digital twin.
 
-ScenarioLibrary supplies named parameter dictionaries for all nine missions. HUD applies one scenario, clears the old prediction and requires a fresh hypothesis lock. ScienceAdapter validates values again and returns the scientific output. The lab visualisation consumes returned model values; it does not create new scientific observations.
+## Local data and privacy
 
-## XR / mixed-reality support
+- The core learning loop does not require an account or cloud service.
+- Learning progress and educator review are device-local.
+- No named class roster, cross-device sync or remote teacher dashboard is implemented.
+- CI artifacts are stored by GitHub Actions; runtime learning progress is not uploaded by the app.
 
-The app uses the native Godot OpenXR interface:
-- persistent XROrigin/XRCamera;
-- left/right controller trackers;
-- a side-mounted world-space SubViewport panel;
-- controller ray-to-viewport input mapping;
-- teleportable campus floors and 30° snap turns;
-- capability-checked passthrough via XRInterface.
+## Research archive separation
 
-The generic Android build does not include a specific Meta/Pico vendor extension. Passthrough may report unavailable until a device-specific plugin, extension and permission are configured. There is no claim of spatial anchors, scene reconstruction or real-world occlusion.
+`data/experimental/` contains source datasets retained for internal science-engine tests and research implementations. A number of historical research engines remain in `science_adapter.gd`, but they are not selectable in the current four-world learner catalogue. Their source provenance and licence notes remain under `data/experimental/*/README.md` and in [OPEN_DATA_SOURCES.md](OPEN_DATA_SOURCES.md).
 
-## Evidence boundary
+## Rendering and XR
 
-Source observations, calculated models, schematic apparatus and blind capsules remain separate. The renderer cannot change model values. The campus, furniture and apparatus are procedural visual geometry and do not constitute scientific source data.
+- Desktop uses Godot Forward+.
+- Android uses the Compatibility renderer as a conservative starting point.
+- The Android export preset targets generic ARM64 OpenXR.
+- Passthrough is capability-gated and depends on device/runtime support.
+- The generic APK does not include a Quest/Pico vendor-specific passthrough integration.
+- No spatial anchors, room reconstruction or real-world occlusion are claimed.
+
+A successful Android export validates packaging and the OpenXR payload only. Physical headset comfort, controller behaviour and frame rate require device testing.
