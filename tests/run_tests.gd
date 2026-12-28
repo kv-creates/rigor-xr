@@ -466,11 +466,15 @@ func _test_application_flow() -> void:
             continue
         _check(not dashboard.visible, "Mission directory should hide while a lab is open.")
         _check(not campus_hud.visible, "Campus overlay should clear from the lab workspace.")
-        _check(lab.get_node_or_null("LabSignage") != null, "Mission signage missing for " + String(mission_id))
-        _check(lab.get_node_or_null("LabRoomSetDressing") is Node3D, "A real lab room interior should be created for " + String(mission_id))
-        var room_shell := lab.get_node_or_null("LabRoomSetDressing") as Node3D
-        var floor_body := room_shell.get_node_or_null("WalkableLabFloor") as StaticBody3D if room_shell != null else null
-        _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every lab needs a physical, collision-backed floor: " + String(mission_id))
+        var configured_mission := lab.get("_mission") as RigorMissionDefinition
+        _check(configured_mission != null and configured_mission.mission_id == mission_id, "The active learning world should expose its configured title and identity.")
+        var room_shell := lab.get_node_or_null("SpatialLearningStage") as Node3D
+        _check(room_shell != null and room_shell.visible, "Every world should use the open, lit spatial learning stage.")
+        var floor_body := room_shell.get_node_or_null("WalkableLearningFloor") as StaticBody3D if room_shell != null else null
+        _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every world needs a walkable collision-backed XR floor: " + String(mission_id))
+        _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
+        _check(room_shell != null and room_shell.get_node_or_null("PlinthAccentRing") is MeshInstance3D, "The stage should include its subtle perimeter light ring.")
+        _check(lab.get_node_or_null("LargeSoftboxKey") is SpotLight3D and lab.get_node_or_null("CoolSoftboxFill") is SpotLight3D, "The world should have a soft key/fill lighting rig.")
         if floor_body != null:
             _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
         var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
@@ -598,7 +602,7 @@ func _test_application_flow() -> void:
                 if tile.visible:
                     visible_green_tiles += 1
             _check(green_tiles.size() == 8 and visible_green_tiles == 3, "The default 18% green-infrastructure intervention should activate three of eight visible neighbourhood plots.")
-            _check(not (lab.get("_room_shell") as Node3D).visible, "MONSOON CITY should present as a standalone diorama, not be obscured by the generic room shell.")
+            _check(room_shell != null and room_shell.visible and room_shell.get_node_or_null("PlinthAccentRing") != null, "CITY UNDER RAIN should sit inside the lit studio stage rather than float in a black void.")
             lab.call("_on_export_evidence_passport_requested")
             var notice := hud.get("_notice_label") as Label
             _check(notice != null and notice.text.contains("JSON + TEXT"), "MONSOON CITY should export both JSON and human-readable evidence passport files.")
