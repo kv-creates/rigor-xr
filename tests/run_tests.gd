@@ -373,12 +373,23 @@ func _test_application_flow() -> void:
     _check(campus != null, "Playable 3D research campus must be the default scene.")
     _check(player != null, "Desktop first-person researcher controller must be created.")
     _check(campus_hud != null and not campus_hud.visible, "Campus HUD should stay out of the way on the launch dashboard.")
-    _check(dashboard != null and dashboard.visible, "The expedition directory should be the first screen on launch.")
+    _check(dashboard != null and dashboard.visible, "The learning-world dashboard should be the first screen on launch.")
     if dashboard != null:
         var launch_grid := dashboard.get("_mission_grid") as GridContainer
         var first_card := launch_grid.get_child(0) as RigorMissionCard if launch_grid != null and launch_grid.get_child_count() > 0 else null
         var featured_mission := first_card.get("_mission") as RigorMissionDefinition if first_card != null else null
-        _check(featured_mission != null and featured_mission.mission_id == &"monsoon_city", "MONSOON CITY should be the featured first investigation in the launch directory.")
+        _check(featured_mission != null and featured_mission.mission_id == &"monsoon_city", "CITY UNDER RAIN should be the featured first learning world on launch.")
+        dashboard.call("_open_educator_view")
+        await process_frame
+        var educator_overlay := dashboard.get_node_or_null("EducatorOverlay")
+        _check(educator_overlay != null, "The educator view should open above the student dashboard.")
+        _check(educator_overlay != null and educator_overlay.find_child("EducatorProgressPanel", true, false) is PanelContainer, "The educator view should contain a progress review panel.")
+        var city_model_note := str(dashboard.call("_educator_model_note", &"monsoon_city"))
+        _check(city_model_note.contains("calibrated flood forecast"), "Educator notes must disclose that City Under Rain is not a calibrated flood forecast.")
+        var beam_model_note := str(dashboard.call("_educator_model_note", &"beam"))
+        _check(beam_model_note.contains("structural safety assessment"), "Educator notes must prevent the bridge simulation being mistaken for a safety assessment.")
+        dashboard.call("_close_educator_view")
+        await process_frame
     if player != null:
         var initial_forward := -(player.global_basis.z)
         _check(initial_forward.dot(Vector3(0.0, 0.0, 1.0)) > 0.95, "The walkable campus should open facing the welcome atrium.")
@@ -434,7 +445,7 @@ func _test_application_flow() -> void:
         _check(visit_label != null and visit_label.text == "00 / 04 WORLDS EXPLORED", "Campus visit counter should reflect the four learning worlds.")
         app.call("_toggle_directory")
         await process_frame
-        _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The expedition directory should reopen as a modal overlay.")
+        _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The learning-world dashboard should reopen as a modal overlay.")
         app.call("_toggle_directory")
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "The campus should be playable after the directory is dismissed.")

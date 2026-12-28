@@ -27,6 +27,7 @@ var _count_label: Label
 var _scroll: ScrollContainer
 var _page_margin: MarginContainer
 var _progress_label: Label
+var _educator_overlay: Control
 var _all_missions: Array[RigorMissionDefinition] = []
 var _progress_records: Dictionary = {}
 var _selected_discipline := "ALL DISCIPLINES"
@@ -144,6 +145,10 @@ func _build_header() -> Control:
 
     var local_label := _label("●  PRIVATE · RUNS LOCALLY", 9, Color("#A9DCC5"), true)
     row.add_child(local_label)
+    var educator := _action_button("EDUCATOR VIEW", false)
+    educator.custom_minimum_size = Vector2(122, 38)
+    educator.pressed.connect(_open_educator_view)
+    row.add_child(educator)
     var desktop := _action_button("DESKTOP", false)
     desktop.custom_minimum_size = Vector2(94, 38)
     desktop.pressed.connect(func() -> void: desktop_requested.emit())
@@ -276,6 +281,151 @@ func _build_footer() -> Control:
     return_button.pressed.connect(func() -> void: quit_requested.emit())
     row.add_child(return_button)
     return row
+
+
+func _open_educator_view() -> void:
+    _close_educator_view()
+    _progress_records = LearningProgressScript.load_records()
+
+    _educator_overlay = Control.new()
+    _educator_overlay.name = "EducatorOverlay"
+    _educator_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _educator_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    add_child(_educator_overlay)
+
+    var dim := ColorRect.new()
+    dim.color = Color(0.012, 0.026, 0.042, 0.94)
+    dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    _educator_overlay.add_child(dim)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _educator_overlay.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.name = "EducatorProgressPanel"
+    panel.custom_minimum_size = Vector2(820, 620)
+    panel.add_theme_stylebox_override("panel", _panel_style(Color("#0D1B28"), Color("#355365"), 22, 24))
+    center.add_child(panel)
+
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 12)
+    panel.add_child(content)
+
+    var header := HBoxContainer.new()
+    header.add_theme_constant_override("separation", 10)
+    content.add_child(header)
+    var title_stack := VBoxContainer.new()
+    title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title_stack.add_theme_constant_override("separation", 3)
+    header.add_child(title_stack)
+    title_stack.add_child(_eyebrow("EDUCATOR SPACE  /  DEVICE-LOCAL REVIEW"))
+    title_stack.add_child(_label("Learning progress", 25, TEXT_MAIN, true))
+    var close := _action_button("CLOSE", false)
+    close.custom_minimum_size = Vector2(86, 36)
+    close.pressed.connect(_close_educator_view)
+    header.add_child(close)
+
+    var completed := LearningProgressScript.get_completed_count()
+    var summary := PanelContainer.new()
+    summary.add_theme_stylebox_override("panel", _panel_style(Color("#122B35"), Color("#315B60"), 13, 14))
+    content.add_child(summary)
+    var summary_row := HBoxContainer.new()
+    summary_row.add_theme_constant_override("separation", 12)
+    summary.add_child(summary_row)
+    var metric := VBoxContainer.new()
+    metric.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    summary_row.add_child(metric)
+    metric.add_child(_label("%02d / %02d WORLDS MASTERED" % [completed, _all_missions.size()], 19, ACCENT, true))
+    metric.add_child(_label("A local overview of completed learning checks on this device.", 10, TEXT_MUTED))
+    summary_row.add_child(_label("NO ACCOUNT  ·  NO CLOUD SYNC", 9, Color("#A9DCC5"), true))
+
+    var privacy := _label("This prototype stores progress on this device only. It does not collect student names, create separate class rosters or sync records to a teacher account.", 10, TEXT_FAINT)
+    privacy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    content.add_child(privacy)
+
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    content.add_child(scroll)
+    var records := VBoxContainer.new()
+    records.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    records.add_theme_constant_override("separation", 9)
+    scroll.add_child(records)
+
+    for mission: RigorMissionDefinition in _all_missions:
+        records.add_child(_build_educator_record(mission))
+
+    var footer := HBoxContainer.new()
+    footer.add_theme_constant_override("separation", 8)
+    content.add_child(footer)
+    var footer_note := _label("TEACHER NOTES  /  MODEL SCOPE AND LEARNING OUTCOME", 8, TEXT_FAINT, true)
+    footer_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    footer.add_child(footer_note)
+    var close_bottom := _action_button("BACK TO WORLDS", true)
+    close_bottom.pressed.connect(_close_educator_view)
+    footer.add_child(close_bottom)
+
+
+func _build_educator_record(mission: RigorMissionDefinition) -> Control:
+    var record := PanelContainer.new()
+    record.add_theme_stylebox_override("panel", _panel_style(Color("#101F2D"), BORDER, 13, 13))
+    record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 5)
+    record.add_child(stack)
+
+    var heading := HBoxContainer.new()
+    heading.add_theme_constant_override("separation", 10)
+    stack.add_child(heading)
+    var name := _label(mission.title, 15, TEXT_MAIN, true)
+    name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    heading.add_child(name)
+
+    var progress: Dictionary = _progress_records.get(String(mission.mission_id), {})
+    var completed := bool(progress.get("completed", false))
+    var score := float(progress.get("mastery_score", 0.0)) * 100.0
+    var status := "MASTERED  ·  %d%%" % roundi(score) if completed else "NOT COMPLETED"
+    heading.add_child(_label(status, 9, Color("#9ADAB4") if completed else TEXT_FAINT, true))
+
+    if completed:
+        stack.add_child(_label("COMPLETED  /  " + str(progress.get("updated_at", "Date not recorded")), 9, Color("#9ABFB8")))
+    else:
+        stack.add_child(_label("No mastery record on this device yet.", 9, TEXT_FAINT))
+
+    var learning := _label("LEARNING GOAL  /  " + mission.learning_outcome, 10, TEXT_MUTED)
+    learning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(learning)
+
+    var model_note := _label("MODEL SCOPE  /  " + _educator_model_note(mission.mission_id), 10, TEXT_FAINT)
+    model_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(model_note)
+
+    var source := _label("SOURCE / BASIS  ·  " + mission.source_label, 9, Color("#829CAF"))
+    source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(source)
+    return record
+
+
+func _educator_model_note(mission_id: StringName) -> String:
+    match mission_id:
+        &"monsoon_city":
+            return "Schematic one-hectare water-balance exercise. It is not a surveyed neighbourhood or calibrated flood forecast."
+        &"beam":
+            return "Ideal simply supported elastic-beam model. It is not a structural safety assessment or a construction design."
+        &"pendulum":
+            return "Ideal finite-amplitude pendulum. Friction, rope elasticity and real-world measurement noise are not modelled."
+        &"diffusion":
+            return "Calculated Fickian concentration field. The visual shows a concentration profile, not individually tracked molecules."
+    return "Educational model. Review the in-world assumptions before applying it outside the lesson."
+
+
+func _close_educator_view() -> void:
+    if is_instance_valid(_educator_overlay):
+        _educator_overlay.queue_free()
+    _educator_overlay = null
 
 
 func _refresh_layout() -> void:

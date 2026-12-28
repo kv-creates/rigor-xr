@@ -23,6 +23,10 @@ RIGOR XR is a local-first spatial learning prototype for the REALMS 2.0 EDU-01 c
 
 The previous specialist research catalogue is no longer part of the student-facing experience. Existing calculation and data implementations remain in the repository as internal research assets; they are not presented as separate student lessons.
 
+## Educator view
+
+The dashboard includes a device-local educator view that summarises world completion and mastery scores, shows the learning goal for each world, and makes the scope and limitations of each model explicit. This is a prototype progress review for a shared device: it does not yet provide named learner profiles, class rosters, multi-device sync or a teacher cloud dashboard.
+
 ## What makes the experience different
 
 The product is organised around **observable learner actions** rather than passive viewing:
