@@ -202,7 +202,7 @@ func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: f
 
 
 func _add_door_sign(mission: RigorMissionDefinition, entrance_x: float, room_z: float, side: float, accent: Color, index: int) -> void:
-    var label_rotation := PI * 0.5 if side > 0.0 else -PI * 0.5
+    var label_rotation := -PI * 0.5 if side > 0.0 else PI * 0.5
     var discipline := Label3D.new()
     discipline.text = "%02d  /  %s" % [index, mission.discipline]
     discipline.position = Vector3(entrance_x - side * 0.03, 3.38, room_z)
