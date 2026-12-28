@@ -391,7 +391,7 @@ func _test_application_flow() -> void:
             if campus_child is Label3D and (campus_child as Label3D).text == "RIGOR XR":
                 welcome_sign = campus_child as Label3D
                 break
-        _check(welcome_sign != null and absf(wrapf(welcome_sign.rotation.y, -PI, PI) - PI) < 0.01 and welcome_sign.pixel_size <= 0.04, "Atrium welcome sign should face the entrance and use controlled readable scale.")
+        _check(welcome_sign != null and absf(absf(welcome_sign.rotation.y) - PI) < 0.01 and welcome_sign.pixel_size <= 0.04, "Atrium welcome sign should face the entrance and use controlled readable scale.")
     if player != null:
         _check(player.get_camera() != null and player.get_camera().current, "Desktop player camera must be active at startup.")
         _check(not player.is_control_enabled(), "Desktop movement should be paused while the launch dashboard has focus.")
