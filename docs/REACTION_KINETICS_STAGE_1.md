@@ -20,7 +20,7 @@ The capture job writes these runtime images under `artifacts/reaction-kinetics-s
 | `reaction-shell-cam-b-hero-bench.png` | Planned hero-bench viewpoint; bench itself is not installed in Stage 1 |
 | `reaction-shell-cam-c-opposite-corner.png` | Opposite-side wall, ceiling and circulation view |
 
-The images are captured by `tests/capture_reaction_kinetics_shell.gd` from the running Godot project. They are not concept art or edited mock-ups.
+The images are captured by `tests/capture_reaction_kinetics_shell.gd` from a temporary, minimal Godot 4.8 project containing only the authored room GLB, scene, room script and capture test. This isolates the room render from unrelated research-data imports. They are not concept art or edited mock-ups.
 
 ## Technical verification
 
@@ -28,8 +28,11 @@ The images are captured by `tests/capture_reaction_kinetics_shell.gd` from the r
 - Godot 4.8 imported the generated GLB and instantiated the standalone room scene.
 - All three fixed-camera captures passed the non-blank image check.
 - The existing `tests/run_tests.gd` smoke suite passed on the tested revision; this is evidence that the science adapter and existing project flow remained intact.
+- The full dashboard/campus/ten-world screenshot capture job passed.
+- Windows x86_64 export passed.
+- Generic Android ARM64 OpenXR debug APK export passed. No physical headset was available for runtime validation.
 - CI captures use the Compatibility renderer with Mesa llvmpipe because the runner is a software-rendered Linux environment. This is not a measurement of desktop Forward+ performance.
-- The Windows desktop export passed on the latest verified revision. The Android OpenXR export has not passed: Godot aborted during a first-time reimport of an existing battery CSV (`double free or corruption`) before APK packaging. A separate pre-import step has been added and is being re-tested. This is not evidence of Android runtime compatibility.
+- The Windows desktop export and generic Android ARM64 OpenXR debug APK export both passed on the latest verified revision. This confirms package generation and export validation, not physical headset launch, tracking, frame rate, comfort or thermal behaviour.
 
 ## Honest gaps versus the supplied references
 
