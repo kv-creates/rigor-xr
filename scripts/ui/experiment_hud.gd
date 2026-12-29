@@ -11,7 +11,8 @@ const WORLD_PROMPTS := {
     &"monsoon_city": "Shape the block. Test the storm.",
     &"beam": "Change the load. Watch the span.",
     &"pendulum": "Set the swing. Find its period.",
-    &"diffusion": "Release particles. Watch them spread."
+    &"diffusion": "Release particles. Watch them spread.",
+    &"reaction_landscape": "Tune the temperature. Observe the reaction rate."
 }
 
 signal back_requested
@@ -532,6 +533,12 @@ func _show_mastery_question() -> void:
 
 func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
     match mission_id:
+        &"reaction_landscape":
+            return [
+                {"question":"What happens to the reaction rate when the temperature is raised?","choices":["The rate constant increases","The rate constant becomes zero","The reaction temperature has no effect"],"answer":0,"feedback":"The Arrhenius relationship predicts a larger rate constant at higher temperature for this fitted model."},
+                {"question":"What does the rate constant describe?","choices":["How quickly the modelled reaction proceeds","The volume of the laboratory","The mass of the reaction vessel"],"answer":0,"feedback":"The rate constant is a kinetic parameter describing reaction speed under the model's stated conditions."},
+                {"question":"What should you do after changing the instrument setting?","choices":["Run the model again","Assume the old result still applies","Ignore the new setting"],"answer":0,"feedback":"A new setting requires a new model run so the displayed consequence matches the selected conditions."}
+            ]
         &"monsoon_city":
             return [
                 {"question":"Which change helps keep more rain out of the streets?","choices":["Cover more ground with concrete","Add green spaces and water storage","Block the drains"],"answer":1,"feedback":"Green spaces help more rain soak into the ground, while storage holds some runoff."},
