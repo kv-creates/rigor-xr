@@ -116,7 +116,7 @@ func _build_atrium() -> void:
     # throwing a giant hard-edged shadow across the learner's approach.
     _add_box(Vector3(4.6, 0.14, 0.88), Vector3(0.0, 0.56, 5.2), Color("#34464D"), true, 0.22)
     _add_box(Vector3(4.25, 0.055, 0.72), Vector3(0.0, 0.66, 5.2), Color("#17262D"), true, 0.0)
-    _add_wall_text("FOUR WORLDS", Vector3(0.0, 1.52, 4.72), 0.0085, Color("#69D9E6"))
+    _add_wall_text("TEN SCIENCE LABS", Vector3(0.0, 1.52, 4.72), 0.0085, Color("#69D9E6"))
     _add_wall_text("EXPLORE  /  BUILD  /  DISCOVER", Vector3(0.0, 1.22, 4.72), 0.0048, Color("#A9BBC9"))
 
     # Restrained architectural lighting frames the atrium instead of leaving
@@ -130,7 +130,7 @@ func _build_atrium() -> void:
         _add_box(Vector3(1.82, 0.035, 0.035), Vector3(display_x, 2.25, 9.58), Color("#4E9DA5"), false, 0.65)
         _add_box(Vector3(1.82, 0.022, 0.035), Vector3(display_x, 1.48, 9.58), Color("#36566A"), false, 0.16)
     _add_wall_text("OBSERVED  /  MODELLED  /  REPRODUCIBLE", Vector3(-5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
-    _add_wall_text("FOUR LEARNING WORLDS  /  EXPLORE TO MASTER", Vector3(5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
+    _add_wall_text("TEN HANDS-ON LABS  /  EXPLORE TO MASTER", Vector3(5.2, 1.95, 9.55), 0.0055, Color("#A8CBD4"))
 
     for index in range(12):
         var x := -7.5 + float(index) * 1.36
