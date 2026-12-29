@@ -42,3 +42,9 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.027, 0.035, 0.055, 1)
+
+[autoload]
+
+AudioManager="res://scripts/audio/audio_manager.gd"
+MusicManager="res://scripts/audio/music_manager.gd"
+SenseManager="res://scripts/senses/sense_manager.gd"

@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3 uid="c2a1f9d0-e3b3-4c7a-8f1d-6b5e9c2a7f41"]
+
+[ext_resource path="res://scripts/senses/sense_sample.gd" type="Script" id=1]
+[ext_resource path="res://scripts/senses/stirring_resistance.gd" type="Script" id=2]
+
+# NOTE: RigorAudioManager and RigorSenseManager are registered as project
+# autoloads (see project.godot [autoload]), so they are not duplicated here.
+
+[node name="ChemistrySenseLayer" type="Node3D"]
+
+[node name="StirringResistance" type="RigorStirringResistance" parent="ChemistrySenseLayer"]
+script = ExtResource("2")
+
+[node name="ChemistryBeaker" type="RigorSenseSample" parent="ChemistrySenseLayer"]
+script = ExtResource("1")
+odour_name = "Acetaldehyde vapour"
+odour_description = "pungent, fruity, sharp"
+odour_caption = "Sharp, fruity vapour detected — do not inhale directly. Waft gently instead."
+vapour_color = Color(0.62, 0.30, 0.82, 0.5)
+heat_level = 0.45
+dangerous_to_sniff = true
+has_stopcock = true
+sfx_pickup = "glass_pickup"
+sfx_setdown = "setdown"
+sfx_break = "break"
+position = Vector3(0.0, 1.25, 0.0)
