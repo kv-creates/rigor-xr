@@ -122,7 +122,18 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Created `tools/blender/build_reaction_kinetics_lab.py` on branch `chemistry/stage-1-furnished-live-lab`.
 - The generator defines an original 12 × 10 × 4 m bright lab interior, tiled floor, pale walls, ceiling grid and recessed panel lighting, service ducts, a door and organised work zones.
 - It defines 31 distinct model builders, including benches, red drawer units, shelves, stools, sink, fume hood, blue hotplate/stirrers, balances, glassware, reagent bottles, test-tube racks, retort stands, pipettes, burettes, microscope, fire extinguisher and eyewash.
-- Placement declarations are designed to exceed the 60-prop minimum. The script aborts if the model/placement thresholds are not met and emits a JSON manifest.
-- Added a CI asset-generation step in the isolated Reaction Kinetics capture job. It will generate the GLB and manifest, assert at least 25 unique models and 60 placed props, then upload the asset preview.
-- **Not yet verified:** Blender has not run on this branch. The script has not yet passed CI or produced a runtime capture. The model is not wired into the live Reaction Kinetics scene; no glass/liquid behaviour or learning-loop changes are claimed.
+- Placement declarations are verified by the first Blender run at **94 placed props** across **31 unique model types**; the manifest includes each model's individual placement count.
+- First generator CI run `52597395692` passed all five repository jobs and uploaded a 3.4 MB GLB plus JSON manifest as furnished-lab preview artifact `18176967103`. The manifest reports 190 exported mesh objects, 31 unique prop models and 94 placements.
+- Opened the generated GLB using a local off-screen 3D renderer to inspect the geometry before live integration. The first render showed the room structure and instrument clusters, but highlighted an oversized black opening at the entry wall and poorly positioned wall posters. The generator was revised to use a normal-width framed entrance and moved the wall educational/safety graphics onto the room-facing wall.
+- Added `tests/capture_reaction_kinetics_furnished_lab.gd` for three fixed Godot runtime camera captures with manifest threshold and nonblank-frame assertions. Updated CI so the generated GLB is also imported into the main project before export, included in Windows/APK builds, and captured in the screenshot job.
+- New validation run `52598500441` is in progress on the corrected generator and Godot capture; the exact camera images and all current-run job results must be inspected before the asset is accepted.
+- **Still not integrated into live gameplay:** this is a generated asset preview. The live `reaction_landscape` mission still builds its old procedural shock-tube room until the next integration change. No dynamic liquid, pour, glass break, learning-loop or headset result is claimed.
 - Local Blender remains unavailable in this environment; the first executable test is the branch's GitHub Actions run.
+
+## First Blender asset build — verified results
+
+- Run `52597395692` completed successfully across all five jobs (Godot smoke, isolated shell capture, Windows export, screenshot capture, Android APK export).
+- Furnished Chemistry preview artifact `18176967103` contains `reaction_kinetics_lab.glb` (3,398,324 bytes) and `manifest.json`.
+- Manifest: 31 unique model builders, 94 placed prop instances, 190 exported room/prop mesh objects, 12 × 10 × 4 m room envelope.
+- Initial offscreen geometry review identified two visual defects; the generator was changed to narrow the entry portal and move wall-mounted safety/periodic-table panels to the inward-facing wall.
+- The corrected revision's CI run is `52598500441`; check the new manifest/captures and all five job outcomes before proceeding.
