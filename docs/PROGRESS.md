@@ -2,7 +2,7 @@
 
 **Last updated:** 30 December 2026 (Asia/Kolkata)  
 **Main baseline:** main @ 6625280c738774f10c7d2c9b56f4000c7742b60f  
-**Audit status:** Step 0 complete; Step 1 (Chemistry) is the next implementation gate.  
+**Audit status:** Step 0 documentation is complete and synchronized with main; Step 1 (Chemistry) is the next implementation gate.  
 **Chemistry status:** The room-shell preview is merged, but the furnished chemistry wing is not complete.
 
 ## Step 0 — completed audit
@@ -12,7 +12,7 @@
 - Inspected the complete main tree: 214 entries (172 files and 42 directories); GitHub returned an untruncated recursive tree.
 - Enumerated 15 branch refs (main plus 14 side branches) and compared each side branch against main.
 - Reviewed PR history, merged diffs, all open PRs, the chemistry shell PR, review state, build histories and artifacts.
-- PR #12 (shell), #13 (asset bundle), #15 (HUD/import hotfix) and #16 (Godot CSV import workaround) are merged. PR #14 is the only open PR and contains this Step 0 documentation.
+- PR #12 (shell), #13 (asset bundle), #15 (HUD/import hotfix) and #16 (Godot CSV import workaround) are merged. PR #14 is the only open PR and contains this Step 0 documentation. Its branch is synced to main (zero commits behind); the current compare shows only five intended documentation/licence/README paths.
 - Old visual/gameplay/docs branches remain as historical refs. Their shipped outcomes are in merged PRs #6–#11; divergent research branches were not merged wholesale.
 
 ### Verified mainline product baseline
@@ -86,7 +86,7 @@ PR #16 merged as 6625280c738774f10c7d2c9b56f4000c7742b60f. Artifacts from that g
 - Chemistry shell camera captures: RIGOR-XR-Reaction-Kinetics-Stage-1 — artifact 18174057986.
 - Generated shell assets: artifact 18173324307.
 
-A separate post-merge main workflow run was still in progress at the last check; the PR #16 run above is the complete green validation on the same source tree before its squash merge.
+A separate post-merge main workflow run was still in progress at the last check; the PR #16 run above is the complete green validation on the same source tree before its squash merge. The asset register was checked against the current main tree: all 55 registered paths exist.
 
 ## Next implementation gate — Chemistry wing
 
