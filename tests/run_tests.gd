@@ -395,7 +395,7 @@ func _test_application_flow() -> void:
         await process_frame
     if player != null:
         var initial_forward := -(player.global_basis.z)
-        _check(initial_forward.dot(Vector3(0.0, 0.0, 1.0)) > 0.95, "The walkable campus should open facing the welcome atrium.")
+        _check(initial_forward.dot(Vector3(0.0, 0.0, -1.0)) > 0.95, "The walkable campus should open facing the four learning-world entrances.")
     if campus != null:
         var door_count := 0
         for child in campus.get_children():
@@ -477,6 +477,7 @@ func _test_application_flow() -> void:
         _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
         var cinematic_test_camera := lab.get("_desktop_camera") as Camera3D
         _check(cinematic_test_camera != null and cinematic_test_camera.environment != null, "Learning worlds should use the dedicated cinematic camera environment.")
+        _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.40, "The industrial stage must keep the apparatus readable instead of crushing the scene into black.")
         var floor_body := room_shell.get_node_or_null("WalkableLearningFloor") as StaticBody3D if room_shell != null else null
         _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every world needs a walkable collision-backed XR floor: " + String(mission_id))
         _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
@@ -499,6 +500,9 @@ func _test_application_flow() -> void:
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
             _check(apparatus.get_node_or_null("RooftopWaterTank_00") is MeshInstance3D, "MONSOON CITY should show recognisable rooftop service props.")
+            _check(apparatus.get_node_or_null("CityFacadePier_00_01_01") is MeshInstance3D, "MONSOON CITY building facades should include layered architectural trim.")
+            var city_title := apparatus.get_node_or_null("CityMainTitle") as Label3D
+            _check(city_title != null and city_title.text == "CITY UNDER RAIN", "MONSOON CITY should use one concise world-space title.")
         elif mission_id == &"climate_co2":
             _check(apparatus.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ source visualisation should exist.")
         elif mission_id == &"earthquake_catalog":
@@ -549,6 +553,7 @@ func _test_application_flow() -> void:
         _check(not prediction_input.visible, "The prediction flow should not require typing into a text field.")
         var assessment_panel := hud.get("_assessment_panel") as PanelContainer
         _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should replace the graph dashboard for " + String(mission_id))
+        _check(assessment_panel != null and assessment_panel.custom_minimum_size.x <= 280.0, "The mastery check should remain compact so the spatial model stays the visual focus.")
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
         var assessment_options := hud.get("_assessment_options") as VBoxContainer
         var assessment_questions: Array = hud.get("_assessment_questions")
