@@ -92,11 +92,121 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         _hud.configure(_mission)
     if _file_dialog == null:
         _build_file_dialog()
+    if _mission.mission_id == &"reaction_landscape":
+        _build_afterhours_chemistry_room()
     _build_mission_apparatus()
     _build_gameplay_console()
     _build_physics_props()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
+
+
+func _build_afterhours_chemistry_room() -> void:
+    if _room_shell == null:
+        push_error("Afterhours Chemistry room could not replace a missing room shell.")
+        return
+    const model_path := "res://assets/models/reaction_kinetics/reaction_kinetics_lab.glb"
+    if not FileAccess.file_exists(model_path):
+        push_error("Furnished Chemistry GLB is missing. Run tools/blender/build_reaction_kinetics_lab.py before launching the project.")
+        return
+    var packed := load(model_path) as PackedScene
+    if packed == null:
+        push_error("Furnished Chemistry GLB could not be imported as a PackedScene.")
+        return
+
+    for child in _room_shell.get_children():
+        _room_shell.remove_child(child)
+        child.free()
+
+    var room_model := packed.instantiate() as Node3D
+    if room_model == null:
+        push_error("Furnished Chemistry GLB root is not a Node3D.")
+        return
+    room_model.name = "AfterhoursFurnishedChemistryRoom"
+    _room_shell.add_child(room_model)
+
+    # Remove the old industrial-bay key/fill lights. The Chemistry room gets
+    # broad, pale softbox lighting matched to its ceiling panel layout.
+    for light_name in ["LargeSoftboxKey", "CoolSoftboxFill", "StageRimLight", "AmberPracticalLight", "ApparatusFrontFill"]:
+        var old_light := get_node_or_null(NodePath(light_name))
+        if old_light != null:
+            old_light.queue_free()
+
+    _add_afterhours_chemistry_collisions()
+    _add_afterhours_chemistry_lights()
+    _room_shell.set_meta("rigor_room_theme", "afterhours_chemistry")
+    print("Afterhours Chemistry room loaded from ", model_path)
+
+
+func _add_afterhours_chemistry_collisions() -> void:
+    var body := StaticBody3D.new()
+    body.name = "AfterhoursChemistryStaticCollisions"
+    body.collision_layer = 1
+    body.collision_mask = 1
+    _room_shell.add_child(body)
+
+    _add_chemistry_collision_box(body, "LabFloor", Vector3(12.0, 0.26, 10.0), Vector3(0.0, -0.13, 0.0))
+    _add_chemistry_collision_box(body, "LabBackWall", Vector3(12.0, 4.0, 0.18), Vector3(0.0, 2.0, 4.94))
+    _add_chemistry_collision_box(body, "LabLeftWall", Vector3(0.18, 4.0, 10.0), Vector3(-5.94, 2.0, 0.0))
+    _add_chemistry_collision_box(body, "LabRightWall", Vector3(0.18, 4.0, 10.0), Vector3(5.94, 2.0, 0.0))
+    _add_chemistry_collision_box(body, "LabEntryLeftWall", Vector3(4.7, 4.0, 0.18), Vector3(-3.55, 2.0, -4.94))
+    _add_chemistry_collision_box(body, "LabEntryRightWall", Vector3(4.7, 4.0, 0.18), Vector3(3.55, 2.0, -4.94))
+    _add_chemistry_collision_box(body, "LabEntryHeader", Vector3(2.4, 1.16, 0.18), Vector3(0.0, 3.42, -4.94))
+    _add_chemistry_collision_box(body, "LabCeiling", Vector3(12.0, 0.12, 10.0), Vector3(0.0, 4.04, 0.0))
+
+    # Solid collision surfaces track the real Blender worktops, not visual
+    # filler boxes. Glassware rests on these surfaces without tunnelling.
+    _add_chemistry_collision_box(body, "RearBenchLeftTop", Vector3(2.4, 0.12, 0.82), Vector3(-2.95, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "RearBenchCentreTop", Vector3(2.4, 0.12, 0.82), Vector3(0.0, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "RearBenchRightTop", Vector3(2.4, 0.12, 0.82), Vector3(2.95, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "CentralIslandTop", Vector3(0.82, 0.12, 2.4), Vector3(0.0, 0.92, -0.30))
+    _add_chemistry_collision_box(body, "WetBenchTop", Vector3(0.82, 0.12, 2.4), Vector3(4.75, 0.92, 0.0))
+    _add_chemistry_collision_box(body, "FumeHoodWorktop", Vector3(1.0, 0.12, 1.8), Vector3(-4.55, 1.03, -1.95))
+    _add_chemistry_collision_box(body, "SinkWorktop", Vector3(0.82, 0.12, 1.12), Vector3(4.75, 0.88, -3.10))
+
+
+func _add_chemistry_collision_box(parent: StaticBody3D, node_name: String, size: Vector3, position: Vector3) -> void:
+    var collision := CollisionShape3D.new()
+    collision.name = node_name
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    collision.position = position
+    parent.add_child(collision)
+
+
+func _add_afterhours_chemistry_lights() -> void:
+    var key := DirectionalLight3D.new()
+    key.name = "AfterhoursChemistryKey"
+    key.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+    key.light_color = Color("#FFF3DF")
+    key.light_energy = 1.15
+    key.shadow_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
+    _room_shell.add_child(key)
+
+    var fill := DirectionalLight3D.new()
+    fill.name = "AfterhoursChemistryFill"
+    fill.rotation_degrees = Vector3(-32.0, 145.0, 0.0)
+    fill.light_color = Color("#D8F0FF")
+    fill.light_energy = 0.48
+    fill.shadow_enabled = false
+    _room_shell.add_child(fill)
+
+    var positions: Array[Vector3] = [
+        Vector3(-3.6, 3.25, -2.6),
+        Vector3(3.6, 3.25, -2.6),
+        Vector3(-3.6, 3.25, 2.6),
+        Vector3(3.6, 3.25, 2.6)
+    ]
+    for index in range(positions.size()):
+        var light := OmniLight3D.new()
+        light.name = "ChemistryBenchSoftFill_%02d" % index
+        light.position = positions[index]
+        light.light_color = Color("#E7F5FF") if index % 2 == 0 else Color("#FFE9D2")
+        light.light_energy = 1.1
+        light.omni_range = 7.0
+        light.shadow_enabled = false
+        _room_shell.add_child(light)
 
 
 func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
@@ -422,7 +532,7 @@ func _build_physics_props() -> void:
     bottle.mass = 0.34
     bottle.collision_layer = 2
     bottle.collision_mask = 1
-    bottle.position = Vector3(-3.05, 0.30, -1.25)
+    bottle.position = Vector3(-3.05, 1.14, 3.05) if _mission != null and _mission.mission_id == &"reaction_landscape" else Vector3(-3.05, 0.30, -1.25)
     bottle.add_to_group("rigor_interactable")
     bottle.add_to_group("rigor_grabbable")
     bottle.set_meta("rigor_prompt", "E / CLICK  ·  PICK UP  /  F TO THROW")
@@ -489,7 +599,13 @@ func _build_gameplay_console() -> void:
     _console_value_labels.clear()
     var console := Node3D.new()
     console.name = "HandsOnInstrumentConsole"
-    console.position = Vector3(4.85, 0.0, -0.25)
+    if _mission.mission_id == &"reaction_landscape":
+        # A compact one-parameter console fits on the blue wet bench rather
+        # than occupying a large footprint as a separate industrial kiosk.
+        console.position = Vector3(4.75, 0.97, 0.0)
+        console.scale = Vector3(0.24, 0.42, 0.32)
+    else:
+        console.position = Vector3(4.85, 0.0, -0.25)
     _apparatus_root.add_child(console)
 
     var housing := MeshInstance3D.new()
@@ -634,7 +750,7 @@ func _create_console_button(parent: Node3D, position: Vector3, caption: String, 
 
     var hit_shape := CollisionShape3D.new()
     var sphere := SphereShape3D.new()
-    sphere.radius = 0.24
+    sphere.radius = 0.56 if _mission != null and _mission.mission_id == &"reaction_landscape" else 0.24
     hit_shape.shape = sphere
     area.add_child(hit_shape)
 
@@ -1738,18 +1854,19 @@ func _get_cinematic_environment() -> Environment:
         return _cinematic_environment
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color("#1A2528")
+    var afterhours_chemistry := _mission != null and _mission.mission_id == &"reaction_landscape"
+    environment.background_color = Color("#DCEAF1") if afterhours_chemistry else Color("#1A2528")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color("#AEB8AC")
-    environment.ambient_light_energy = 0.46
+    environment.ambient_light_color = Color("#D5E4E9") if afterhours_chemistry else Color("#AEB8AC")
+    environment.ambient_light_energy = 0.82 if afterhours_chemistry else 0.46
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.adjustment_enabled = true
-    environment.adjustment_brightness = 1.04
+    environment.adjustment_brightness = 1.02 if afterhours_chemistry else 1.04
     environment.adjustment_contrast = 1.04
-    environment.adjustment_saturation = 0.94
+    environment.adjustment_saturation = 1.03 if afterhours_chemistry else 0.94
     environment.glow_enabled = true
-    environment.glow_intensity = 0.12
-    environment.fog_enabled = true
+    environment.glow_intensity = 0.045 if afterhours_chemistry else 0.12
+    environment.fog_enabled = not afterhours_chemistry
     environment.fog_light_color = Color("#354447")
     environment.fog_density = 0.0035
     if str(RenderingServer.get_current_rendering_method()) == "forward_plus":
