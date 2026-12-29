@@ -1811,11 +1811,12 @@ func _build_reaction_apparatus() -> void:
 
     var tube_label := Label3D.new()
     tube_label.name = "ShockTubeLabel"
-    tube_label.text = "ACETALDEHYDE  /  SHOCK-TUBE REACTION"
-    tube_label.font_size = 14
-    tube_label.pixel_size = 0.0036
+    tube_label.text = "ACETALDEHYDE SHOCK TUBE"
+    tube_label.font_size = 11
+    tube_label.pixel_size = 0.0032
+    tube_label.outline_size = 0
     tube_label.modulate = Color("#27465C")
-    tube_label.position = Vector3(0.0, 2.14, -0.30)
+    tube_label.position = Vector3(0.0, 2.24, 0.22)
     _apparatus_root.add_child(tube_label)
 
     var temperature_label := Label3D.new()
