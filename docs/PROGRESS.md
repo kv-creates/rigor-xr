@@ -79,3 +79,11 @@ These screenshots are evidence of an empty room shell only, not of a finished ch
 ## Resume protocol
 
 At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR/Actions status, and inspect the current working diff. Update this log after each task with commit/PR IDs, tests actually run, screenshots actually inspected and blockers. Never claim success from a queued/running workflow or untested hardware.
+
+## CI regression discovered during audit
+
+- Documentation PR #14 triggered the existing Godot smoke gate. Mainline project import completed, but the test phase failed while parsing `RigorExperimentHUD`.
+- The Actions log identifies a duplicate local variable declaration named `title` in `RigorExperimentHUD._build()`, introduced by the merged PR #13 HUD patch.
+- The same import log reports that Godot attempted to import the raw source-only `.blend` files under `Assests_audios/` without a configured Blender executable.
+- Opened hotfix PR #15 to remove the redundant duplicate heading and add an empty `.gdignore` to the source-only bundle. This is not a test bypass: the project continues to run the same smoke tests, while the Blender sources remain tracked/licensed but are not imported into the runtime PCK.
+- PR #15 workflow run `52589237838` was in progress at the last check. Merge only after the Godot smoke job and the other required jobs report success.
