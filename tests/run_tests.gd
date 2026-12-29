@@ -500,6 +500,9 @@ func _test_application_flow() -> void:
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
             _check(apparatus.get_node_or_null("RooftopWaterTank_00") is MeshInstance3D, "MONSOON CITY should show recognisable rooftop service props.")
+            _check(apparatus.get_node_or_null("CityFacadePier_00_01_01") is MeshInstance3D, "MONSOON CITY building facades should include layered architectural trim.")
+            var city_title := apparatus.get_node_or_null("CityMainTitle") as Label3D
+            _check(city_title != null and city_title.text == "CITY UNDER RAIN", "MONSOON CITY should use one concise world-space title.")
         elif mission_id == &"climate_co2":
             _check(apparatus.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ source visualisation should exist.")
         elif mission_id == &"earthquake_catalog":

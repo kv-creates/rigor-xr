@@ -469,6 +469,9 @@ func _build_monsoon_city_apparatus() -> void:
             _add_box(Vector3(0.70, 0.025, 0.025), centre + Vector3(-0.02, balcony_y + 0.24, 0.62), Color("#A0A49A"))
             _add_box(Vector3(0.025, 0.25, 0.025), centre + Vector3(-0.34, balcony_y + 0.12, 0.62), Color("#7F8985"))
             _add_box(Vector3(0.025, 0.25, 0.025), centre + Vector3(0.30, balcony_y + 0.12, 0.62), Color("#7F8985"))
+            for rail_index in range(4):
+                var rail_x := -0.23 + float(rail_index) * 0.14
+                _add_box(Vector3(0.014, 0.21, 0.014), centre + Vector3(rail_x, balcony_y + 0.12, 0.62), Color("#8F9B94"))
         # External AC condenser, drain pipe and service bracket.
         _add_box(Vector3(0.28, 0.16, 0.18), centre + Vector3(0.42, 0.75, -0.52), Color("#87918A"))
         _add_box(Vector3(0.035, height * 0.72, 0.045), centre + Vector3(-0.48, 0.25 + height * 0.45, 0.44), Color("#6F7770"))
@@ -503,6 +506,38 @@ func _build_monsoon_city_apparatus() -> void:
         _add_box(Vector3(0.22, 0.18, 0.18), centre + Vector3(-0.30, 0.37 + height, -0.19), Color("#38484B"))
         for pipe_side in [-1.0, 1.0]:
             _add_box(Vector3(0.025, 0.35, 0.025), centre + Vector3(pipe_side * 0.50, 0.40, -0.43), Color("#9A9A86"))
+
+        # Architectural trim gives each facade depth and a readable floor rhythm.
+        for face_sign in [-1.0, 1.0]:
+            var face_z: float = float(face_sign) * 0.445
+            for corner_sign in [-1.0, 1.0]:
+                var pier := MeshInstance3D.new()
+                pier.name = "CityFacadePier_%02d_%02d_%02d" % [index, int(face_sign), int(corner_sign)]
+                var pier_mesh := BoxMesh.new()
+                pier_mesh.size = Vector3(0.055, height * 0.92, 0.055)
+                pier.mesh = pier_mesh
+                pier.material_override = _material(Color("#A19D8E") if index % 2 == 0 else Color("#87918A"), 0.78)
+                pier.position = centre + Vector3(corner_sign * 0.52, 0.25 + height * 0.5, face_z)
+                _apparatus_root.add_child(pier)
+            for storey in range(1, floor_count):
+                var band_y := 0.36 + float(storey) * 0.23
+                _add_box(Vector3(1.04, 0.022, 0.042), centre + Vector3(0.0, band_y, face_z), Color("#B1A88F") if index % 2 == 0 else Color("#A1AAA0"))
+
+        # A low parapet, corner caps and roof coping make the flat roofs less toy-like.
+        for roof_face in [-1.0, 1.0]:
+            _add_box(Vector3(1.10, 0.075, 0.045), centre + Vector3(0.0, 0.35 + height, roof_face * 0.39), Color("#8B958E"))
+        for roof_side in [-1.0, 1.0]:
+            _add_box(Vector3(0.045, 0.075, 0.74), centre + Vector3(roof_side * 0.54, 0.35 + height, 0.0), Color("#747F7D"))
+        _add_box(Vector3(1.14, 0.025, 0.84), centre + Vector3(0.0, 0.32 + height, 0.0), Color("#92978D"))
+
+        # Drain-pipe clips and louvered service vents add small, functional detail.
+        for clip_index in range(maxi(2, floor_count / 2)):
+            var clip_y := 0.52 + float(clip_index) * 0.42
+            _add_box(Vector3(0.10, 0.028, 0.06), centre + Vector3(-0.48, clip_y, 0.47), Color("#C0B79F"))
+        var louver_y := 0.82 + float(index % 3) * 0.18
+        _add_box(Vector3(0.24, 0.20, 0.035), centre + Vector3(-0.42, louver_y, -0.455), Color("#394B50"))
+        for louver_index in range(4):
+            _add_box(Vector3(0.20, 0.014, 0.022), centre + Vector3(-0.42, louver_y - 0.065 + float(louver_index) * 0.043, -0.478), Color("#AAB1A7"))
 
     # Pedestrian crossings and linear drainage grates make the block legible.
     for stripe in range(6):
@@ -558,8 +593,8 @@ func _build_monsoon_city_apparatus() -> void:
         _add_box(Vector3(0.09, 0.42, 0.09), bollard_position, Color("#59625D"))
         _add_box(Vector3(0.11, 0.06, 0.11), bollard_position + Vector3(0.0, 0.16, 0.0), Color("#C39A60"))
     # Roof-to-roof utility wires, held above the street on insulators.
-    _add_segment(Vector3(-2.9, 2.85, -1.55), Vector3(2.9, 3.15, -1.55), 0.018, Color("#252D31"))
-    _add_segment(Vector3(-2.9, 2.72, 1.50), Vector3(2.9, 2.95, 1.50), 0.015, Color("#323D41"))
+    _add_segment(Vector3(-2.9, 2.85, -1.55), Vector3(2.9, 3.15, -1.55), 0.008, Color("#50585A"))
+    _add_segment(Vector3(-2.9, 2.72, 1.50), Vector3(2.9, 2.95, 1.50), 0.008, Color("#59696B"))
 
     # A small bus-stop canopy and benches turn the empty verge into a place
     # learners recognise, while rain-garden beds make interventions tangible.
@@ -638,25 +673,30 @@ func _build_monsoon_city_apparatus() -> void:
     _apparatus_root.add_child(_monsoon_water_surface)
 
     var title := Label3D.new()
-    title.text = "CITY UNDER RAIN  /  BUILD A FLOOD-READY BLOCK"
+    title.name = "CityMainTitle"
+    title.text = "CITY UNDER RAIN"
     title.font_size = 20
     title.pixel_size = 0.0042
     title.modulate = Color("#8DE0CD")
     title.position = Vector3(0.0, 3.08, -0.18)
     _apparatus_root.add_child(title)
     var subtitle := Label3D.new()
-    subtitle.text = "HOMES  ·  GREEN STREETS  ·  RAIN GARDENS  ·  WATER STORAGE"
+    subtitle.name = "CityContextLabel"
+    subtitle.text = "STREETS  ·  RAIN  ·  STORAGE"
     subtitle.font_size = 11
     subtitle.pixel_size = 0.004
     subtitle.modulate = Color("#BED0D8")
     subtitle.position = Vector3(0.0, 2.82, -0.18)
+    subtitle.visible = false
     _apparatus_root.add_child(subtitle)
     var controls_hint := Label3D.new()
-    controls_hint.text = "LOOK AROUND  /  CHANGE THE CONDITIONS  /  TRY AGAIN"
+    controls_hint.name = "CityControlsHint"
+    controls_hint.text = "ADJUST  /  RUN  /  RETRY"
     controls_hint.font_size = 10
     controls_hint.pixel_size = 0.0038
     controls_hint.modulate = Color("#AFC7D1")
     controls_hint.position = Vector3(0.0, 2.58, -0.18)
+    controls_hint.visible = false
     _apparatus_root.add_child(controls_hint)
 
     _monsoon_status_label = Label3D.new()
@@ -1349,12 +1389,12 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
     if _surface_albedo_texture == null:
         var albedo_noise := FastNoiseLite.new()
         albedo_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-        albedo_noise.frequency = 0.075
-        albedo_noise.fractal_octaves = 4
+        albedo_noise.frequency = 0.19
+        albedo_noise.fractal_octaves = 3
         albedo_noise.fractal_lacunarity = 2.0
         var albedo_ramp := Gradient.new()
-        albedo_ramp.set_color(0, Color("#9B9B93"))
-        albedo_ramp.set_color(1, Color("#E3E0D6"))
+        albedo_ramp.set_color(0, Color("#B8B6AD"))
+        albedo_ramp.set_color(1, Color("#D7D4CB"))
         var albedo_texture := NoiseTexture2D.new()
         albedo_texture.width = 256
         albedo_texture.height = 256
@@ -1366,22 +1406,22 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
     if _surface_normal_texture == null:
         var noise := FastNoiseLite.new()
         noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-        noise.frequency = 0.12
-        noise.fractal_octaves = 4
+        noise.frequency = 0.26
+        noise.fractal_octaves = 3
         noise.fractal_lacunarity = 2.1
         var normal_texture := NoiseTexture2D.new()
         normal_texture.width = 256
         normal_texture.height = 256
         normal_texture.noise = noise
         normal_texture.as_normal_map = true
-        normal_texture.bump_strength = 0.62
+        normal_texture.bump_strength = 0.24
         normal_texture.generate_mipmaps = true
         _surface_normal_texture = normal_texture
 
     material.albedo_texture = _surface_albedo_texture
     material.normal_enabled = true
     material.normal_texture = _surface_normal_texture
-    material.normal_scale = 0.038
+    material.normal_scale = 0.020
     material.clearcoat_enabled = true
     material.clearcoat = 0.035
     material.clearcoat_roughness = 0.74
