@@ -265,6 +265,12 @@ func interact_with(target: Object) -> void:
         return
     var station := target as Node
     var action := str(station.get_meta("rigor_station_action", ""))
+    if action == "prediction_choice":
+        var prediction_statement := str(station.get_meta("rigor_prediction_statement", ""))
+        if _hud.commit_prediction_statement(prediction_statement):
+            _set_reaction_prediction_pad_locked(true)
+            _hud.show_notice("PREDICTION LOCKED  /  NOW RUN THE REACTION MODEL")
+        return
     if action == "parameter_change":
         _change_game_parameter(station)
         return
@@ -1738,7 +1744,104 @@ func _build_reaction_apparatus() -> void:
     _reaction_light.shadow_enabled = false
     _apparatus_root.add_child(_reaction_light)
 
+    _build_reaction_prediction_pad()
     _build_chemistry_prep_beaker()
+
+
+func _build_reaction_prediction_pad() -> void:
+    var pad := Node3D.new()
+    pad.name = "ReactionPredictionPad"
+    pad.position = Vector3(-0.02, 0.99, -0.50)
+    _apparatus_root.add_child(pad)
+
+    var heading := Label3D.new()
+    heading.name = "PredictionPrompt"
+    heading.text = "PREDICT  /  TEMPERATURE RISES"
+    heading.font_size = 10
+    heading.pixel_size = 0.004
+    heading.modulate = Color("#23465F")
+    heading.position = Vector3(0.0, 0.20, -0.18)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pad.add_child(heading)
+
+    var choices: Array[Dictionary] = [
+        {
+            "label": "RISE",
+            "position": Vector3(-0.25, 0.06, 0.0),
+            "statement": "Raising temperature will increase the fitted reaction-rate constant.",
+            "color": Color("#1A8F78")
+        },
+        {
+            "label": "FALL",
+            "position": Vector3(0.0, 0.06, 0.0),
+            "statement": "Raising temperature will decrease the fitted reaction-rate constant.",
+            "color": Color("#B65E58")
+        },
+        {
+            "label": "SAME",
+            "position": Vector3(0.25, 0.06, 0.0),
+            "statement": "Raising temperature will not change the fitted reaction-rate constant.",
+            "color": Color("#3A709E")
+        }
+    ]
+    for choice: Dictionary in choices:
+        var area := Area3D.new()
+        area.name = "Predict_" + str(choice["label"])
+        area.position = choice["position"]
+        area.collision_layer = 2
+        area.collision_mask = 1
+        area.add_to_group("rigor_interactable")
+        area.set_meta("rigor_station_action", "prediction_choice")
+        area.set_meta("rigor_prediction_statement", str(choice["statement"]))
+        area.set_meta("rigor_prompt", "E / COMMIT PREDICTION  ·  " + str(choice["label"]))
+        var collision := CollisionShape3D.new()
+        var shape := SphereShape3D.new()
+        shape.radius = 0.13
+        collision.shape = shape
+        area.add_child(collision)
+
+        var button := MeshInstance3D.new()
+        button.name = "PredictionSwitch"
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 0.105
+        mesh.bottom_radius = 0.12
+        mesh.height = 0.055
+        mesh.radial_segments = 24
+        button.mesh = mesh
+        var material := StandardMaterial3D.new()
+        material.albedo_color = choice["color"]
+        material.roughness = 0.32
+        material.metallic = 0.12
+        material.emission_enabled = true
+        material.emission = choice["color"]
+        material.emission_energy_multiplier = 0.10
+        button.material_override = material
+        area.add_child(button)
+
+        var label := Label3D.new()
+        label.name = "PredictionLabel"
+        label.text = str(choice["label"])
+        label.font_size = 12
+        label.pixel_size = 0.0038
+        label.modulate = Color("#F4F7F5")
+        label.position = Vector3(0.0, 0.035, -0.015)
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        area.add_child(label)
+        pad.add_child(area)
+
+
+func _set_reaction_prediction_pad_locked(locked: bool) -> void:
+    var pad := _apparatus_root.get_node_or_null("ReactionPredictionPad") as Node3D if is_instance_valid(_apparatus_root) else null
+    if pad == null:
+        return
+    for child in pad.get_children():
+        if child is Area3D:
+            var area := child as Area3D
+            area.collision_layer = 0 if locked else 2
+            var switch := area.get_node_or_null("PredictionSwitch") as MeshInstance3D
+            if switch != null and switch.material_override is StandardMaterial3D:
+                var material := switch.material_override as StandardMaterial3D
+                material.albedo_color = Color("#6D7C84") if locked else material.albedo_color
 
 
 func _build_chemistry_prep_beaker() -> void:
@@ -2300,9 +2403,13 @@ func _on_prediction_locked(mission_id: StringName, prediction: Dictionary) -> vo
 
 func _on_prediction_cleared() -> void:
     _prediction.clear()
+    _set_reaction_prediction_pad_locked(false)
 
 
 func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
+    if mission_id == &"reaction_landscape" and _prediction.is_empty():
+        _hud.show_notice("PREDICT FIRST  /  CHOOSE A BENCH SWITCH BEFORE RUNNING")
+        return
     if _science_adapter == null:
         _hud.show_notice("SCIENCE ENGINE FAILED TO INITIALISE.")
         return
