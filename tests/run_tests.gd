@@ -518,6 +518,17 @@ func _test_application_flow() -> void:
         _check(lab.get("_desktop_camera") == null, "Desktop gameplay must not use the old orbit camera.")
         _check(lab.get_node_or_null("DesktopOrbitCamera") == null, "The old orbit camera must not be created in game mode.")
         _check(player != null and player.visible and player.is_control_enabled() and player.get_camera().current, "The first-person player and camera must stay active inside the laboratory.")
+        var specimen_crate := lab.get_node_or_null("ExperimentApparatus/MovableSpecimenCrate") as RigidBody3D
+        var glass_sample := lab.get_node_or_null("ExperimentApparatus/BreakableSampleBottle") as RigorBreakableSample
+        _check(specimen_crate != null and specimen_crate.is_in_group("rigor_grabbable"), "Every laboratory must provide a physics-based movable specimen prop.")
+        _check(glass_sample != null and glass_sample.is_in_group("rigor_grabbable"), "Every laboratory must provide a hand-pickable breakable sample.")
+        if mission_id == &"monsoon_city" and glass_sample != null:
+            glass_sample.shatter()
+            var shard_count := 0
+            for prop: Node in apparatus.get_children():
+                if prop is RigidBody3D and String(prop.name).begins_with("GlassShard_"):
+                    shard_count += 1
+            _check(shard_count == 9, "A broken sample should create nine independent rigid-body debris fragments.")
         var console := lab.get_node_or_null("ExperimentApparatus/HandsOnInstrumentConsole") as Node3D
         _check(console != null, "Every laboratory must provide a physical instrument console.")
         var hand_controls := 0
