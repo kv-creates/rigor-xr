@@ -1970,7 +1970,13 @@ func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> vo
         _visual_elapsed = 0.0
     elif _mission.mission_id == &"reaction_landscape":
         var rate := float(result.metrics.get("rate_constant_s_1", result.metrics.get("rate_constant_cm3_molecule_s", 0.0)))
-        var normalised := clampf((log(maxf(rate, 1e-30)) / log(10.0) + 30.0) / 30.0, 0.0, 1.0)
+        const pre_exponential_factor := 2.8e14
+        const activation_energy_j_mol := 309049.0
+        const gas_constant := 8.314462618
+        var minimum_log_rate := log(pre_exponential_factor * exp(-activation_energy_j_mol / (gas_constant * 1250.0))) / log(10.0)
+        var maximum_log_rate := log(pre_exponential_factor * exp(-activation_energy_j_mol / (gas_constant * 1650.0))) / log(10.0)
+        var log_rate := log(maxf(rate, 1e-30)) / log(10.0)
+        var normalised := clampf(inverse_lerp(minimum_log_rate, maximum_log_rate, log_rate), 0.0, 1.0)
         _reaction_rate_visual = normalised
         if is_instance_valid(_reaction_light):
             _reaction_light.light_energy = 0.10 + normalised * 0.42
