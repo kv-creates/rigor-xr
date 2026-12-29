@@ -560,6 +560,31 @@ def build_tray():
         box("TrayEnd", (0, y, 0.15), (0.68, 0.035, 0.12), MATERIALS["Steel"], 0.012)
 
 
+def build_patch_robot():
+    # Original school-safe maintenance helper. It is an environmental
+    # character and an offline hint station, not a hostile chase character.
+    box("PatchRobotLowerBody", (0, 0, 0.22), (0.34, 0.30, 0.30), MATERIALS["SteelDark"], 0.055)
+    box("PatchRobotTorso", (0, 0, 0.54), (0.36, 0.29, 0.40), MATERIALS["WhitePlastic"], 0.065)
+    box("PatchRobotChestPlate", (0, -0.151, 0.55), (0.25, 0.025, 0.22), MATERIALS["BluePlastic"], 0.025)
+    box("PatchRobotStatusScreen", (0, -0.169, 0.61), (0.16, 0.018, 0.075), MATERIALS["LightPanel"], 0.012)
+    sphere("PatchRobotStatusLamp", (0, -0.18, 0.46), 0.028, MATERIALS["GreenSafety"], 16, 10)
+    cylinder("PatchRobotNeck", (0, 0, 0.79), 0.072, 0.12, MATERIALS["Steel"], 20, 0.012)
+    sphere("PatchRobotHead", (0, -0.005, 0.98), 0.19, MATERIALS["WhitePlastic"], 24, 16)
+    box("PatchRobotFaceScreen", (0, -0.173, 0.99), (0.23, 0.026, 0.105), MATERIALS["PosterBlue"], 0.035)
+    for x in (-0.052, 0.052):
+        sphere("PatchRobotEye", (x, -0.194, 1.005), 0.025, MATERIALS["LightPanel"], 12, 8)
+    tube_between("PatchRobotAntenna", (0, 0, 1.15), (0, 0, 1.29), 0.012, MATERIALS["Steel"], 10)
+    sphere("PatchRobotAntennaTip", (0, 0, 1.31), 0.03, MATERIALS["Amber"], 12, 8)
+    for x, side in ((-0.245, -1.0), (0.245, 1.0)):
+        sphere("PatchRobotShoulder", (x, 0, 0.68), 0.075, MATERIALS["BluePlastic"], 16, 10)
+        tube_between("PatchRobotUpperArm", (x, 0, 0.68), (x + side * 0.04, -0.015, 0.48), 0.045, MATERIALS["Steel"], 12)
+        sphere("PatchRobotHand", (x + side * 0.04, -0.015, 0.45), 0.055, MATERIALS["BluePlastic"], 16, 10)
+    for x in (-0.13, 0.13):
+        cylinder("PatchRobotWheel", (x, 0.02, 0.11), 0.11, 0.07, MATERIALS["BlackRubber"], 20, 0.012)
+        cylinder("PatchRobotWheelHub", (x, -0.018, 0.11), 0.055, 0.018, MATERIALS["Steel"], 16, 0.006)
+    box("PatchRobotNameplate", (0, -0.168, 0.35), (0.19, 0.016, 0.045), MATERIALS["Paper"], 0.006)
+
+
 def build_safety_glasses():
     for x in (-0.12, 0.12):
         cylinder("SafetyLens", (x, 0, 0.08), 0.095, 0.025, MATERIALS["GlassBlue"], 24, 0.006)
@@ -601,6 +626,7 @@ def build_models():
         "TubingLoop": build_tubing_loop,
         "Tray": build_tray,
         "SafetyGlasses": build_safety_glasses,
+        "PatchRepairRobot": build_patch_robot,
     }
     for name, builder in builders.items():
         register_model(name, builder)
@@ -675,6 +701,7 @@ def place_all_props():
     place("Tray", (2.8, 0.8, 1.0))
     place("Tray", (0.0, 1.8, 1.0))
     place("SafetyGlasses", (-2.2, 0.8, 1.0))
+    place("PatchRepairRobot", (4.75, 1.01, 0.25), label="PATCH_RepairUnit")
     place("FireExtinguisher", (5.35, 3.65, 0.0))
     place("EyewashStation", (-5.15, 3.15, 0.0))
     place("SafetyPoster", (-4.65, 4.77, 1.0), rotation_z=180)
