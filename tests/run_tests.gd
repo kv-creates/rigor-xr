@@ -15,7 +15,7 @@ const EARTHQUAKE_PATH := "res://data/experimental/geoscience/usgs_world_m6_plus_
 var _failure_count := 0
 
 
-func _initialize() -> void:
+func _init() -> void:
     call_deferred("_run_suite")
 
 

@@ -1,7 +1,12 @@
 # Godot generated/editor state
 .godot/
 .import/
+*.import
+*.translation
 export.cfg
+
+# Local screenshot and validation outputs
+/artifacts/
 
 # Build outputs
 /build/
