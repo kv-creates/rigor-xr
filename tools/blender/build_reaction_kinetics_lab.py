@@ -446,12 +446,14 @@ def build_wash_bottle():
 
 
 def build_test_tube_rack():
-    box("RackBase", (0, 0, 0.08), (0.82, 0.35, 0.10), MATERIALS["BluePlastic"], 0.025)
-    for x in (-0.36, 0.36):
-        box("RackSide", (x, 0, 0.30), (0.08, 0.35, 0.42), MATERIALS["BluePlastic"], 0.025)
-    box("RackTop", (0, 0, 0.48), (0.82, 0.35, 0.06), MATERIALS["BluePlastic"], 0.02)
+    # Low-profile, two-tier laboratory rack: the tubes remain visible rather
+    # than being hidden inside oversized rectangular guard frames.
+    box("RackBase", (0, 0, 0.055), (0.74, 0.30, 0.07), MATERIALS["BluePlastic"], 0.018)
+    for x in (-0.32, 0.32):
+        box("RackSupport", (x, 0, 0.17), (0.055, 0.28, 0.22), MATERIALS["BluePlastic"], 0.014)
+    box("RackTop", (0, 0, 0.285), (0.74, 0.30, 0.055), MATERIALS["BluePlastic"], 0.016)
     for x in (-0.27, -0.09, 0.09, 0.27):
-        cylinder("RackHole", (x, 0, 0.52), 0.065, 0.014, MATERIALS["SteelDark"], 20, 0.002)
+        cylinder("RackHole", (x, 0, 0.316), 0.047, 0.012, MATERIALS["SteelDark"], 20, 0.002)
 
 
 def build_test_tube():
