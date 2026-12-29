@@ -646,7 +646,7 @@ def place_all_props():
     place("Workbench", (-2.95, -3.05, 0.0), label="RearBench_Left")
     place("Workbench", (0.0, -3.05, 0.0), label="RearBench_Centre")
     place("Workbench", (2.95, -3.05, 0.0), label="RearBench_Right")
-    place("Workbench", (0.0, 0.30, 0.0), rotation_z=90, label="CentralIsland")
+    place("Workbench", (0.0, 0.30, 0.0), label="CentralIsland")
     place("Workbench", (4.75, 0.0, 0.0), rotation_z=90, label="WetBench")
 
     for x in (-4.0, -2.4, -0.8, 0.8, 2.4, 4.0):
@@ -710,7 +710,7 @@ def place_all_props():
     place("Tray", (2.8, 0.8, 1.0))
     place("Tray", (0.0, 1.8, 1.0))
     place("SafetyGlasses", (-2.2, 0.8, 1.0))
-    place("PatchRepairRobot", (0.36, 1.01, 0.48), label="PATCH_RepairUnit")
+    place("PatchRepairRobot", (0.36, 0.30, 0.95), label="PATCH_RepairUnit")
     place("FireExtinguisher", (5.35, 3.65, 0.0))
     place("EyewashStation", (-5.15, 3.15, 0.0))
     place("SafetyPoster", (-4.65, 4.77, 1.0), rotation_z=180)
