@@ -182,7 +182,7 @@ func _build_hero() -> Control:
     copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     copy.add_theme_constant_override("separation", 7)
     row.add_child(copy)
-    copy.add_child(_eyebrow("SPATIAL LEARNING · 4 WORLDS"))
+    copy.add_child(_eyebrow("SPATIAL LEARNING · 10 WORLDS"))
     var headline := _label("MAKE THE WORLD\nMOVE.", 29, TEXT_MAIN, true)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     copy.add_child(headline)
