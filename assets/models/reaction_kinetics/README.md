@@ -27,7 +27,7 @@ blender --background --factory-startup --python-use-system-env --python-exit-cod
   --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
 ```
 
-The generator asserts at least 25 unique model types and 60 deliberate prop placements and emits an individual placement manifest. It currently includes the PATCH repair robot as an additional original prop model. The generated GLB is loaded by the live `reaction_landscape` Chemistry mission; final post-PATCH manifest verification, visual comparison and full interaction QA remain open gates.
+The generator asserts at least 25 unique model types and 60 deliberate prop placements and emits an individual placement manifest. The current verified manifest contains 32 unique model builders and 95 placed props (193 exported mesh objects). It currently includes the PATCH repair robot as an additional original prop model. The generated GLB is loaded by the live `reaction_landscape` Chemistry mission; final post-PATCH manifest verification, visual comparison and full interaction QA remain open gates.
 
 
 ## PATCH repair robot
