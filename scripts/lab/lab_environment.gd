@@ -73,7 +73,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         match _mission.mission_id:
             &"monsoon_city":
                 _desktop_camera.fov = 48.0
-                _desktop_camera.set_overview(Vector3(0.0, 0.75, -0.05), 8.4, 0.52, 0.12)
+                _desktop_camera.set_overview(Vector3(0.0, 0.82, -0.05), 7.25, 0.46, 0.12)
             &"beam":
                 _desktop_camera.fov = 52.0
                 _desktop_camera.set_overview(Vector3(0.0, 1.32, -0.1), 5.1, 0.20, 0.0)
@@ -188,7 +188,7 @@ func _build_lab() -> void:
     var floor_mesh := BoxMesh.new()
     floor_mesh.size = Vector3(15.0, 0.20, 15.0)
     floor.mesh = floor_mesh
-    floor.material_override = _material(Color("#303337"), 0.96)
+    floor.material_override = _material(Color("#3B3D3A"), 0.92)
     floor_body.add_child(floor)
     var floor_collision := CollisionShape3D.new()
     floor_collision.name = "FloorCollision"
@@ -205,11 +205,11 @@ func _build_lab() -> void:
     back_mesh.size = Vector3(14.0, 7.2, 0.24)
     back_wall.mesh = back_mesh
     back_wall.position = Vector3(0.0, 3.5, -7.0)
-    back_wall.material_override = _material(Color("#20282B"), 0.94)
+    back_wall.material_override = _material(Color("#2B3638"), 0.92)
     _room_shell.add_child(back_wall)
 
-    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(-7.0, 3.35, 0.0), _material(Color("#1B2428"), 0.96), "LeftConcreteReturn")
-    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(7.0, 3.35, 0.0), _material(Color("#1B2428"), 0.96), "RightConcreteReturn")
+    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(-7.0, 3.35, 0.0), _material(Color("#263235"), 0.94), "LeftConcreteReturn")
+    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(7.0, 3.35, 0.0), _material(Color("#263235"), 0.94), "RightConcreteReturn")
 
     for index in range(8):
         var rib_x := -6.15 + float(index) * 1.75
@@ -299,7 +299,7 @@ func _build_lab() -> void:
     key.position = Vector3(-3.7, 5.7, 3.2)
     key.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
     key.light_color = Color("#E7C18A")
-    key.light_energy = 1.55
+    key.light_energy = 2.05
     key.spot_range = 14.0
     key.spot_angle = 70.0
     key.shadow_enabled = true
@@ -311,7 +311,7 @@ func _build_lab() -> void:
     fill.position = Vector3(4.0, 5.2, 1.2)
     fill.rotation_degrees = Vector3(-54.0, 28.0, 0.0)
     fill.light_color = Color("#91BFC2")
-    fill.light_energy = 0.58
+    fill.light_energy = 0.92
     fill.spot_range = 12.0
     fill.spot_angle = 74.0
     fill.shadow_enabled = false
@@ -321,7 +321,7 @@ func _build_lab() -> void:
     rim.name = "StageRimLight"
     rim.position = Vector3(0.0, 3.7, -5.7)
     rim.light_color = Color("#8ABDB8")
-    rim.light_energy = 0.62
+    rim.light_energy = 0.86
     rim.omni_range = 11.0
     add_child(rim)
 
@@ -329,9 +329,20 @@ func _build_lab() -> void:
     practical.name = "AmberPracticalLight"
     practical.position = Vector3(-5.8, 4.2, -5.8)
     practical.light_color = Color("#E8B879")
-    practical.light_energy = 0.72
+    practical.light_energy = 0.98
     practical.omni_range = 5.0
     add_child(practical)
+
+    # A broad camera-side bounce reveals the apparatus surfaces and keeps
+    # foreground geometry readable in both compatibility and Forward+ renders.
+    var front_fill := OmniLight3D.new()
+    front_fill.name = "ApparatusFrontFill"
+    front_fill.position = Vector3(0.0, 4.0, 4.8)
+    front_fill.light_color = Color("#C0C6B8")
+    front_fill.light_energy = 0.72
+    front_fill.omni_range = 10.5
+    front_fill.shadow_enabled = false
+    add_child(front_fill)
 
     # Caged wall lamps and hanging service lights.
     for lamp_index in range(4):
@@ -1266,28 +1277,28 @@ func _get_cinematic_environment() -> Environment:
         return _cinematic_environment
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color("#10171B")
+    environment.background_color = Color("#1A2528")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color("#82918C")
-    environment.ambient_light_energy = 0.22
+    environment.ambient_light_color = Color("#AEB8AC")
+    environment.ambient_light_energy = 0.46
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.adjustment_enabled = true
-    environment.adjustment_brightness = 0.96
-    environment.adjustment_contrast = 1.12
-    environment.adjustment_saturation = 0.84
+    environment.adjustment_brightness = 1.04
+    environment.adjustment_contrast = 1.04
+    environment.adjustment_saturation = 0.94
     environment.glow_enabled = true
     environment.glow_intensity = 0.12
     environment.fog_enabled = true
-    environment.fog_light_color = Color("#263338")
-    environment.fog_density = 0.006
+    environment.fog_light_color = Color("#354447")
+    environment.fog_density = 0.0035
     if str(RenderingServer.get_current_rendering_method()) == "forward_plus":
         environment.ssao_enabled = true
-        environment.ssao_radius = 1.45
-        environment.ssao_intensity = 1.85
-        environment.ssao_power = 1.35
+        environment.ssao_radius = 1.1
+        environment.ssao_intensity = 1.1
+        environment.ssao_power = 1.18
         environment.ssil_enabled = true
-        environment.ssil_radius = 2.6
-        environment.ssil_intensity = 0.42
+        environment.ssil_radius = 2.2
+        environment.ssil_intensity = 0.30
     _cinematic_environment = environment
     return _cinematic_environment
 
