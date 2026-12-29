@@ -1,141 +1,103 @@
 # RIGOR: Afterhours — progress log
 
 **Last updated:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline at latest refresh:** `main` @ `6625280c738774f10c7d2c9b56f4000c7742b60f`  
-**Active task:** Step 0 — audit, plan and prepare chemistry gate  
-**Overall status:** Step 0 documented in this PR; Chemistry wing is not complete.
+**Main baseline:** main @ 6625280c738774f10c7d2c9b56f4000c7742b60f  
+**Audit status:** Step 0 complete; Step 1 (Chemistry) is the next implementation gate.  
+**Chemistry status:** The room-shell preview is merged, but the furnished chemistry wing is not complete.
 
-## Session 0 — baseline and repository audit
+## Step 0 — completed audit
 
-### Completed
+### Repository and branch review
 
-- [x] Verified repository metadata, default branch, permissions and current main commit.
-- [x] Inspected the complete recursive tree: 203 entries (165 files, 38 directories); response was not truncated.
-- [x] Enumerated all 15 branch refs and compared each side branch against main.
-- [x] Reviewed PR history, open PRs, PR #12's files/description/review threads/CI and PR #13's merge and asset additions.
-- [x] Read mainline README, architecture, art bible, scientific models, open-data provenance, QA, build guide and third-party notices.
-- [x] Inspected project/export configuration, science-related core code, learning-progress storage, first-person controller, breakable sample and XR session.
-- [x] Inspected the EDU-01 research/blueprint/roadmap branch as prior design reference, not as shipped implementation.
-- [x] Downloaded and opened all three fixed-camera Stage 1 images from PR #12's GitHub Actions artifact. They are real runtime captures.
-- [x] Compared those captures against the supplied reference images and recorded the three largest visible gaps in `docs/PLAN.md`.
-- [x] Verified newly merged asset source pages. Corrected the incoming CC0-all-sounds statement: OGsoundFX's Chemistry reaction 3 sound is CC BY 4.0; jasonmchl's CO₂ bubbles and henrikcederblad's gas-leak sound are CC0.
-- [x] Added per-file provenance entries for repository artwork, models, textures and audio under `assets/LICENSES.csv`.
+- Inspected the complete main tree: 214 entries (172 files and 42 directories); GitHub returned an untruncated recursive tree.
+- Enumerated 15 branch refs (main plus 14 side branches) and compared each side branch against main.
+- Reviewed PR history, merged diffs, all open PRs, the chemistry shell PR, review state, build histories and artifacts.
+- PR #12 (shell), #13 (asset bundle), #15 (HUD/import hotfix) and #16 (Godot CSV import workaround) are merged. PR #14 is the only open PR and contains this Step 0 documentation.
+- Old visual/gameplay/docs branches remain as historical refs. Their shipped outcomes are in merged PRs #6–#11; divergent research branches were not merged wholesale.
 
-### Mainline baseline verified
+### Verified mainline product baseline
 
-- Godot project feature version: 4.8; CI pins Godot 4.8.0.
-- Current main offers ten student-facing science worlds across the six planned subject wings.
-- Desktop rendering is Forward+; mobile fallback is currently Compatibility, not yet the requested Mobile renderer path.
-- First-person navigation, physical console controls, pickup/throw, simple breakable sample, OpenXR controller pointing and teleport are present.
-- Learning progress is one device-local JSON store keyed by mission, not a per-student teacher-report store.
-- Prediction choices can be selected and locked before Experiment; the lab stores the statement. However, the current lab run path passes an empty prediction dictionary into the science adapter, so the prediction is not evaluated against the observed result. The optional three-question Field Check appears after a successful run. A required Explain stage, unseen Transfer stage, wing-power gate and rule-based misconception repair are not implemented.
-- No verified local per-learner/per-concept CSV + HTML teacher report was found.
-- Chemistry's NIST-based science adapter is reusable; PR #12 contains an isolated empty architectural shell only.
-- Existing breakable sample makes simple box shards; full glass break/pour/spill/reset and Jolt use are not verified.
+- Godot 4.8 project; CI pins Godot 4.8.0.
+- Ten science worlds are selectable across the six subject groupings.
+- Desktop renderer is Forward+. Mobile fallback is still Compatibility (gl_compatibility), not yet the requested Android Mobile renderer.
+- First-person desktop navigation, physical experiment controls, pickup/throw, simple breakable-sample prototype, OpenXR controller pointing and teleport are present.
+- Existing UI supports selecting and locking a Prediction, then running the experiment. However, RigorLabEnvironment._on_run_requested() passes an empty prediction dictionary to the science adapter; the prediction is not evaluated against the outcome.
+- The optional three-question Field Check appears after a successful run. It is not the required evidence-based Explain stage or a blind Transfer task.
+- Learning progress is a single device-local JSON store keyed by mission, not a multi-learner teacher-report system. No verified per-student/per-concept CSV and HTML export was found.
+- The existing breakable sample creates simple box fragments. Full glass grab/place/pour/spill/break/reset and Jolt-backed collision stability are not implemented/verified.
+- The ten current scientific worlds and source datasets are reusable; preserve existing provenance, units, measured/modelled distinctions and regression assertions.
 
-### Branch / PR record
+### Chemistry room baseline and visual review
 
-- PR #13 ("Testing/functional validation") merged on 29 December 2026 as `5a579cf`. It adds raw chemistry/glassware models, a rigged arm model, three audio clips and six mission-card images.
-- PR #12 ("Reaction Kinetics Stage 1") has since been merged as `ad2b38dda7fa3137031cb7348976baed362d4550`. It added an isolated 5 × 6 × 3 m empty room-shell scene and Blender generator; it is not connected to the live Reaction Kinetics mission.
-- PR #12's earlier successful workflow run `52582448752` created a real shell capture artifact, Windows build, Android OpenXR ARM64 debug APK and full app screenshot artifact. The APK is for the older PR revision.
-- PR #12 latest inspected run `52584811958`, attempt 1: Godot smoke, Blender shell generation/scene capture, Windows export and full app screenshot capture passed. Android setup failed before export because the runner's Godot 4.8.0 download returned HTTP 403 after a cache miss.
-- The Android failed job was re-run. At the last check, attempt 2 was still in progress. Re-check before treating the PR head as green.
-- Older visual, gameplay and documentation branch refs remain for history; outcomes were merged through PRs #6 and #8–#11. PR #13 is now in main. Diverged research branches are for selective inspection only; no blind whole-branch merge is planned.
+PR #12 merged an original 5 × 6 × 3 m pale-walled architectural shell, terracotta tiled floor, gridded ceiling, recessed lights, room collision and three fixed cameras. It is generated by a committed Blender Python script and captured as a standalone scene.
 
-### Local toolchain
+**Important integration finding:** scenes/lab/reaction_kinetics_room_shell.tscn is not instantiated by RigorLabEnvironment._build_mission_apparatus(). The live reaction_landscape mission still builds the earlier schematic reaction tube and sparse dark bay. The merged shell is a visual starting point only; it is not a playable chemistry wing.
 
-| Tool | Local result |
+**Runtime screenshots reviewed:** PR #16 full CI run 52591514682, artifact RIGOR-XR-Desktop-App-Screenshots (artifact 18176080056), plus RIGOR-XR-Reaction-Kinetics-Stage-1 (artifact 18174057986). These are real Godot viewport captures from CI, not generated mock-ups.
+
+Largest differences against the supplied lab references:
+1. Live Reaction Kinetics is still a dark bare bay with one schematic vessel/particle group, a large empty work surface and very sparse controls. It lacks benches, shelves, red drawer units, cupboards, sink, posters and realistic work zones.
+2. No 25-model / 60-placement prop dressing is present in the live room: glassware sets, visible liquid, bottle storage, connected tubing, instruments and safety props still need to be built and arranged.
+3. HUD remains a text-heavy left panel, and the visible first-person forearms are not the target rigged blue gloves. There is no full interaction/pour/particle/audio learning loop.
+
+The standalone shell capture is bright and uses the correct floor/wall/ceiling language, but remains intentionally empty. The live mission screenshot proves it is not yet wired into gameplay. Current CI images use software rendering; they do not certify target-PC Forward+ appearance or headset fidelity.
+
+### Asset and licensing audit
+
+- Added assets/LICENSES.csv with 55 per-file entries covering current dashboard/UI artwork, world icons, CI screenshot assets, Blender models, textures and audio.
+- Corrected the incoming sound licence note: OGsoundFX's “Chemistry reaction 3 — Big” is CC BY 4.0 (attribution required), not CC0. jasonmchl's CO₂ bubbles and henrikcederblad's gas-leak clips are CC0.
+- Poly Haven chemistry set and its five texture files are recorded as CC0 1.0; the glassware and Wing Rig Blender sources are recorded with their BlendSwap creator/licence metadata.
+- README links the Afterhours plan, progress log and per-file asset register. The supplied reference images were not committed.
+
+### Toolchain and execution limits
+
+| Tool | Result in this environment |
 |---|---|
-| Godot / Godot 4 | Not installed |
-| Matching Godot export templates | Not present |
-| Blender | Not installed |
-| Git LFS | Not installed |
-| GitHub clone/network | DNS resolution for github.com failed |
-| APT package index | DNS resolution for deb.debian.org failed |
+| Godot 4.8 executable | Not installed locally |
+| Matching Godot export templates | Not present locally |
+| Blender | Not installed locally |
+| Git LFS | Not installed locally |
+| GitHub clone / APT installation | Blocked by DNS resolution for github.com / deb.debian.org |
 
-The hosted GitHub Actions runner is currently the available Godot/Blender validation environment. This does not mean the local environment has those tools installed.
+Therefore, local editor runs and local exports were not possible in this session. CI on GitHub Actions is the executed test/build environment. Software-rendered CI captures do not equal physical Forward+ PC or Android headset testing.
 
-## Visual evidence and comparison
+## CI regressions found and fixed during Step 0
 
-**Artifact:** PR #12 workflow run `52584811958`, artifact `RIGOR-XR-Reaction-Kinetics-Stage-1` (three fixed-camera Godot PNGs).
+1. PR #13 introduced a duplicate local title declaration in RigorExperimentHUD._build(), preventing the HUD script from parsing. PR #15 removed the redundant title.
+2. The raw Blender source bundle under Assests_audios/ was being scanned as runtime resources. PR #15 added an empty .gdignore while keeping the source files tracked and in the licence register.
+3. Android export initially cold-reimported the project and intermittently aborted on the existing battery OCV CSV with native "double free or corruption (!prev)". The CSV was inspected (28,369 bytes, 1,441 numeric rows, two columns) and left unchanged.
+4. This matched upstream Godot issue #125712, which documents a threaded CSVTranslation heap-corruption race and recommends editor/import/use_multiple_threads=false. PR #16 set that editor import option and added a smoke-suite regression assertion. It affects import concurrency only, not game runtime or science data.
 
-What is visible: pale wall panels, ceiling grid/recessed panels, terracotta tiled floor, simple architectural shell and fixed camera views.
+## Verified CI results
 
-Largest gaps against the reference:
-1. No workbenches, instruments, storage, cabinets, shelving or supported props.
-2. No glassware, reagents/liquids, tubing, posters, red drawer units or object-level density.
-3. No hands/gloves, target labels, HUD, in-world experiment display, bubbles, particles or sound cues.
+**PR #15 run 52589893758:** all four jobs passed (Godot smoke, Windows export, Android OpenXR ARM64 debug export, app screenshot capture). Merged as 9c5e1c5.
 
-These screenshots are evidence of an empty room shell only, not of a finished chemistry lab or the live reaction-kinetics lesson.
+**PR #16 run 52591514682:** all five jobs passed:
+- Godot smoke tests.
+- Blender generation and three-camera capture for the chemistry shell.
+- Windows x86_64 export.
+- Android OpenXR ARM64 debug APK export.
+- Full app screenshot capture.
 
-## Next actions
+PR #16 merged as 6625280c738774f10c7d2c9b56f4000c7742b60f. Artifacts from that green run:
+- Windows build: RIGOR-XR-Windows-x86_64 — artifact 18175900317.
+- Android debug APK package: RIGOR-XR-Android-OpenXR-ARM64-debug — artifact 18174058201.
+- Desktop screenshot set: RIGOR-XR-Desktop-App-Screenshots — artifact 18176080056.
+- Chemistry shell camera captures: RIGOR-XR-Reaction-Kinetics-Stage-1 — artifact 18174057986.
+- Generated shell assets: artifact 18173324307.
 
-1. Check PR #12 workflow attempt 2 and its Android job result/artifacts.
-2. Keep PR #12 in draft until the room shell is reviewed as a base and the chemistry work areas are implemented. Do not call the shell a completed mission.
-3. Start Chemistry implementation with Blender-authored hero bench + first reaction apparatus, then a live-scene fixed-camera capture and regression tests while preserving the NIST science output.
-4. Validate the correct per-file licences before importing the raw assets into the runtime scene. The OGsoundFX clip must carry CC BY 4.0 attribution.
-5. Keep Godot/Blender/local export limitations visible until tools can actually be run in a local development environment.
+A separate post-merge main workflow run was still in progress at the last check; the PR #16 run above is the complete green validation on the same source tree before its squash merge.
+
+## Next implementation gate — Chemistry wing
+
+1. Build and furnish the live Reaction Kinetics room using the merged shell as a starting point, not as the finished environment.
+2. Create at least 25 unique authored/licence-verified models and place at least 60 supported instances in deliberate work zones.
+3. Add hero bench, hotplate/stirrer, balance, reaction vessel, beakers/flasks, reagent bottles, stands, tubing, shelving/cabinets, safety signage, in-world experiment display and blue gloves.
+4. Preserve the NIST source-bounded Arrhenius model and its calculated reference series; connect visual colour/effects to model output without implying new measurements.
+5. Implement Prediction → Experiment → Explain → blind Transfer and make only Transfer restore power. Add offline misconception rules and targeted re-trial.
+6. Add glass/liquid fill and tilt response, pour, bubbles, colour change, restrained particles and audio. Capture fixed cameras from the live mission and compare against the supplied references.
+7. Keep the game playable and tests active after each small implementation PR.
 
 ## Resume protocol
 
-At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR/Actions status, and inspect the current working diff. Update this log after each task with commit/PR IDs, tests actually run, screenshots actually inspected and blockers. Never claim success from a queued/running workflow or untested hardware.
-
-## CI regression discovered during audit
-
-- Documentation PR #14 triggered the existing Godot smoke gate. Mainline project import completed, but the test phase failed while parsing `RigorExperimentHUD`.
-- The Actions log identifies a duplicate local variable declaration named `title` in `RigorExperimentHUD._build()`, introduced by the merged PR #13 HUD patch.
-- The same import log reports that Godot attempted to import the raw source-only `.blend` files under `Assests_audios/` without a configured Blender executable.
-- Opened hotfix PR #15 to remove the redundant duplicate heading and add an empty `.gdignore` to the source-only bundle. This is not a test bypass: the project continues to run the same smoke tests, while the Blender sources remain tracked/licensed but are not imported into the runtime PCK.
-- PR #15 first run `52589237838`: smoke, Windows and screenshot jobs passed; Android aborted with a native `double free or corruption` while cold-reimporting the existing battery CSV.
-- Added explicit `godot --headless --xr-mode off --editor --path . --quit` import before Android export, matching the already successful Windows and screenshot jobs. The dataset was inspected (28,369 bytes, 1,441 rows, two numeric columns) and left unchanged.
-- PR #15 second run `52589893758` passed all four jobs. Artifacts: Android `18173723654`, Windows `18173708682`, screenshots `18172619486`. PR #15 was merged to main as squash commit `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`.
-
-## Android export cold-import failure investigation
-
-- PR #15 run `52589237838`: smoke tests, Windows export and full application screenshot capture passed; Android export failed with native `double free or corruption (!prev)` / exit code 134 during Godot's reimport of the existing file `data/experimental/electrochemistry/ocv_relaxation_24h__24h_discharge_li.csv`.
-- Inspected that CSV directly: 28,369 bytes, 1,441 numeric rows plus a header, two columns throughout, no non-numeric values. The battery-data README documents 1,441 measurements per trace. The source dataset was not changed.
-- The workflow difference was that Windows explicitly ran `godot --headless --xr-mode off --editor --path . --quit` before export, while Android exported immediately after SDK configuration. The screenshot job also uses an explicit editor import and passed.
-- Updated PR #15 to run the same explicit headless editor import before Android export. This preserves the data files and adds no test bypass. The new CI result is pending verification.
-
-## Live application captures reviewed
-
-- PR #15 run `52589893758` produced the current desktop screenshot artifact `RIGOR-XR-Desktop-App-Screenshots` (artifact ID `18172619486`). Inspected the dashboard, campus and Reaction Kinetics PNGs plus Bridge Builder.
-- The dashboard's world-card presentation is coherent, but still uses the older Spatial Learning Studio identity.
-- The campus is a dark, repeated industrial corridor with no story dressing.
-- Reaction Kinetics is a dark, minimally dressed room with one schematic reaction apparatus and a few controls; it lacks the bright, furnished reference lab, visible liquid/glassware/tubing, dense but organised props, red drawers, stocked shelves, posters and blue gloves. The upper-left HUD is large and text-heavy.
-- The Bridge Builder room shares the same dark empty bay treatment, so Chemistry needs its own fully dressed, distinct room rather than simply more repeated room geometry.
-- Three images were copied from the real CI screenshot artifact for this session: `/mnt/data/rigor-mainline-dashboard.png`, `/mnt/data/rigor-mainline-campus.png`, and `/mnt/data/rigor-mainline-reaction-kinetics.png`. The artifact ZIP is `/mnt/data/RIGOR-XR-App-Screenshots.zip`.
-- These captures are software-rendered desktop evidence. They do not establish real Forward+ visual fidelity, Android launch, headset comfort or frame rate.
-
-## Hotfix merge and current branch state
-
-- Main is now at `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`, including PR #15.
-- PR #14's initial run `52589393505` failed on the pre-hotfix base with the same duplicate-HUD parse error. The documentation branch is being synchronized to the hotfixed mainline before CI is re-run.
-- Current open PRs before this documentation refresh: PR #12 (draft empty shell) and PR #14 (Step 0 documentation). PR #15 is merged.
-- Synced the Step 0 branch to hotfixed main using merge commit `7997e37789bbe7b078911769088725ca1335c66c`; GitHub compare now reports 13 commits ahead, zero behind, and exactly five intended documentation/README/licence files changed.
-- Local Godot, export templates, Blender and Git LFS remain unavailable in this environment due to network/DNS restrictions; hosted CI is the only executed build environment.
-
-
-## Learning-loop implementation audit clarification
-
-- Inspected `RigorExperimentHUD._prediction_choices()`, `_on_lock_prediction()`, `_on_run_experiment()`, `RigorLabEnvironment._on_prediction_locked()` and `_on_run_requested()`.
-- Existing Prediction is a lockable statement and Experiment runs the selected science model. The environment stores the statement but currently invokes `run_experiment(mission_id, parameters, {})`, so it is not used for model feedback or misconception detection.
-- Existing Field Check is a separate optional three-question quiz that becomes available after a successful experiment run. It is not equivalent to evidence-backed Explain or a new unseen Transfer case.
-- The plan has been updated to preserve the useful existing Prediction/Experiment work and specify only the missing connections and stages.
-
-## PR #12 merge and current branch refresh
-
-- PR #12 merged on 29 December 2026 at 18:56:52 UTC as main commit `ad2b38dda7fa3137031cb7348976baed362d4550`.
-- The merged files add the 5 × 6 × 3 m architectural shell, Blender generator, isolated Godot scene, three-camera capture test and build/provenance docs. The PR itself says the shell does not replace the live Reaction Kinetics mission.
-- Confirmed `RigorLabEnvironment._build_mission_apparatus()` still creates the existing schematic reaction apparatus for `reaction_landscape`; it does not instantiate `RigorReactionKineticsRoomShell`. The shell remains a standalone preview with no benches, glassware, storage, props or interactions.
-- Current main tree after PR #12 and PR #16: 214 entries (172 files, 42 directories), 15 branches total. PR #16 is merged; PR #14 (Step 0 documentation) is the only open PR.
-- PR #16 workflow run `52591514682` passed all five jobs: Godot smoke, isolated shell generation/three-camera capture, Windows export, Android OpenXR ARM64 export and whole-project screenshot capture. Artifacts: Windows `18175900317`, Android `18174058201`, shell camera captures `18174057986`, generated shell assets `18173324307`, and application screenshots `18176080056`. PR #16 merged as `6625280c738774f10c7d2c9b56f4000c7742b60f`.
-- PR #14 is still based on the older main SHA `9c5e1c5`. It must be synced to `ad2b38d` and PR #16's result incorporated before Step 0 docs are merged.
-
-
-## Godot 4.8 importer workaround merged
-
-- Upstream issue [Godot #125712](https://github.com/godotengine/godot/issues/125712) records the threaded CSVTranslation heap-corruption race with the same double-free signature and the `editor/import/use_multiple_threads=false` workaround.
-- PR #16 set `editor/import/use_multiple_threads=false` and added a smoke-suite assertion. It changes editor asset-import concurrency only; runtime behaviour and science data are untouched.
-- PR #16 full run `52591514682` passed all five jobs on the current mainline including the merged PR #12 room shell. PR #16 merged as `6625280c738774f10c7d2c9b56f4000c7742b60f`.
-- Fresh downloadable build artifacts from that run: Windows `18175900317`, Android `18174058201`; app screenshot set `18176080056`; shell camera set `18174057986`.
+Read this file and docs/PLAN.md at the start of the next session. Refresh main, open PRs, workflow status and the current diff. Update this log after every implementation task with commit/PR IDs, tests actually run, screenshots inspected and blockers. Never claim headset launch, comfort or FPS until tested on physical hardware.
