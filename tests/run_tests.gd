@@ -692,18 +692,6 @@ func _test_application_flow() -> void:
             _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[1].parameters, "Scenario deck must apply its complete source-bounded parameter set.")
             hud.apply_blind_protocol(imported)
 
-        var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
-        hud.apply_blind_protocol(imported)
-        _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction.")
-        _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters.")
-
-        if scenario_selector != null and scenario_definitions.size() > 1:
-            scenario_selector.select(1)
-            scenario_selector.item_selected.emit(1)
-            _check(prediction_input.editable and prediction_input.text.is_empty(), "Choosing a new scenario must reset the prediction.")
-            _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[1].parameters, "Scenario deck must apply its complete source-bounded parameter set.")
-            hud.apply_blind_protocol(imported)
-
         _check(controls.is_empty(), "The game interface must not reintroduce legacy parameter sliders or dropdown control panels.")
 
         if xr_viewport != null:
