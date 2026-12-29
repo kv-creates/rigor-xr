@@ -9,22 +9,26 @@ class_name RigorSenseManager
 #   * Direct sniffing  -> safety warning (never inhale unknown vapours directly)
 #   * Heat haptics     -> controller rumble near hot surfaces
 #   * Stopcock haptics -> notchy click when turning a stopcock valve
-#   * Captions for every cue, shown on an on-screen caption band
+#   * Captions for every cue
 #
-# Desktop keyboard fallback:
-#   W   -> waft the sampled object under the crosshair
-#   S   -> sniff (direct) the sampled object under the crosshair
-#   1.. -> (future) cycle sample focus
+# Desktop keyboard fallback: the player controller maps W -> waft, S -> sniff
+# the focused sample (see docs/handoff/nemotron.md).
 #
-# Depends on RigorAudioManager (Autoload) for cue sounds. Register this node as
-# an Autoload ("RigorSenseManager") or add it to the lab environment.
+# Integration (per AGENTS.md shared signal bus):
+#   * consumes GameSignals.sense_cue_requested(cue_id, payload)
+#   * consumes GameSignals.haptic_cue_requested(hand, amplitude, duration_s, frequency_hz)
+#   * consumes GameSignals.caption_requested(caption_id, text, priority)
+#   * emits   GameSignals.sense_cue_completed(cue_id, payload)
+#
+# GameSignals and AudioManager are project autoloads. Register this node as an
+# autoload by GPT (see docs/handoff/nemotron.md) or instance it beneath
+# /root/RIGORChemistryGame/SenseLayer.
 # ---------------------------------------------------------------------------
 
 signal odour_revealed(sample_name: String, odour: Dictionary)
 signal safety_warning(sample_name: String)
-signal caption_shown(text: String, duration: float)
-signal heat_haptics(intensity: float)       # 0..1, consumed by player/XR
-signal stopcock_haptics(clicks: int)        # number of notchy clicks
+signal heat_haptics(intensity: float)       # 0..1
+signal stopcock_haptics(clicks: int)        # notchy clicks
 signal sample_focused(sample_name: String)
 signal sample_unfocused()
 
@@ -35,11 +39,8 @@ const STOPCOCK_CLICK_INTERVAL := 0.18
 
 # Registered scent samples: Node -> Dictionary
 var _samples: Dictionary = {}
-# Current focus (object under the crosshair / held)
 var _focused_sample: Node = null
-# Active vapour effects: Node -> GPUParticles3D
 var _vapour_effects: Dictionary = {}
-# Active odour cards: Node -> Control
 var _odour_cards: Dictionary = {}
 # Caption UI
 var _caption_layer: CanvasLayer
@@ -49,15 +50,55 @@ var _caption_timer: Timer
 var _stopcock_turning := false
 var _stopcock_last_click_time := 0.0
 
+func _ready() -> void:
+    if GameSignals:
+        GameSignals.sense_cue_requested.connect(_on_sense_cue_requested)
+        GameSignals.haptic_cue_requested.connect(_on_haptic_cue_requested)
+        GameSignals.caption_requested.connect(_on_caption_requested)
+
+# ---------------------------------------------------------------------------
+# Shared signal bus handlers (AGENTS.md)
+# ---------------------------------------------------------------------------
+
+func _on_sense_cue_requested(cue_id: StringName, payload: Dictionary) -> void:
+    var key := str(cue_id)
+    var sample := payload.has("sample") ? payload["sample"] : null
+    if sample == null and _focused_sample != null:
+        sample = _focused_sample
+    match key:
+        "waft":
+            if sample is Node:
+                trigger_waft(sample as Node)
+            if GameSignals:
+                GameSignals.sense_cue_completed.emit("waft", payload)
+        "sniff":
+            if sample is Node:
+                trigger_sniff(sample as Node)
+            if GameSignals:
+                GameSignals.sense_cue_completed.emit("sniff", payload)
+        "stopcock_turn":
+            if sample is Node and bool(payload.get("has_stopcock", false)):
+                var delta := float(payload.get("delta", 0.0))
+                interact_stopcock(sample as Node, delta)
+            if GameSignals:
+                GameSignals.sense_cue_completed.emit("stopcock_turn", payload)
+        _:
+            push_warning("RigorSenseManager: unknown sense cue ", key)
+
+func _on_haptic_cue_requested(hand: StringName, amplitude: float, duration_s: float, frequency_hz: float) -> void:
+    # Controller rumble. Desktop path: Godot vibration. XR path handled by the
+    # player/XR layer; this is the shared-bus entry point.
+    var strength := clampf(amplitude, 0.0, 1.0)
+    if strength > 0.0:
+        Input.set_vibration(0, strength, strength, duration_s)
+
+func _on_caption_requested(caption_id: StringName, text: String, priority: StringName) -> void:
+    show_caption(str(text))
+
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
 
-# register_sample(node, odour)
-# odour keys:
-#   name, odour_description, caption, vapour_color (Color),
-#   heat_level (0..1), dangerous_to_sniff (bool), stopcock (bool),
-#   sfx_pickup, sfx_setdown, sfx_break (sound keys for AudioManager)
 func register_sample(node: Node, odour: Dictionary) -> void:
     if not node.is_inside_tree():
         return
@@ -99,14 +140,13 @@ func trigger_waft(sample: Node = null) -> void:
     if target == null or not _samples.has(target):
         return
     var odour := _samples[target]
-    # Audio
     var sfx := str(odour.get("sfx_pickup", "glass_pickup"))
-    AudioManager.play_sfx_3d(sfx, target.global_position, 1.0, 0.6)
-    # Visuals
+    var _am := Engine.get_singleton("AudioManager") as RigorAudioManager
+    if _am:
+        _am.play_sfx_3d(sfx, target.global_position, 1.0, 0.6)
     close_odour_card(target)
     show_odour_card(target, odour)
     start_vapour(target, odour)
-    # Caption
     var caption := str(odour.get("caption", "You detect ", str(odour.get("name", "an odour")), "."))
     show_caption(caption)
     odour_revealed.emit(str(target.name), odour)
@@ -121,20 +161,19 @@ func trigger_sniff(sample: Node = null) -> void:
         return
     var odour := _samples[target]
     var dangerous := bool(odour.get("dangerous_to_sniff", true))
-    var dist := _distance_to(target)
+    var dist := target.global_position.distance_to(Vector3.ZERO)
     var direct := dist <= SNIFF_DISTANCE
     if dangerous and direct:
-        # Safety warning: never inhale unknown vapours directly.
-        AudioManager.play_sfx_3d("error", target.global_position, 0.8, 0.7)
+        var _am := Engine.get_singleton("AudioManager") as RigorAudioManager
+        if _am:
+            _am.play_sfx_3d("error", target.global_position, 0.8, 0.7)
         var warning := "SAFETY  /  Do not sniff ", str(odour.get("name", "this sample")), " directly. Use the waft gesture instead."
         show_caption(warning, 5.0)
         safety_warning.emit(str(target.name), odour)
         return
     if not direct:
-        # Too far to smell anything; nudge the user to waft.
         show_caption("Too far to smell. Move closer or use the waft gesture (W).", 3.0)
         return
-    # Safe to smell at close range (or sample marked safe).
     trigger_waft(target)
 
 # ---------------------------------------------------------------------------
@@ -156,24 +195,22 @@ func update_heat_haptics(player_position: Vector3, delta: float) -> void:
             max_intensity = max(max_intensity, intensity)
     if max_intensity > 0.0:
         heat_haptics.emit(max_intensity)
-    # Heat haptics are a continuous state; no emit needed when zero.
 
 # ---------------------------------------------------------------------------
-# Stopcock haptics (call this each frame while a stopcock is being turned)
+# Stopcock haptics (call each frame while a stopcock is being turned)
 # ---------------------------------------------------------------------------
 
-func update_stopcock(delta: float) -> void:
+func interact_stopcock(sample: Node, delta: float) -> void:
     if not _stopcock_turning:
-        return
+        _stopcock_turning = true
+        _stopcock_last_click_time = 0.0
     var now := Time.get_ticks_msec() / 1000.0
     if now - _stopcock_last_click_time >= STOPCOCK_CLICK_INTERVAL:
         _stopcock_last_click_time = now
-        AudioManager.play_sfx_3d("clink", _focused_sample.global_position if _focused_sample != null else Vector3.ZERO, 1.0, 0.4)
+        var _am := Engine.get_singleton("AudioManager") as RigorAudioManager
+        if _am:
+            _am.play_sfx_3d("clink", sample.global_position, 1.0, 0.4)
         stopcock_haptics.emit(1)
-
-func start_stopcock_turn() -> void:
-    _stopcock_turning = true
-    _stopcock_last_click_time = 0.0
 
 func stop_stopcock_turn() -> void:
     _stopcock_turning = false
@@ -187,12 +224,11 @@ func show_caption(text: String, duration: float = -1.0) -> void:
         _build_caption_ui()
     _caption_label.text = str(text)
     _caption_label.show()
-    caption_shown.emit(str(text), duration if duration > 0 else CAPTION_DURATION)
     if _caption_timer != null:
         _caption_timer.stop()
-    if duration > 0:
-        _caption_timer.wait_time = duration
-        _caption_timer.start()
+    var dur := duration if duration > 0 else CAPTION_DURATION
+    _caption_timer.wait_time = dur
+    _caption_timer.start()
 
 func hide_caption() -> void:
     if _caption_label != null:
@@ -241,7 +277,6 @@ func show_odour_card(sample: Node, odour: Dictionary) -> void:
         return
     var card := RigorOdourCard.new()
     card.configure(str(sample.name), odour)
-    # Attach the card just above the sample in world space.
     var card_holder := Node3D.new()
     card_holder.name = "OdourCardHolder"
     card_holder.position = Vector3(0.0, 0.55, 0.0)
@@ -281,7 +316,6 @@ func start_vapour(sample: Node, odour: Dictionary) -> void:
     particles.position = Vector3(0.0, 0.12, 0.0)
     sample.add_child(particles)
     _vapour_effects[sample] = particles
-    # Auto-stop vapour after the card lifetime.
     var t := create_tween()
     t.tween_interval(3.5)
     t.tween_callback(func() -> void: stop_vapour(sample))
@@ -301,14 +335,5 @@ func _vapour_material(colour: Color) -> ParticleProcessMaterial:
     mat.scale_curve.add_point(Vector2(0.0, 0.0))
     mat.scale_curve.add_point(Vector2(0.5, 0.9))
     mat.scale_curve.add_point(Vector2(1.0, 0.0))
-    mat.velocity = Vector3(0.0, 0.25, 0.0)  # vapour rises
+    mat.velocity = Vector3(0.0, 0.25, 0.0)
     return mat
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-func _distance_to(node: Node) -> float:
-    # Distance from the "viewer". Falls back to focused sample's distance from
-    # origin if no player transform is available; callers override focus.
-    return node.global_position.distance_to(Vector3.ZERO)

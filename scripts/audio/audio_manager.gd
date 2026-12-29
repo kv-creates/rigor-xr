@@ -4,37 +4,21 @@ class_name RigorAudioManager
 # ---------------------------------------------------------------------------
 # RIGOR: Afterhours — Nemotron audio layer
 #
-# Manages the Music / SFX / Ambience buses, 3D positional SFX and ambience,
-# 2D music with crossfade and ducking, and the pitch/volume modulators used
-# by the chemistry interactions (impact speed, pour rate, temperature).
+# Music / SFX / Ambience buses, 3D positional SFX and ambience, 2D music, and
+# the pitch/volume modulators (impact speed, pour rate, temperature).
 #
-# Register as an Autoload ("RigorAudioManager") in Project Settings so every
-# scene can call RigorAudioManager.play_sfx_3d(...) directly.
+# Integration (per AGENTS.md shared signal bus):
+#   * consumes GameSignals.audio_cue_requested(cue_id, payload) -> play SFX
+#   * consumes GameSignals.power_restored(evidence) -> switch music + SFX
+#   * consumes GameSignals.lab_entered(mission_id) -> dark-lab music/ambience
 #
-# Signals this layer emits (connect these from the lab / chemistry code):
-#   music_started(track_name: String)
-#   music_stopped()
-#   music_crossfading(from_track: String, to_track: String)
-#   volume_changed(bus: String, volume_db: float)
-#   sfx_played(sfx_name: String, position: Vector3)
-#   ambience_started(name: String)
-#   ambience_stopped(name: String)
-#   hint_ducking_started()
-#   hint_ducking_ended()
+# Registered as a project autoload by GPT (see docs/handoff/nemotron.md for the
+# exact project.godot [autoload] lines). GameSignals is already an autoload.
 #
-# Placeholder WAVs live in assets/audio/. See assets/audio/AUDIO_LICENSES.csv
-# for the CC0 sources that must replace them (Freesound downloads need login).
+# The WAV files under assets/audio/ are generated placeholder tones that load
+# without error. Real CC0 recordings must replace them (see
+# assets/licenses/nemotron.csv; several sources need a login).
 # ---------------------------------------------------------------------------
-
-signal music_started(track_name: String)
-signal music_stopped()
-signal music_crossfading(from_track: String, to_track: String)
-signal volume_changed(bus: String, volume_db: float)
-signal sfx_played(sfx_name: String, position: Vector3)
-signal ambience_started(name: String)
-signal ambience_stopped(name: String)
-signal hint_ducking_started()
-signal hint_ducking_ended()
 
 const BUS_MUSIC := "Music"
 const BUS_SFX := "SFX"
@@ -42,7 +26,7 @@ const BUS_AMBIENCE := "Ambience"
 const BUS_MASTER := "Master"
 
 # Paths relative to res://assets/audio/. Replace placeholder filenames with the
-# real CC0 downloads once they are fetched (see AUDIO_LICENSES.csv).
+# real CC0 downloads once they are fetched (see assets/licenses/nemotron.csv).
 const PATH_MUSIC_DARK_LAB := "res://assets/audio/music/music_dark_lab_loop.wav"
 const PATH_MUSIC_POWER_RESTORED := "res://assets/audio/music/music_power_restored_loop.wav"
 const PATH_SFX_FOOTSTEPS_TILE := "res://assets/audio/sfx/sfx_footsteps_tile.wav"
@@ -73,13 +57,13 @@ var _sfx_bus_volume := 1.0
 var _ambience_bus_volume := 1.0
 var _current_music_track: String = ""
 var _crossfade_tween: Tween
-# Ducking state interpolated in _process (bus_volume_db is a method, not a tweenable property).
+# Ducking state interpolated in _process (bus_volume_db is a method, not a property).
 var _duck_target_db := 0.0
 var _duck_current_db := 0.0
 var _ducking := false
 
 # Ducking: "hints" (PATCH station hints / spoken cues) duck the music bed.
-const DUCK_MUSIC_DB := -12.0  # how far music drops under a hint
+const DUCK_MUSIC_DB := -12.0
 
 func _ready() -> void:
     _ensure_buses()
@@ -93,7 +77,6 @@ func _ready() -> void:
     _crossfade_player.bus = BUS_MUSIC
     _crossfade_player.loop = true
     add_child(_crossfade_player)
-    # Pre-warm a small pool of 3D SFX players.
     for i in range(8):
         var p := AudioStreamPlayer3D.new()
         p.name = "SFX3D_%02d" % i
@@ -103,10 +86,13 @@ func _ready() -> void:
     _apply_bus_volumes()
     _duck_current_db = 0.0
     _duck_target_db = 0.0
+    # Hook into the shared signal bus (AGENTS.md).
+    if GameSignals:
+        GameSignals.audio_cue_requested.connect(_on_audio_cue_requested)
+        GameSignals.power_restored.connect(_on_power_restored)
+        GameSignals.lab_entered.connect(_on_lab_entered)
 
 func _process(delta: float) -> void:
-    # Smooth the music bus toward the duck target so duck/unduck is a fade,
-    # not a step. Applied on top of the master bus volume.
     if _ducking:
         var bus_idx := AudioServer.get_bus_index(BUS_MUSIC)
         if bus_idx < 0:
@@ -115,8 +101,36 @@ func _process(delta: float) -> void:
         if absf(_duck_current_db - _duck_target_db) < 0.05:
             _duck_current_db = _duck_target_db
             _ducking = false
-            hint_ducking_ended.emit()
         AudioServer.set_bus_volume_db(bus_idx, _linear_to_db(_music_bus_volume) + _duck_current_db)
+
+# ---------------------------------------------------------------------------
+# Shared signal bus handlers (AGENTS.md)
+# ---------------------------------------------------------------------------
+
+func _on_audio_cue_requested(cue_id: StringName, payload: Dictionary) -> void:
+    var key := str(cue_id)
+    var position := payload.has("position") ? payload["position"] : Vector3.ZERO
+    var pitch_scale := payload.has("pitch_scale") ? float(payload["pitch_scale"]) : 1.0
+    var volume_scale := payload.has("volume_scale") ? float(payload["volume_scale"]) : 1.0
+    match key:
+        "footsteps_tile", "glass_pickup", "clink", "setdown", "break",
+        "pouring", "bubbling", "stirrer_motor", "hotplate", "buttons",
+        "success", "error", "power_restore":
+            play_sfx_3d(key, position, pitch_scale, volume_scale)
+        "room_hum", "ventilation":
+            play_ambience_3d(key, position)
+        _:
+            push_warning("RigorAudioManager: unknown audio cue ", key)
+
+func _on_power_restored(evidence: Dictionary) -> void:
+    var position := evidence.has("position") ? evidence["position"] : Vector3.ZERO
+    play_sfx_3d("power_restore", position, 1.0, 0.8)
+
+func _on_lab_entered(mission_id: StringName) -> void:
+    if str(mission_id) == "reaction_landscape" or str(mission_id) == "chemistry":
+        play_music("dark_lab", true, 0.0)
+        play_ambience_3d("room_hum", Vector3.ZERO)
+        play_ambience_3d("ventilation", Vector3(2.0, 0.0, 0.0))
 
 # ---------------------------------------------------------------------------
 # Bus setup
@@ -126,8 +140,6 @@ func _ensure_buses() -> void:
     for name in [BUS_MUSIC, BUS_SFX, BUS_AMBIENCE]:
         if AudioServer.get_bus_index(name) < 0:
             AudioServer.add_bus(name)
-            # Route each new bus straight to Master so the three level buses are
-            # independent gain stages feeding the master output.
             AudioServer.set_bus_parent(AudioServer.get_bus_index(name), AudioServer.get_bus_index(BUS_MASTER))
 
 # ---------------------------------------------------------------------------
@@ -137,17 +149,14 @@ func _ensure_buses() -> void:
 func set_music_volume(linear: float) -> void:
     _music_bus_volume = clampf(linear, 0.0, 1.0)
     _apply_bus_volumes()
-    volume_changed.emit(BUS_MUSIC, _linear_to_db(_music_bus_volume))
 
 func set_sfx_volume(linear: float) -> void:
     _sfx_bus_volume = clampf(linear, 0.0, 1.0)
     _apply_bus_volumes()
-    volume_changed.emit(BUS_SFX, _linear_to_db(_sfx_bus_volume))
 
 func set_ambience_volume(linear: float) -> void:
     _ambience_bus_volume = clampf(linear, 0.0, 1.0)
     _apply_bus_volumes()
-    volume_changed.emit(BUS_AMBIENCE, _linear_to_db(_ambience_bus_volume))
 
 func get_music_volume() -> float:
     return _music_bus_volume
@@ -168,7 +177,7 @@ func _apply_bus_volumes() -> void:
 
 func _linear_to_db(linear: float) -> float:
     var l = clampf(linear, 0.001, 1.0)
-    return db_linear(l)  # Godot built-in: linear -> dB
+    return db_linear(l)
 
 # ---------------------------------------------------------------------------
 # Music (2D)
@@ -190,7 +199,6 @@ func play_music(track_key: String, loop: bool = true, crossfade: float = 0.0) ->
         _music_player.volume_db = _linear_to_db(_music_bus_volume)
         _music_player.play()
         _current_music_track = track_key
-        music_started.emit(track_key)
 
 func _crossfade_music(new_stream: AudioStream, new_track: String, duration: float) -> void:
     if _crossfade_tween != null:
@@ -202,7 +210,6 @@ func _crossfade_music(new_stream: AudioStream, new_track: String, duration: floa
     var to_db := _linear_to_db(_music_bus_volume)
     var half := maxf(0.05, duration / 2.0)
     _crossfade_tween = create_tween()
-    # Fade out the old player and fade in the new one in parallel (crossfade).
     _crossfade_tween.tween_property(_music_player, "volume_db", -60.0, half)
     _crossfade_tween.tween_property(_crossfade_player, "volume_db", to_db, half)
     _crossfade_tween.tween_callback(func() -> void:
@@ -213,9 +220,7 @@ func _crossfade_music(new_stream: AudioStream, new_track: String, duration: floa
         _crossfade_player.stop()
         _current_music_track = new_track
         _crossfade_tween = null
-        music_started.emit(new_track)
     )
-    music_crossfading.emit(_current_music_track, new_track)
 
 func stop_music(fade: float = 0.0) -> void:
     if fade > 0.0 and _music_player.playing:
@@ -225,19 +230,17 @@ func stop_music(fade: float = 0.0) -> void:
             _music_player.stop()
             _music_player.volume_db = _linear_to_db(_music_bus_volume)
             _current_music_track = ""
-            music_stopped.emit()
         )
     else:
         _music_player.stop()
         _crossfade_player.stop()
         _current_music_track = ""
-        music_stopped.emit()
 
 func _stream_for_music(track_key: String) -> AudioStream:
     match track_key:
         "dark_lab": return load(PATH_MUSIC_DARK_LAB) as AudioStream
         "power_restored": return load(PATH_MUSIC_POWER_RESTORED) as AudioStream
-        _: return load(track_key) as AudioStream  # allow a direct resource path
+        _: return load(track_key) as AudioStream
 
 # ---------------------------------------------------------------------------
 # 3D positional SFX
@@ -254,11 +257,10 @@ func play_sfx_3d(sfx_key: String, global_position: Vector3, pitch_scale: float =
     player.pitch_scale = pitch_scale
     player.volume_db = _linear_to_db(clampf(volume_scale, 0.0, 1.0))
     player.playing = true
-    sfx_played.emit(sfx_key, global_position)
 
 func play_ambience_3d(name: String, global_position: Vector3) -> void:
     if _ambience_players.has(name) and is_instance_valid(_ambience_players[name]):
-        return  # already playing
+        return
     var stream := _stream_for_ambience(name)
     if stream == null:
         push_warning("RigorAudioManager: missing ambience stream for ", name)
@@ -272,7 +274,6 @@ func play_ambience_3d(name: String, global_position: Vector3) -> void:
     add_child(p)
     p.playing = true
     _ambience_players[name] = p
-    ambience_started.emit(name)
 
 func stop_ambience(name: String) -> void:
     if _ambience_players.has(name) and is_instance_valid(_ambience_players[name]):
@@ -280,7 +281,6 @@ func stop_ambience(name: String) -> void:
         p.stop()
         p.queue_free()
         _ambience_players.erase(name)
-        ambience_stopped.emit(name)
 
 func stop_all_ambience() -> void:
     for name in _ambience_players.keys():
@@ -311,7 +311,7 @@ func _stream_for_sfx(sfx_key: String) -> AudioStream:
         "success": return load(PATH_SFX_SUCCESS) as AudioStream
         "error": return load(PATH_SFX_ERROR) as AudioStream
         "power_restore": return load(PATH_SFX_POWER_RESTORE) as AudioStream
-        _: return load(sfx_key) as AudioStream  # direct resource path
+        _: return load(sfx_key) as AudioStream
 
 func _stream_for_ambience(name: String) -> AudioStream:
     match name:
@@ -334,26 +334,21 @@ func set_listener_2d() -> void:
 # Pitch / volume modulators (impact speed, pour rate, temperature)
 # ---------------------------------------------------------------------------
 
-# impact_speed: m/s (0..~12). Returns a pitch_scale. Faster hits are higher pitched.
 func pitch_for_impact(impact_speed: float) -> float:
     var s = clampf(impact_speed, 0.0, 12.0)
     return lerpf(0.75, 1.35, s / 12.0)
 
-# impact_speed: m/s. Returns a volume_scale (0..1). Faster hits are louder.
 func volume_for_impact(impact_speed: float) -> float:
     var s = clampf(impact_speed, 0.0, 12.0)
     return lerpf(0.35, 1.0, s / 12.0)
 
-# pour_rate: normalized 0..1 (how fast liquid is pouring). Returns volume_scale.
 func volume_for_pour(pour_rate: float) -> float:
     return clampf(lerpf(0.25, 1.0, pour_rate), 0.0, 1.0)
 
-# temperature_k: kelvin. Hotter liquids make the stirrer/hotplate higher pitched.
 func pitch_for_temperature(temperature_k: float) -> float:
     var t = clampf((temperature_k - 273.0) / 727.0, 0.0, 1.0)
     return lerpf(0.85, 1.30, t)
 
-# temperature_k: kelvin -> volume_scale for hotplate hum (hotter = louder hum).
 func volume_for_temperature(temperature_k: float) -> float:
     var t = clampf((temperature_k - 273.0) / 727.0, 0.0, 1.0)
     return lerpf(0.15, 0.9, t)
@@ -366,9 +361,5 @@ func duck_music(enabled: boolean, duration: float = 0.4) -> void:
     var bus_idx := AudioServer.get_bus_index(BUS_MUSIC)
     if bus_idx < 0:
         return
-    var base_db := _linear_to_db(_music_bus_volume)
     _duck_target_db = (DUCK_MUSIC_DB if enabled else 0.0)
     _ducking = true
-    if enabled:
-        hint_ducking_started.emit()
-    # _process interpolates _duck_current_db toward _duck_target_db and applies it.

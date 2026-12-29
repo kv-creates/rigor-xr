@@ -4,9 +4,13 @@ class_name RigorSenseSample
 # ---------------------------------------------------------------------------
 # RIGOR: Afterhours — a sense-enabled sample (e.g. the chemistry beaker)
 #
-# Registers itself with SenseManager and exposes waft / sniff / heat /
-# stopcock interactions. Attach this to a beaker/flask and fill in the odour
-# data in the Inspector.
+# Registers itself with the SenseManager autoload and exposes waft / sniff /
+# heat / stopcock interactions. Attach this to a beaker/flask and fill in the
+# odour data in the Inspector.
+#
+# SenseManager is a project autoload registered by GPT (see
+# docs/handoff/nemotron.md); it is resolved at runtime via Engine.get_singleton
+# so this script parses cleanly even before the autoload line is added.
 # ---------------------------------------------------------------------------
 
 signal wafted()
@@ -26,6 +30,10 @@ signal stopcock_turned()
 
 var _odour: Dictionary = {}
 
+func _sense() -> RigorSenseManager:
+    var s := Engine.get_singleton("SenseManager")
+    return s as RigorSenseManager
+
 func _ready() -> void:
     _odour = {
         "name": odour_name,
@@ -39,46 +47,48 @@ func _ready() -> void:
         "sfx_setdown": sfx_setdown,
         "sfx_break": sfx_break,
     }
-    if SenseManager:
-        SenseManager.register_sample(self, _odour)
+    var sm := _sense()
+    if sm:
+        sm.register_sample(self, _odour)
 
 func _exit_tree() -> void:
-    if SenseManager:
-        SenseManager.unregister_sample(self)
+    var sm := _sense()
+    if sm:
+        sm.unregister_sample(self)
 
 # Called by the player controller when the user performs a waft gesture.
 func interact_waft() -> void:
-    if SenseManager:
-        SenseManager.trigger_waft(self)
+    var sm := _sense()
+    if sm:
+        sm.trigger_waft(self)
     wafted.emit()
 
 # Called by the player controller when the user attempts a direct sniff.
 func interact_sniff() -> void:
-    if SenseManager:
-        SenseManager.trigger_sniff(self)
-    sniffed.emit(SenseManager and _is_direct_sniff())
+    var sm := _sense()
+    if sm:
+        sm.trigger_sniff(self)
+    sniffed.emit(_is_direct_sniff())
 
 func _is_direct_sniff() -> bool:
-    if SenseManager == null:
+    var sm := _sense()
+    if sm == null:
         return false
-    return global_position.distance_to(Vector3.ZERO) <= SenseManager.SNIFF_DISTANCE
-
-# Heat haptics: call each frame from the player with the player position.
-func request_heat(player_position: Vector3, delta: float) -> void:
-    # Forwarded to the sense manager globally (it evaluates all samples).
-    pass
+    return global_position.distance_to(Vector3.ZERO) <= sm.SNIFF_DISTANCE
 
 # Stopcock: call while the user is turning this sample's stopcock valve.
 func interact_stopcock(delta: float) -> void:
     if not has_stopcock:
         return
-    if SenseManager:
-        SenseManager.update_stopcock(delta)
+    var sm := _sense()
+    if sm:
+        sm.update_stopcock(delta)
     stopcock_turned.emit()
 
 func set_focus(focused: boolean) -> void:
-    if SenseManager:
+    var sm := _sense()
+    if sm:
         if focused:
-            SenseManager.set_focus(self)
-        elif SenseManager.get_focus() == self:
-            SenseManager.set_focus(null)
+            sm.set_focus(self)
+        elif sm.get_focus() == self:
+            sm.set_focus(null)

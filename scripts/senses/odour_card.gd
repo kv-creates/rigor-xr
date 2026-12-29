@@ -36,6 +36,19 @@ func _build_card() -> void:
     back.material_override = mat
     add_child(back)
 
+    # Make the card clickable/pickable so it can be dismissed with a click.
+    var pickable := StaticBody3D.new()
+    pickable.name = "CardPickable"
+    pickable.collision_layer = 2
+    pickable.collision_mask = 1
+    var cs := CollisionShape3D.new()
+    cs.name = "CardCollision"
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(0.92, 0.64, 0.04)
+    cs.shape = shape
+    pickable.add_child(cs)
+    add_child(pickable)
+
     var title_color := Color("#D9E8E5")
     var body_color := Color("#B7C9C6")
     var cue_color := Color("#F5E6C9")
