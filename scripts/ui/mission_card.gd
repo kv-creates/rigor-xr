@@ -9,9 +9,25 @@ const TEXT_FAINT := Color("#7890A3")
 const ACCENT := Color("#9ADFD8")
 const SURFACE := Color("#101D2A")
 const BORDER := Color("#2B4052")
+const ThemeTokens = preload("res://scripts/ui/rigor_theme.gd")
+
+const ART_PATHS := {
+    &"monsoon_city": "res://assets/dashboard/world_city.svg",
+    &"beam": "res://assets/dashboard/world_bridge.svg",
+    &"pendulum": "res://assets/dashboard/world_swing.svg",
+    &"diffusion": "res://assets/dashboard/world_particles.svg"
+}
+
+const SHORT_COPY := {
+    &"monsoon_city": "Shape a block that can take the storm.",
+    &"beam": "Build for load. Watch the span bend.",
+    &"pendulum": "Tune the swing. Find its rhythm.",
+    &"diffusion": "Set particles moving. Watch the field spread."
+}
 
 var _mission: RigorMissionDefinition
 var _progress: Dictionary = {}
+var _launch_button: Button
 
 
 func configure(mission: RigorMissionDefinition, progress: Dictionary = {}) -> void:
@@ -23,81 +39,135 @@ func configure(mission: RigorMissionDefinition, progress: Dictionary = {}) -> vo
 func _build() -> void:
     if _mission == null:
         return
+
     var accent := _discipline_accent(_mission.discipline)
-    var style := StyleBoxFlat.new()
-    style.bg_color = SURFACE
-    style.border_color = BORDER
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(20)
-    style.content_margin_left = 20
-    style.content_margin_right = 20
-    style.content_margin_top = 18
-    style.content_margin_bottom = 17
-    add_theme_stylebox_override("panel", style)
+    clip_contents = true
     size_flags_vertical = Control.SIZE_EXPAND_FILL
+    add_theme_stylebox_override("panel", _card_style(false))
+    mouse_entered.connect(_on_hover.bind(true))
+    mouse_exited.connect(_on_hover.bind(false))
+    tooltip_text = _mission.title
+
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 0)
+    row.clip_contents = true
+    add_child(row)
+
+    var artwork := Control.new()
+    artwork.custom_minimum_size = Vector2(220, 0)
+    artwork.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    artwork.clip_contents = true
+    row.add_child(artwork)
+
+    var image := TextureRect.new()
+    image.name = "WorldArtwork"
+    var art_path := str(ART_PATHS.get(_mission.mission_id, ""))
+    if not art_path.is_empty() and ResourceLoader.exists(art_path):
+        image.texture = load(art_path) as Texture2D
+    image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    artwork.add_child(image)
+
+    var shade := ColorRect.new()
+    shade.color = Color(0.02, 0.04, 0.05, 0.20)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    artwork.add_child(shade)
+
+    var art_code := Label.new()
+    art_code.text = _symbol_for(_mission.mission_id)
+    art_code.anchor_left = 0.0
+    art_code.anchor_right = 1.0
+    art_code.anchor_top = 1.0
+    art_code.anchor_bottom = 1.0
+    art_code.offset_left = 16.0
+    art_code.offset_right = -12.0
+    art_code.offset_top = -62.0
+    art_code.offset_bottom = -12.0
+    art_code.add_theme_font_size_override("font_size", 42)
+    art_code.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.92))
+    art_code.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    artwork.add_child(art_code)
+
+    var content_margin := MarginContainer.new()
+    content_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content_margin.add_theme_constant_override("margin_left", 16)
+    content_margin.add_theme_constant_override("margin_right", 14)
+    content_margin.add_theme_constant_override("margin_top", 13)
+    content_margin.add_theme_constant_override("margin_bottom", 13)
+    row.add_child(content_margin)
 
     var content := VBoxContainer.new()
-    content.add_theme_constant_override("separation", 8)
-    add_child(content)
+    content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 6)
+    content_margin.add_child(content)
 
     var meta := HBoxContainer.new()
+    meta.alignment = BoxContainer.ALIGNMENT_CENTER
     content.add_child(meta)
-    var category := _label(_mission.discipline.to_upper(), 9, accent, true)
+    var category := Label.new()
+    category.text = _mission.discipline.to_upper()
+    category.add_theme_color_override("font_color", accent)
+    category.add_theme_font_size_override("font_size", 8)
     category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     meta.add_child(category)
-    var status_text := "COMPLETED" if bool(_progress.get("completed", false)) else _mission.level.to_upper()
-    var status := _label(status_text, 9, Color("#A8E0C0") if bool(_progress.get("completed", false)) else TEXT_FAINT, true)
-    meta.add_child(status)
 
-    var graphic := PanelContainer.new()
-    graphic.custom_minimum_size = Vector2(0, 46)
-    graphic.add_theme_stylebox_override("panel", _graphic_style(accent))
-    content.add_child(graphic)
-    var graphic_row := HBoxContainer.new()
-    graphic_row.add_theme_constant_override("separation", 8)
-    graphic.add_child(graphic_row)
-    graphic_row.add_child(_label(_symbol_for(_mission.mission_id), 25, accent, true))
-    var graphic_copy := VBoxContainer.new()
-    graphic_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    graphic_copy.add_theme_constant_override("separation", 1)
-    graphic_row.add_child(graphic_copy)
-    graphic_copy.add_child(_label("SPATIAL CHALLENGE", 8, accent, true))
-    graphic_copy.add_child(_label("Explore · change · discover", 10, TEXT_MUTED))
+    if bool(_progress.get("completed", false)):
+        var complete := ThemeTokens.make_badge("DONE", Color("#86D6B0"), true)
+        meta.add_child(complete)
+    else:
+        var index := Label.new()
+        index.text = "WORLD 0%d" % (1 if _mission.mission_id == &"monsoon_city" else 2 if _mission.mission_id == &"beam" else 3 if _mission.mission_id == &"pendulum" else 4)
+        index.add_theme_color_override("font_color", Color("#71818D"))
+        index.add_theme_font_size_override("font_size", 8)
+        meta.add_child(index)
 
-    var title := _label(_mission.title, 20, TEXT_MAIN, true)
+    var title := Label.new()
+    title.text = _mission.title
+    title.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
+    title.add_theme_font_size_override("font_size", 19)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    title.custom_minimum_size.y = 48
+    title.max_lines_visible = 2
     content.add_child(title)
 
-    var description := _label(_mission.description, 11, TEXT_MUTED)
-    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.custom_minimum_size.y = 48
-    description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    content.add_child(description)
+    var detail := Label.new()
+    detail.text = str(SHORT_COPY.get(_mission.mission_id, "Explore the model."))
+    detail.add_theme_color_override("font_color", Color("#A9B6BF"))
+    detail.add_theme_font_size_override("font_size", 10)
+    detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    detail.max_lines_visible = 2
+    content.add_child(detail)
 
-    var separator := ColorRect.new()
-    separator.color = BORDER
-    separator.custom_minimum_size.y = 1
-    content.add_child(separator)
+    var spacer := Control.new()
+    spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_child(spacer)
 
     var bottom := HBoxContainer.new()
-    bottom.add_theme_constant_override("separation", 10)
+    bottom.alignment = BoxContainer.ALIGNMENT_CENTER
     content.add_child(bottom)
-    var objective := _label(_mission.learning_outcome, 10, TEXT_FAINT)
-    objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    bottom.add_child(objective)
 
-    var launch := Button.new()
-    launch.text = "ENTER WORLD  ↗"
-    launch.custom_minimum_size = Vector2(132, 38)
-    launch.add_theme_font_size_override("font_size", 10)
-    launch.add_theme_color_override("font_color", Color("#081A20"))
-    launch.add_theme_stylebox_override("normal", _button_style(accent))
-    launch.add_theme_stylebox_override("hover", _button_style(accent.lightened(0.12)))
-    launch.pressed.connect(_on_launch_pressed)
-    bottom.add_child(launch)
+    var time_label := Label.new()
+    var level := _mission.level.to_upper()
+    time_label.text = level.replace(" CHALLENGE", "")
+    time_label.add_theme_color_override("font_color", Color("#788A94"))
+    time_label.add_theme_font_size_override("font_size", 8)
+    time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bottom.add_child(time_label)
 
+    _launch_button = Button.new()
+    _launch_button.text = "OPEN  ↗"
+    _launch_button.custom_minimum_size = Vector2(92, 34)
+    _launch_button.focus_mode = Control.FOCUS_ALL
+    _launch_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    ThemeTokens.apply_secondary_button(_launch_button, 34.0)
+    _launch_button.add_theme_stylebox_override("normal", ThemeTokens.make_box(Color("#1A282D"), Color("#385057"), 9, 1, 11, 5))
+    _launch_button.add_theme_stylebox_override("hover", ThemeTokens.make_box(accent, Color.TRANSPARENT, 9, 0, 11, 5))
+    _launch_button.add_theme_color_override("font_hover_color", Color("#101719"))
+    _launch_button.pressed.connect(_on_launch_pressed)
+    bottom.add_child(_launch_button)
 
 func _symbol_for(mission_id: StringName) -> String:
     match mission_id:
@@ -149,6 +219,23 @@ func _button_style(color: Color) -> StyleBoxFlat:
     style.content_margin_top = 7
     style.content_margin_bottom = 7
     return style
+
+
+func _card_style(hovered: bool) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#101A20") if not hovered else Color("#17252B")
+    style.border_color = Color("#30444A") if not hovered else Color("#79C7B7")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(16)
+    style.content_margin_left = 0
+    style.content_margin_right = 0
+    style.content_margin_top = 0
+    style.content_margin_bottom = 0
+    return style
+
+
+func _on_hover(hovered: bool) -> void:
+    add_theme_stylebox_override("panel", _card_style(hovered))
 
 
 func _on_launch_pressed() -> void:
