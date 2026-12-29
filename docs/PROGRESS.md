@@ -28,7 +28,7 @@
 - Desktop rendering is Forward+; mobile fallback is currently Compatibility, not yet the requested Mobile renderer path.
 - First-person navigation, physical console controls, pickup/throw, simple breakable sample, OpenXR controller pointing and teleport are present.
 - Learning progress is one device-local JSON store keyed by mission, not a per-student teacher-report store.
-- Field Check is optional and short. The required Predict → Experiment → Explain → blind Transfer flow and rule-based misconception repair are not implemented.
+- Prediction choices can be selected and locked before Experiment; the lab stores the statement. However, the current lab run path passes an empty prediction dictionary into the science adapter, so the prediction is not evaluated against the observed result. The optional three-question Field Check appears after a successful run. A required Explain stage, unseen Transfer stage, wing-power gate and rule-based misconception repair are not implemented.
 - No verified local per-learner/per-concept CSV + HTML teacher report was found.
 - Chemistry's NIST-based science adapter is reusable; PR #12 contains an isolated empty architectural shell only.
 - Existing breakable sample makes simple box shards; full glass break/pour/spill/reset and Jolt use are not verified.
@@ -115,3 +115,10 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - Synced the Step 0 branch to hotfixed main using merge commit `7997e37789bbe7b078911769088725ca1335c66c`; GitHub compare now reports 13 commits ahead, zero behind, and exactly five intended documentation/README/licence files changed.
 - Local Godot, export templates, Blender and Git LFS remain unavailable in this environment due to network/DNS restrictions; hosted CI is the only executed build environment.
 
+
+## Learning-loop implementation audit clarification
+
+- Inspected `RigorExperimentHUD._prediction_choices()`, `_on_lock_prediction()`, `_on_run_experiment()`, `RigorLabEnvironment._on_prediction_locked()` and `_on_run_requested()`.
+- Existing Prediction is a lockable statement and Experiment runs the selected science model. The environment stores the statement but currently invokes `run_experiment(mission_id, parameters, {})`, so it is not used for model feedback or misconception detection.
+- Existing Field Check is a separate optional three-question quiz that becomes available after a successful experiment run. It is not equivalent to evidence-backed Explain or a new unseen Transfer case.
+- The plan has been updated to preserve the useful existing Prediction/Experiment work and specify only the missing connections and stages.
