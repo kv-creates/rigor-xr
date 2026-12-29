@@ -526,8 +526,8 @@ func _test_application_flow() -> void:
                 if console_child is Area3D and (console_child as Area3D).is_in_group("rigor_interactable"):
                     hand_controls += 1
         _check(hand_controls >= 4, "Instrument adjustments and run/reset actions must be physical hand-interactable controls.")
-        _check((hud.get("_parameter_controls") as Dictionary).is_empty(), "The gameplay HUD must not create parameter sliders.")
         var hud := lab.get("_hud") as RigorExperimentHUD
+        _check((hud.get("_parameter_controls") as Dictionary).is_empty(), "The gameplay HUD must not create parameter sliders.")
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
         if hud == null:
             continue
