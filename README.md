@@ -249,6 +249,9 @@ Source provenance, snapshot dates, transformations and licence notes are documen
 - [Open Data Sources and Attribution](docs/OPEN_DATA_SOURCES.md)
 - [QA and Release Notes](docs/QA_RELEASE.md)
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Per-file Asset Licence Register](assets/LICENSES.csv)
+- [Afterhours Delivery Plan](docs/PLAN.md)
+- [Afterhours Progress Log](docs/PROGRESS.md)
 
 ## License
 
