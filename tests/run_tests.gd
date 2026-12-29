@@ -728,5 +728,3 @@ func _test_application_flow() -> void:
     DirAccess.remove_absolute(progress_path)
     app.queue_free()
     await process_frame
-
-

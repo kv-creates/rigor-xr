@@ -68,6 +68,35 @@ var _applying_scenario := false
 var _station_sheet: PanelContainer
 var _prediction_choice_row: HBoxContainer
 var _control_panel: PanelContainer
+var _control_content: VBoxContainer
+var _collapsed_rail: VBoxContainer
+var _panel_collapsed := false
+var _assessment_width_before_collapse := 0.0
+var _assessment_min_width := 292.0
+var _assessment_horizontal_flags := Control.SIZE_EXPAND_FILL
+
+
+func _set_left_panel_collapsed(collapsed: bool) -> void:
+    if not is_instance_valid(_control_panel) or not is_instance_valid(_control_content) or not is_instance_valid(_collapsed_rail):
+        return
+    if collapsed == _panel_collapsed:
+        return
+    if is_instance_valid(_assessment_panel):
+        if collapsed:
+            _assessment_width_before_collapse = maxf(_assessment_panel.size.x, _assessment_panel.custom_minimum_size.x)
+            _assessment_min_width = _assessment_panel.custom_minimum_size.x
+            _assessment_horizontal_flags = _assessment_panel.size_flags_horizontal
+            _assessment_panel.custom_minimum_size.x = _assessment_width_before_collapse
+            _assessment_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+        else:
+            _assessment_panel.custom_minimum_size.x = _assessment_min_width
+            _assessment_panel.size_flags_horizontal = _assessment_horizontal_flags
+    _panel_collapsed = collapsed
+    _control_content.visible = not collapsed
+    _collapsed_rail.visible = collapsed
+    _control_panel.custom_minimum_size.x = 44.0 if collapsed else 340.0
+    _control_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#38545C"), 18, 1, 5 if collapsed else 14, 8 if collapsed else 12))
+
 
 func set_desktop_layout(enabled: bool) -> void:
     if is_instance_valid(_stage_gap):
@@ -304,8 +333,23 @@ func _build() -> void:
     row.add_child(_control_panel)
 
     var content := VBoxContainer.new()
+    _control_content = content
+    _panel_collapsed = false
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 7)
     content.add_theme_constant_override("separation", 8)
     _control_panel.add_child(content)
+
+    _collapsed_rail = VBoxContainer.new()
+    _collapsed_rail.visible = false
+    _control_panel.add_child(_collapsed_rail)
+    var restore_button := Button.new()
+    restore_button.text = ">"
+    restore_button.tooltip_text = "Expand experiment controls"
+    ThemeTokens.apply_secondary_button(restore_button, 32.0)
+    restore_button.pressed.connect(_set_left_panel_collapsed.bind(false))
+    _collapsed_rail.add_child(restore_button)
 
     var top := HBoxContainer.new()
     top.add_theme_constant_override("separation", 8)
@@ -334,6 +378,28 @@ func _build() -> void:
     category.add_theme_color_override("font_color", _discipline_accent)
     category.add_theme_font_size_override("font_size", 8)
     top.add_child(category)
+
+    var ar_button := Button.new()
+    ar_button.text = "AR"
+    ar_button.tooltip_text = "Mixed reality / passthrough"
+    ThemeTokens.apply_secondary_button(ar_button, 32.0)
+    ar_button.pressed.connect(func() -> void: ar_requested.emit())
+    top.add_child(ar_button)
+
+    var minimize_button := Button.new()
+    minimize_button.text = "<"
+    minimize_button.tooltip_text = "Minimize experiment controls"
+    ThemeTokens.apply_secondary_button(minimize_button, 32.0)
+    minimize_button.pressed.connect(_set_left_panel_collapsed.bind(true))
+    top.add_child(minimize_button)
+
+    var title := Label.new()
+    title.text = _mission.title if _mission != null else "Experiment"
+    title.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
+    title.add_theme_font_size_override("font_size", 20)
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title.max_lines_visible = 1
+    content.add_child(title)
 
     var goal := Label.new()
     var goal_text := str(WORLD_PROMPTS.get(_mission.mission_id, _mission.learning_outcome)) if _mission != null else ""
