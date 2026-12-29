@@ -35,8 +35,6 @@ var _mission: RigorMissionDefinition
 var _discipline_accent := Color("#E2B35F")
 var _parameter_values: Dictionary = {}
 var _parameter_controls: Dictionary = {}
-var _parameter_value_labels: Dictionary = {}
-var _parameter_units: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
 var _result_label: Label
@@ -717,77 +715,6 @@ func _reset_assessment() -> void:
         for child in _assessment_options.get_children():
             child.queue_free()
 
-func _build_parameter_control(parameter: Dictionary) -> Control:
-    var container := VBoxContainer.new()
-    container.add_theme_constant_override("separation", 2)
-    var parameter_id := str(parameter.get("id", ""))
-    var parameter_label := str(parameter.get("label", parameter_id))
-    var unit := str(parameter.get("unit", ""))
-    var minimum := float(parameter.get("min", 0.0))
-    var maximum := float(parameter.get("max", 1.0))
-    var step := float(parameter.get("step", 0.01))
-    var default_value := float(parameter.get("default", minimum))
-
-    var header := HBoxContainer.new()
-    header.alignment = BoxContainer.ALIGNMENT_CENTER
-    container.add_child(header)
-    var label := Label.new()
-    label.text = parameter_label
-    label.add_theme_color_override("font_color", TEXT_MUTED)
-    label.add_theme_font_size_override("font_size", 9)
-    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    header.add_child(label)
-    var value_label := Label.new()
-    value_label.text = _format_value(default_value, unit)
-    value_label.add_theme_color_override("font_color", _discipline_accent)
-    value_label.add_theme_font_size_override("font_size", 9)
-    header.add_child(value_label)
-    _parameter_value_labels[parameter_id] = value_label
-    _parameter_units[parameter_id] = unit
-
-    if parameter.has("options"):
-        var selector := OptionButton.new()
-        selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        ThemeTokens.apply_option_button(selector, 30.0)
-        var selected_index := 0
-        for option in parameter.options:
-            var option_value: Variant = option.get("value", 0) if option is Dictionary else option
-            var option_label := str(option.get("label", option_value)) if option is Dictionary else str(option)
-            selector.add_item(option_label)
-            var option_index := selector.item_count - 1
-            selector.set_item_metadata(option_index, option_value)
-            if float(option_value) == default_value:
-                selected_index = option_index
-        selector.select(selected_index)
-        selector.item_selected.connect(func(index: int) -> void:
-            if _applying_scenario:
-                return
-            var selected_value: Variant = selector.get_item_metadata(index)
-            _parameter_values[parameter_id] = float(selected_value)
-            value_label.text = _format_value(float(selected_value), unit)
-            _on_parameters_changed()
-        )
-        container.add_child(selector)
-        _parameter_controls[parameter_id] = selector
-    else:
-        var slider := HSlider.new()
-        slider.min_value = minimum
-        slider.max_value = maximum
-        slider.step = step
-        slider.value = default_value
-        slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        ThemeTokens.apply_slider(slider, _discipline_accent)
-        slider.value_changed.connect(func(value: float) -> void:
-            if _applying_scenario:
-                return
-            _parameter_values[parameter_id] = value
-            value_label.text = _format_value(value, unit)
-            _on_parameters_changed()
-        )
-        container.add_child(slider)
-        _parameter_controls[parameter_id] = slider
-    return container
-
 func _on_scenario_selected(index: int) -> void:
     if index < 0 or index >= _scenario_definitions.size():
         return
@@ -810,25 +737,6 @@ func _on_scenario_selected(index: int) -> void:
     _result_label.text = "Condition loaded. Run the model to see what changes."
     show_notice("INSTRUMENT CONDITION LOADED")
 
-
-func _on_parameters_changed() -> void:
-    if _applying_scenario:
-        return
-    if not is_instance_valid(_prediction_input) or _prediction_input.editable:
-        return
-    _prediction_input.editable = true
-    _lock_button.disabled = false
-    _run_button.disabled = true
-    if is_instance_valid(_prediction_choice_row):
-        for child in _prediction_choice_row.get_children():
-            if child is Button:
-                (child as Button).disabled = false
-    prediction_cleared.emit()
-    _reset_assessment()
-    if is_instance_valid(_passport_button):
-        _passport_button.disabled = true
-    _result_label.text = "Change saved. Pick a fresh prediction."
-    show_notice("SETUP CHANGED")
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
