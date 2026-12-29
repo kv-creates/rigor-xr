@@ -29,7 +29,7 @@ The images are captured by `tests/capture_reaction_kinetics_shell.gd` from the r
 - All three fixed-camera captures passed the non-blank image check.
 - The existing `tests/run_tests.gd` smoke suite passed on the tested revision; this is evidence that the science adapter and existing project flow remained intact.
 - CI captures use the Compatibility renderer with Mesa llvmpipe because the runner is a software-rendered Linux environment. This is not a measurement of desktop Forward+ performance.
-- Windows and generic Android OpenXR export jobs completed successfully on the tested revision. This confirms package generation only, not physical Android headset validation.
+- The Windows desktop export passed on the latest verified revision. The Android OpenXR export has not passed: Godot aborted during a first-time reimport of an existing battery CSV (`double free or corruption`) before APK packaging. A separate pre-import step has been added and is being re-tested. This is not evidence of Android runtime compatibility.
 
 ## Honest gaps versus the supplied references
 
