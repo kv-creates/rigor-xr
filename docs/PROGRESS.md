@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — progress log
 
 **Last updated:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline:** `main` @ `5a579cf1257c615ea96858bb88430922f8bfdbc3`  
+**Main baseline:** `main` @ `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`  
 **Active task:** Step 0 — audit, plan and prepare chemistry gate  
 **Overall status:** Step 0 documented in this PR; Chemistry wing is not complete.
 
@@ -86,7 +86,9 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - The Actions log identifies a duplicate local variable declaration named `title` in `RigorExperimentHUD._build()`, introduced by the merged PR #13 HUD patch.
 - The same import log reports that Godot attempted to import the raw source-only `.blend` files under `Assests_audios/` without a configured Blender executable.
 - Opened hotfix PR #15 to remove the redundant duplicate heading and add an empty `.gdignore` to the source-only bundle. This is not a test bypass: the project continues to run the same smoke tests, while the Blender sources remain tracked/licensed but are not imported into the runtime PCK.
-- PR #15 workflow run `52589237838` was in progress at the last check. Merge only after the Godot smoke job and the other required jobs report success.
+- PR #15 first run `52589237838`: smoke, Windows and screenshot jobs passed; Android aborted with a native `double free or corruption` while cold-reimporting the existing battery CSV.
+- Added explicit `godot --headless --xr-mode off --editor --path . --quit` import before Android export, matching the already successful Windows and screenshot jobs. The dataset was inspected (28,369 bytes, 1,441 rows, two numeric columns) and left unchanged.
+- PR #15 second run `52589893758` passed all four jobs. Artifacts: Android `18173723654`, Windows `18173708682`, screenshots `18172619486`. PR #15 was merged to main as squash commit `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`.
 
 ## Android export cold-import failure investigation
 
@@ -104,4 +106,11 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - The Bridge Builder room shares the same dark empty bay treatment, so Chemistry needs its own fully dressed, distinct room rather than simply more repeated room geometry.
 - Three images were copied from the real CI screenshot artifact for this session: `/mnt/data/rigor-mainline-dashboard.png`, `/mnt/data/rigor-mainline-campus.png`, and `/mnt/data/rigor-mainline-reaction-kinetics.png`. The artifact ZIP is `/mnt/data/RIGOR-XR-App-Screenshots.zip`.
 - These captures are software-rendered desktop evidence. They do not establish real Forward+ visual fidelity, Android launch, headset comfort or frame rate.
+
+## Hotfix merge and current branch state
+
+- Main is now at `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`, including PR #15.
+- PR #14's initial run `52589393505` failed on the pre-hotfix base with the same duplicate-HUD parse error. The documentation branch is being synchronized to the hotfixed mainline before CI is re-run.
+- Current open PRs before this documentation refresh: PR #12 (draft empty shell) and PR #14 (Step 0 documentation). PR #15 is merged.
+- Local Godot, export templates, Blender and Git LFS remain unavailable in this environment due to network/DNS restrictions; hosted CI is the only executed build environment.
 
