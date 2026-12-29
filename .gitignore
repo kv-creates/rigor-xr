@@ -29,3 +29,6 @@ Thumbs.db
 *.keystore
 *.jks
 *.p12
+
+# Generated Blender masters (reproducible from tools/blender)
+*.blend
