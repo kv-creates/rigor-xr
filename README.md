@@ -25,7 +25,7 @@
 
 **RIGOR: Afterhours is a first-person science mystery built around doing, not just reading.** A science institute has gone dark. Explore its walkable halls, enter the laboratories and restore each wing by proving that you understand the science inside it. Operate physical instruments, run offline scientific models and watch the apparatus respond to your choices. The atmosphere is original and school-appropriate: environmental clues and unusual machinery, not chase monsters or copied game characters.
 
-The Chemistry wing is the first detailed Afterhours rebuild. Its furnished laboratory is authored from original Blender geometry and is being integrated into the existing Reaction Kinetics mission; the remaining learning loop and other wings continue to be validated independently.
+The Chemistry wing is the first detailed Afterhours rebuild. Its furnished laboratory now loads in the live Reaction Kinetics mission: a source-bounded acetaldehyde shock-tube model, physical prediction switches, sample-handling beaker, offline PATCH repair guidance, four-step explanation/transfer check and a persistent power relay. The remaining worlds and a real headset play-test continue to be validated separately.
 
 The experience is designed for Windows desktop and a generic Android OpenXR headset build. Its core learning loop runs locally and does not require an account or a cloud service.
 
