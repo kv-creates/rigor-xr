@@ -27,6 +27,8 @@
 
 The Chemistry wing is the first detailed Afterhours rebuild. Its furnished laboratory now loads in the live Reaction Kinetics mission: a source-bounded acetaldehyde shock-tube model, physical prediction switches, sample-handling beaker, offline PATCH repair guidance, four-step explanation/transfer check and a persistent power relay. The remaining worlds and a real headset play-test continue to be validated separately.
 
+**Latest validation:** the Chemistry implementation passes the five-job GitHub Actions workflow (Godot smoke, furnished-room build/capture, Windows export, Android OpenXR ARM64 debug export and desktop screenshot capture). The current generated room contains 32 original model types and 95 placed props. See [QA and Release Notes](docs/QA_RELEASE.md) and the [latest CI run](https://github.com/kv-creates/rigor-xr/actions/runs/52608989664). This is not a physical-headset test; see the remaining device checklist before claiming headset readiness.
+
 The experience is designed for Windows desktop and a generic Android OpenXR headset build. Its core learning loop runs locally and does not require an account or a cloud service.
 
 ## Experience
