@@ -29,6 +29,12 @@ openxr/enabled=true
 openxr/default_action_map="res://openxr_action_map.tres"
 shaders/enabled=true
 
+[editor]
+
+; Godot 4.8 has an upstream heap-corruption race when CSV translation resources are imported in parallel.
+; Keep project imports single-threaded until the engine fix is verified in our pinned release.
+import/use_multiple_threads=false
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

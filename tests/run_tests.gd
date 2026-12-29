@@ -21,6 +21,7 @@ func _init() -> void:
 
 func _run_suite() -> void:
     _test_mission_catalog()
+    _test_editor_import_safety()
     _test_science_models()
     _test_scenario_matrix()
     _test_experimental_dataset()
@@ -42,6 +43,11 @@ func _check(condition: bool, message: String) -> void:
 
 func _near(actual: float, expected: float, tolerance: float, message: String) -> void:
     _check(absf(actual - expected) <= tolerance, message + " | actual=" + str(actual) + " expected=" + str(expected))
+
+
+func _test_editor_import_safety() -> void:
+    var multithreaded_import := bool(ProjectSettings.get_setting("editor/import/use_multiple_threads", true))
+    _check(not multithreaded_import, "Editor resource imports must remain single-threaded until the pinned Godot CSV importer race is resolved.")
 
 
 func _test_mission_catalog() -> void:
