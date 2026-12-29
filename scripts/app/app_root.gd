@@ -50,7 +50,7 @@ func _ready() -> void:
     _player.set_control_enabled(false)
     _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, -1.0))
     _campus_hud.hide()
-    _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  4 GUIDED WORLDS")
+    _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  %02d SCIENCE LABS" % MissionCatalogScript.get_all().size())
     _campus_hud.set_visited_count(_campus.get_visited_count())
 
 
