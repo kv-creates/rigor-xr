@@ -67,7 +67,7 @@ static func get_scenarios(mission_id: StringName) -> Array[Dictionary]:
             scenarios = [
                 _scenario("Cell 1 / charge / 50% SOC", "Inspect the source-measured charge-conditioned relaxation trace.", defaults.merged({"battery_index": 1.0, "conditioning_code": 0.0, "soc_percent": 50.0}, true)),
                 _scenario("Cell 1 / discharge / 50% SOC", "Compare the corresponding discharge-conditioned trace.", defaults.merged({"battery_index": 1.0, "conditioning_code": 1.0, "soc_percent": 50.0}, true)),
-                _scenario("Cell 2 / charge / 80% SOC", "Inspect a different measured cell and charge state.", defaults.merged({"battery_index": 2.0, "conditioning_code": 0.0, "soc_percent": 80.0}, true))
+                _scenario("Cell 2 / charge / 60% SOC", "Inspect a different measured cell and charge state.", defaults.merged({"battery_index": 2.0, "conditioning_code": 0.0, "soc_percent": 60.0}, true))
             ]
         &"monsoon_city":
             scenarios = [
