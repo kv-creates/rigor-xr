@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — progress log
 
 **Last updated:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline:** `main` @ `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`  
+**Main baseline at latest refresh:** `main` @ `ad2b38dda7fa3137031cb7348976baed362d4550`  
 **Active task:** Step 0 — audit, plan and prepare chemistry gate  
 **Overall status:** Step 0 documented in this PR; Chemistry wing is not complete.
 
@@ -11,7 +11,7 @@
 
 - [x] Verified repository metadata, default branch, permissions and current main commit.
 - [x] Inspected the complete recursive tree: 203 entries (165 files, 38 directories); response was not truncated.
-- [x] Enumerated all 13 branch refs and compared each side branch against main.
+- [x] Enumerated all 15 branch refs and compared each side branch against main.
 - [x] Reviewed PR history, open PRs, PR #12's files/description/review threads/CI and PR #13's merge and asset additions.
 - [x] Read mainline README, architecture, art bible, scientific models, open-data provenance, QA, build guide and third-party notices.
 - [x] Inspected project/export configuration, science-related core code, learning-progress storage, first-person controller, breakable sample and XR session.
@@ -36,7 +36,7 @@
 ### Branch / PR record
 
 - PR #13 ("Testing/functional validation") merged on 29 December 2026 as `5a579cf`. It adds raw chemistry/glassware models, a rigged arm model, three audio clips and six mission-card images.
-- PR #12 ("Reaction Kinetics Stage 1") remains an open draft, 26 commits ahead and eight behind main, nine changed files, no submitted reviews and no inline review threads.
+- PR #12 ("Reaction Kinetics Stage 1") has since been merged as `ad2b38dda7fa3137031cb7348976baed362d4550`. It added an isolated 5 × 6 × 3 m empty room-shell scene and Blender generator; it is not connected to the live Reaction Kinetics mission.
 - PR #12's earlier successful workflow run `52582448752` created a real shell capture artifact, Windows build, Android OpenXR ARM64 debug APK and full app screenshot artifact. The APK is for the older PR revision.
 - PR #12 latest inspected run `52584811958`, attempt 1: Godot smoke, Blender shell generation/scene capture, Windows export and full app screenshot capture passed. Android setup failed before export because the runner's Godot 4.8.0 download returned HTTP 403 after a cache miss.
 - The Android failed job was re-run. At the last check, attempt 2 was still in progress. Re-check before treating the PR head as green.
@@ -122,3 +122,12 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - Existing Prediction is a lockable statement and Experiment runs the selected science model. The environment stores the statement but currently invokes `run_experiment(mission_id, parameters, {})`, so it is not used for model feedback or misconception detection.
 - Existing Field Check is a separate optional three-question quiz that becomes available after a successful experiment run. It is not equivalent to evidence-backed Explain or a new unseen Transfer case.
 - The plan has been updated to preserve the useful existing Prediction/Experiment work and specify only the missing connections and stages.
+
+## PR #12 merge and current branch refresh
+
+- PR #12 merged on 29 December 2026 at 18:56:52 UTC as main commit `ad2b38dda7fa3137031cb7348976baed362d4550`.
+- The merged files add the 5 × 6 × 3 m architectural shell, Blender generator, isolated Godot scene, three-camera capture test and build/provenance docs. The PR itself says the shell does not replace the live Reaction Kinetics mission.
+- Confirmed `RigorLabEnvironment._build_mission_apparatus()` still creates the existing schematic reaction apparatus for `reaction_landscape`; it does not instantiate `RigorReactionKineticsRoomShell`. The shell remains a standalone preview with no benches, glassware, storage, props or interactions.
+- Current main tree after PR #12: 214 entries (172 files, 42 directories), 15 branches total. Two PRs are currently open: #14 (Step 0 documentation) and #16 (Godot threaded-import workaround).
+- PR #16 workflow run `52591514682`: Godot smoke and isolated shell generation/three-camera capture passed. Windows export passed. Android and whole-project screenshot jobs were still in progress at the last refresh.
+- PR #14 is still based on the older main SHA `9c5e1c5`. It must be synced to `ad2b38d` and PR #16's result incorporated before Step 0 docs are merged.
