@@ -173,19 +173,14 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - `52604067122` and related runs are validation of intermediate power-state commits; do not use them as proof of the latest branch head.
 - The current source includes campus power relays, persistence restoration, Chemistry wall relay, PATCH robot, PATCH hint routing, and updated tests. These last additions still require a clean latest-head five-job CI run.
 
-### Remaining before Chemistry acceptance
+### Acceptance boundary after latest build
 
-- Get one clean latest-head CI run: Godot smoke, three fixed-camera captures, Windows export, Android ARM64 APK export and full application screenshot capture.
-- Download and inspect the new CAM A/B/C and live `mission-reaction_landscape.png`; compare against the reference and correct the most visible gaps.
-- Verify the updated Blender manifest after PATCH robot addition and confirm the final ≥25-model / ≥60-placement gate.
-- Test grab / release / throw, beaker tilt / pour / reset, floor and bench contacts, and the full predict → experiment → explain → transfer loop in the running desktop build.
-- Confirm Windows and APK artifacts include the updated GLB and no broken import references.
-- Run the interaction loop on a real Android OpenXR headset before claiming device performance, controller comfort, 72 FPS or tracked-hand behaviour.
+- Automated implementation and packaging are green on **30 December 2026**, workflow run [`52608989664`](https://github.com/kv-creates/rigor-xr/actions/runs/52608989664), source commit `f7209daa4c22969e77bcc72ac43a3308b3be1506`.
+- All five jobs passed: Godot smoke tests, Blender furnished-room generation/capture, Windows x86_64 export, Android OpenXR ARM64 debug export, and application screenshot capture.
+- Latest generated manifest: **32 unique models / 95 placed props / 193 exported mesh objects**, 12 × 10 × 4 m room envelope. The original `PatchRepairRobot` builder is present exactly once.
+- Downloaded and inspected the final live captures: CAM A entry-wide, CAM B hero-bench, CAM C opposite-corner, and the live `mission-reaction_landscape.png` application screenshot. The central island now aligns with the side-on shock tube; the PATCH helper sits to the right of the hero apparatus and no longer blocks the central tube.
+- The latest Chemistry loop remains: physical RISE / FALL / SAME prediction → NIST-bounded reaction model → three explanation checks → 1700 K transfer case → local mastery save → green campus/in-room power relay. Wrong answers show answer-specific offline PATCH guidance and a repair-trial action.
+- The build artifacts from this run are `18182136424` (live Chemistry CAM captures), `18180878601` (12 desktop screenshots), `18182003458` (Windows x86_64), `18180464557` (Android ARM64 debug APK), and `18182910182` (furnished GLB + manifest preview).
+- **Not claimed:** physical Quest/Android headset testing, headset controller comfort, tracked hands, headset frame rate or thermal performance. The Android output is a generic OpenXR ARM64 debug APK; device testing remains the only major acceptance gate for claiming headset readiness.
+- The remaining desktop acceptance pass is a hands-on run of grabbing/releasing/throwing, beaker tilt/pour/reset, and the full Chemistry restoration loop in the exported Windows build. Godot automated smoke covers the scripted logic but is not a substitute for a human interaction pass.
 
-
-## PATCH asset manifest verified
-
-- CI run `52605369892`, artifact `18181301088`, generated the post-PATCH furnished Chemistry GLB and manifest.
-- Opened the downloaded manifest: **32 unique model builders**, **95 placed prop instances**, **193 exported mesh objects**, room envelope 12 × 10 × 4 m. `PatchRepairRobot` is present exactly once in `placements_by_model`.
-- The CI run's Godot smoke and isolated shell/capture jobs passed. At the last check, Windows export, Android export and full application screenshots were still running.
-- The later source commit added answer-specific PATCH hint selection. A newer validation run is required for that latest exact head before the PR can be marked ready.
