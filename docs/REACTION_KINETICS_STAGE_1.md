@@ -28,11 +28,9 @@ The images are captured by `tests/capture_reaction_kinetics_shell.gd` from a tem
 - Godot 4.8 imported the generated GLB and instantiated the standalone room scene.
 - All three fixed-camera captures passed the non-blank image check.
 - The existing `tests/run_tests.gd` smoke suite passed on the tested revision; this is evidence that the science adapter and existing project flow remained intact.
-- The full dashboard/campus/ten-world screenshot capture job passed.
-- Windows x86_64 export passed.
-- Generic Android ARM64 OpenXR debug APK export passed. No physical headset was available for runtime validation.
+- On fully green workflow run `52582448752` (commit `c2de3a5`), the full dashboard/campus/ten-world screenshot capture, Windows x86_64 export and generic Android ARM64 OpenXR debug APK export all passed. No physical headset was available for runtime validation.
+- On the later documentation-only commit `59604a2`, the isolated room capture, main Godot smoke suite and Windows export passed again. The whole-project screenshot job then hit the runner-side Godot cold-import abort while reimporting the unrelated battery CSV `ocv_relaxation_24h__24h_discharge_li.csv` (`double free or corruption`). The Android job was still installing its toolchain at the last check, so no result is claimed for that rerun.
 - CI captures use the Compatibility renderer with Mesa llvmpipe because the runner is a software-rendered Linux environment. This is not a measurement of desktop Forward+ performance.
-- The Windows desktop export and generic Android ARM64 OpenXR debug APK export both passed on the latest verified revision. This confirms package generation and export validation, not physical headset launch, tracking, frame rate, comfort or thermal behaviour.
 
 ## Honest gaps versus the supplied references
 
