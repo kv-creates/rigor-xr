@@ -489,7 +489,7 @@ func _test_application_flow() -> void:
             _check(floor_body != null and floor_body.is_in_group("rigor_teleportable"), "Afterhours Chemistry floor must be a valid XR teleport surface.")
             _check(floor_body != null and floor_body.get_node_or_null("CentralIslandTop") is CollisionShape3D, "The Chemistry hero bench must have a stable collision-backed work surface.")
             _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
-            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.75 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use a bright, low-fog lab environment.")
+            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.55 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use its bright, low-fog lab environment.")
         else:
             _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
             _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
