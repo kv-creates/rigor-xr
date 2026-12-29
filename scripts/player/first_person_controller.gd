@@ -277,7 +277,7 @@ func _build_hands() -> void:
 func _make_hand(hand_name: String, side: float) -> Node3D:
     var hand := Node3D.new()
     hand.name = hand_name
-    hand.position = Vector3(side * 0.31, -0.36, -0.48)
+    hand.position = Vector3(side * 0.40, -0.53, -0.72)
     hand.rotation_degrees = Vector3(-8.0, side * -9.0, side * -4.0)
     _camera.add_child(hand)
 
@@ -291,31 +291,31 @@ func _make_hand(hand_name: String, side: float) -> Node3D:
     var sleeve := MeshInstance3D.new()
     sleeve.name = "WorkwearSleeve"
     var sleeve_mesh := BoxMesh.new()
-    sleeve_mesh.size = Vector3(0.17, 0.18, 0.43)
+    sleeve_mesh.size = Vector3(0.13, 0.15, 0.31)
     sleeve.mesh = sleeve_mesh
     sleeve.material_override = sleeve_material
-    sleeve.position = Vector3(0.0, -0.01, 0.12)
+    sleeve.position = Vector3(0.0, -0.015, 0.09)
     hand.add_child(sleeve)
 
     var glove := MeshInstance3D.new()
     glove.name = "GripGlove"
     var glove_mesh := SphereMesh.new()
-    glove_mesh.radius = 0.105
-    glove_mesh.height = 0.19
+    glove_mesh.radius = 0.074
+    glove_mesh.height = 0.14
     glove.mesh = glove_mesh
     glove.material_override = glove_material
-    glove.position = Vector3(0.0, 0.0, -0.13)
+    glove.position = Vector3(0.0, 0.0, -0.105)
     hand.add_child(glove)
 
     for finger_index in range(3):
         var finger := MeshInstance3D.new()
         finger.name = "GloveFinger_%02d" % finger_index
         var finger_mesh := CapsuleMesh.new()
-        finger_mesh.radius = 0.024
-        finger_mesh.height = 0.105
+        finger_mesh.radius = 0.017
+        finger_mesh.height = 0.075
         finger.mesh = finger_mesh
         finger.material_override = glove_material
-        finger.position = Vector3(-0.045 + float(finger_index) * 0.045, -0.046, -0.205)
+        finger.position = Vector3(-0.033 + float(finger_index) * 0.033, -0.034, -0.164)
         finger.rotation_degrees.x = -20.0
         hand.add_child(finger)
     return hand
@@ -327,8 +327,8 @@ func _animate_hand(right_hand: bool) -> void:
         return
     if is_instance_valid(_hand_tween):
         _hand_tween.kill()
-    var rest := Vector3(0.31 if right_hand else -0.31, -0.36, -0.48)
-    var reach := Vector3(0.18 if right_hand else -0.18, -0.22, -0.94)
+    var rest := Vector3(0.40 if right_hand else -0.40, -0.53, -0.72)
+    var reach := Vector3(0.25 if right_hand else -0.25, -0.35, -1.02)
     _hand_tween = create_tween()
     _hand_tween.tween_property(hand, "position", reach, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     _hand_tween.tween_interval(0.05)
