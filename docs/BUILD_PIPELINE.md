@@ -1,37 +1,51 @@
 # Build and evidence pipeline
 
-RIGOR XR's repository pipeline is designed to produce three independently reviewable outputs from the same source revision: automated validation, desktop/mobile exports and repeatable visual evidence.
+RIGOR XR's pipeline produces reproducible validation, platform exports and visual evidence from the same source revision.
 
 ## Workflow
 
-```mermaid
+~~~mermaid
 flowchart TD
-    A["Commit / pull request"] --> B["Checkout source"]
-    B --> C["Godot 4.8.0 import"]
-    C --> D["Headless smoke & regression tests"]
-    D --> E["Windows x86_64 export"]
-    D --> F["Android ARM64 OpenXR debug export"]
-    D --> G["Xvfb software-rendered desktop capture"]
-    E --> H["Checksums + downloadable artifact"]
-    F --> I["APK signature / payload checks + artifact"]
-    G --> J["Screenshot artifact"]
-    J --> K["On successful main build: publish docs/screenshots"]
-```
+    A["Commit / pull request"] --> B["Godot 4.8.0 import"]
+    B --> C["Headless smoke and regression tests"]
+    C --> D["Windows x86_64 export"]
+    C --> E["Android ARM64 OpenXR debug export"]
+    C --> F["Godot software-rendered captures"]
+    F --> G["Dashboard + campus + ten world screenshots"]
+    F --> H["Three furnished Chemistry camera views"]
+    D --> I["Checksums + build artifact"]
+    E --> J["APK signature and payload checks + artifact"]
+    G --> K["Screenshot artifact"]
+    H --> L["Chemistry camera artifact"]
+    K --> M["Main-only gallery publish after all jobs pass"]
+    L --> M
+    M --> N["docs/screenshots/"]
+~~~
 
-## Build outputs
+## Validation jobs
 
-| Output | Job | Verification |
+| Job | Output | Verification |
 |---|---|---|
-| Windows desktop | `windows-desktop-export` | Executable exists; SHA-256 manifest generated |
-| Android OpenXR | `android-openxr-debug-export` | APK signature, application ID, ARM64 native payload and action map checked |
-| App screenshots | `application-screenshot-capture` | Dashboard, hub, directory and four learning worlds captured at 1440 × 900 |
+| **godot-smoke-tests** | Headless project checks | Godot 4.8.0 import, startup, science/model regressions, ten-world catalogue, interaction and assessment tests |
+| **windows-desktop-export** | Windows x86_64 package | Executable and PCK presence, SHA-256 manifest |
+| **android-openxr-debug-export** | Generic Android ARM64 OpenXR APK | APK signature, package ID, ARM64 native payload and OpenXR action map |
+| **application-screenshot-capture** | 12 application screenshots + 3 Chemistry room views | Xvfb software rendering with Godot Compatibility renderer |
+| **reaction-kinetics-stage1-capture** | Room shell capture and furnished-room manifest | Isolated scene runtime capture and manifest thresholds |
+| **publish-visual-evidence** | Committed screenshot gallery | Runs only on main after all five validation/export/capture jobs pass |
 
 ## Screenshot evidence
 
-Screenshots are captured in a software-rendered desktop session using Xvfb and Godot's Compatibility renderer. Successful main-branch runs publish the images to `docs/screenshots/`, where the README embeds them.
+The application pack contains:
+- Dashboard and research campus views.
+- Ten first-person science-world captures at 1440 × 900.
+- Three furnished Chemistry Wing fixed-camera views at 1600 × 1000: entry-wide, hero bench and opposite corner.
 
-These images prove what the automated desktop scene rendered at capture time. They are not headset captures and do not prove controller comfort, passthrough, physical tracking or headset frame rate.
+All images are captured from running Godot scenes using Xvfb and the Compatibility renderer. On a successful main-branch run, the publisher verifies all 15 files and commits the set into docs/screenshots/ so the README gallery remains visible without downloading a temporary artifact.
 
-## Artifact retention
+Pull-request builds do not push generated images. Their original screenshots remain available as run artifacts for review. A failed or partial run never updates the committed gallery.
 
-Build zips and the raw screenshot bundle are GitHub Actions artifacts and expire according to repository retention settings. The README screenshot gallery is committed to the repository so the visual project overview is not dependent on a temporary artifact download.
+## Artifact retention and evidence limits
+
+Windows, Android, GLB/manifest and original screenshot bundles are uploaded as GitHub Actions artifacts and expire according to repository retention settings. The committed screenshot gallery persists in Git and is refreshed only after a fully successful main-branch run.
+
+The images show software-rendered desktop output. They are not headset photographs and do not prove physical tracking, passthrough, controller comfort, device compatibility, sustained frame rate or thermal behaviour.

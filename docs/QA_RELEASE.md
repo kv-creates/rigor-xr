@@ -2,43 +2,34 @@
 
 ## Automated validation
 
-The [Validate and build RIGOR XR workflow](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) runs on pushes to main, pull requests targeting main, and manual dispatch.
+The [Validate and build RIGOR XR workflow](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) runs on pushes to **main**, pull requests targeting **main**, and manual dispatch.
 
 | Job | What it verifies |
 |---|---|
-| godot-smoke-tests | Godot 4.8.0 import, headless startup, science/model regression tests, ten-world catalogue, first-person controller, physical controls, Chemistry prediction gate, interaction and assessment logic |
-| windows-desktop-export | Windows x86_64 export, executable presence and SHA-256 manifest |
-| android-openxr-debug-export | Generic Android ARM64 OpenXR debug export, APK signature, package ID, native library and action-map payload |
-| application-screenshot-capture | Software-rendered dashboard, campus and ten first-person mission screenshots, plus three fixed-camera furnished Chemistry room captures |
-| reaction-kinetics-stage1-capture | Isolated shell build/capture and furnished-room manifest threshold checks |
+| **godot-smoke-tests** | Godot 4.8.0 import, headless startup, science/model regression tests, ten-world catalogue, first-person controller, physical controls, Chemistry prediction gate, interaction and assessment logic |
+| **windows-desktop-export** | Windows x86_64 export, executable presence and SHA-256 manifest |
+| **android-openxr-debug-export** | Generic Android ARM64 OpenXR debug export, APK signature, package ID, native library and action-map payload |
+| **application-screenshot-capture** | Dashboard, campus, ten first-person world captures and three fixed-camera furnished Chemistry captures |
+| **reaction-kinetics-stage1-capture** | Isolated shell runtime capture and furnished-room manifest threshold checks |
+| **publish-visual-evidence** | Main-only job that commits the validated 15-image capture set into docs/screenshots/ |
 
-A green workflow validates the source revision and export pipeline. It does not replace manual desktop interaction or physical headset acceptance.
+The gallery publisher runs only for a successful push to **main**, and only after all five validation, export and capture jobs pass. Pull-request runs upload artifacts for review but never write generated files into the target branch.
 
-## Latest recorded successful baseline
+## Current status
 
-- **Run:** [#251 — 52610166998](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998)
-- **Validated head:** 5bbb0707c418f618a57da4ff80c59e4a07761ff3
-- **Date:** 30 December 2026 (Asia/Kolkata)
-- **Result:** all five jobs completed successfully.
-- **Chemistry manifest:** 32 unique model builders, 95 placed props, 193 exported mesh objects; room envelope 12 × 10 × 4 m.
+Use the [main-branch workflow history](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Amain) as the source of truth. Open the latest run and confirm its head SHA matches the repository's current main commit. A green run for an older commit is historical evidence, not proof for a newer revision.
 
-This is the successful baseline before the README, screenshot-capture and repository-cleanup pass. The cleanup branch head must pass its own workflow before being treated as validated. Check the [live branch workflow history](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Achemistry%2Fstage-1-furnished-live-lab) for the newest run.
+Each successful main run retains these downloadable artifacts according to GitHub Actions retention settings:
+- Windows x86_64 desktop package and SHA-256 manifest.
+- Generic Android ARM64 OpenXR debug APK and checksum.
+- Full-resolution desktop screenshot pack.
+- Furnished Chemistry room camera pack and generated GLB/manifest preview.
 
-### Run artifacts from the baseline
+The committed README gallery contains 15 runtime captures: dashboard, campus, ten first-person mission views and three fixed-camera Chemistry room views. Unlike temporary build artifacts, committed screenshots remain available in Git.
 
-| Artifact | Contents |
-|---|---|
-| [Desktop App Screenshots](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998/artifacts/18180749302) | Dashboard, campus and ten first-person world screenshots |
-| [Furnished Chemistry Lab Captures](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998/artifacts/18183350198) | Three fixed-camera room captures |
-| [Furnished Chemistry Lab Preview](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998/artifacts/18182697436) | Generated GLB and machine-readable manifest |
-| [Windows x86_64 Build](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998/artifacts/18183085935) | Windows executable, PCK and checksum manifest |
-| [Android OpenXR ARM64 Debug APK](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998/artifacts/18182561888) | Debug-signed generic OpenXR APK and checksum |
+## Reproducible checks
 
-The screenshot pack contains real Godot viewport captures rendered by CI's software renderer. It is not a headset photograph or a performance measurement.
-
-## Reproduce locally
-
-Generate both Chemistry room GLBs before importing the project. See [Build Windows and Android](BUILD_WINDOWS_ANDROID.md) for the Blender commands and export setup.
+Generate both Chemistry room GLBs before importing the project. See [Build Windows and Android](BUILD_WINDOWS_ANDROID.md) for Blender commands and export setup.
 
 ~~~bash
 godot --headless --xr-mode off --editor --path . --quit
@@ -47,7 +38,8 @@ godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 
 ## Physical-device acceptance — still open
 
-- [ ] Install and cold-launch the generic APK on the intended headset.
+- [ ] Launch the exported Windows build and complete a hands-on interaction pass.
+- [ ] Install and cold-launch the generic APK on the intended Android/OpenXR headset.
 - [ ] Verify head and both controller poses track correctly.
 - [ ] Test controller pointing, selection, teleport, snap turn and physical instrument controls.
 - [ ] Test specimen pickup, release and throw.
@@ -56,12 +48,11 @@ godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 - [ ] Profile frame rate, stability and thermal behaviour during a sustained session.
 - [ ] Record headset model, OS/runtime version, APK checksum, test date and findings.
 
-**No physical headset session is claimed.** Android export success confirms the APK was produced and its package contents were checked; it does not certify controller comfort, tracking, thermal performance, frame rate, passthrough or device compatibility.
+**No physical headset session is claimed.** Android export success confirms that the APK was produced and its package contents were checked; it does not certify controller comfort, tracking, thermal performance, frame rate, passthrough or device compatibility.
 
 ## Known boundaries
 
-- The Android package is a generic debug build, not a store release.
-- No physical headset session or headset-specific performance result is claimed by CI.
+- The Android package is a generic debug build, not a store-signed or device-certified release.
 - Vendor-specific passthrough integration is not included.
 - Educator review and learning progress are device-local; there are no named accounts, class rosters or cloud synchronisation.
 - The ten worlds use educational models and schematic apparatus, not calibrated engineering, environmental or chemical digital twins.
