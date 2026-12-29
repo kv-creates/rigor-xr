@@ -73,7 +73,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         match _mission.mission_id:
             &"monsoon_city":
                 _desktop_camera.fov = 48.0
-                _desktop_camera.set_overview(Vector3(0.0, 0.82, -0.05), 7.25, 0.46, 0.12)
+                _desktop_camera.set_overview(Vector3(0.0, 0.75, -0.05), 8.0, 0.52, 0.12)
             &"beam":
                 _desktop_camera.fov = 52.0
                 _desktop_camera.set_overview(Vector3(0.0, 1.32, -0.1), 5.1, 0.20, 0.0)
