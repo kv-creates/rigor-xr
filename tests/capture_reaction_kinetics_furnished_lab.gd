@@ -76,8 +76,8 @@ func _capture() -> void:
         camera.fov = 62.0
         camera.near = 0.05
         camera.far = 60.0
-        camera.look_at(CAMERA_TARGETS[index], Vector3.UP)
         stage.add_child(camera)
+        camera.look_at(CAMERA_TARGETS[index], Vector3.UP)
         camera.current = true
         await process_frame
         await process_frame
