@@ -671,6 +671,12 @@ func _test_application_flow() -> void:
                 await process_frame
             _check(bool(hud.get("_assessment_complete")), "Correct explanation and transfer answers should complete the understanding check for " + String(mission_id))
             _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "A completed understanding check should persist locally for " + String(mission_id))
+            _check(campus.call("is_mission_powered", mission_id), "A completed mastery check should restore power to its campus wing.")
+            var campus_power_label := campus.get_node_or_null("PowerLabel_" + String(mission_id)) as Label3D
+            _check(campus_power_label != null and campus_power_label.text == "POWER RESTORED", "The campus door should show its restored power state.")
+            if is_afterhours_chemistry:
+                var chemistry_power_label := room_shell.get_node_or_null("ChemistryPowerRelay/PowerStatusLabel") as Label3D
+                _check(chemistry_power_label != null and chemistry_power_label.text == "CHEMISTRY  /  POWER RESTORED", "The Chemistry wall relay should visibly light up after mastery.")
             var saved_record: Dictionary = LearningProgressScript.get_record(mission_id)
             var saved_evidence: Dictionary = saved_record.get("evidence", {})
             _check(saved_evidence.has("prediction") and not str(saved_evidence.get("prediction", "")).is_empty(), "The learning record should preserve the learner's prediction.")
@@ -759,9 +765,16 @@ func _test_application_flow() -> void:
             _check(absf(after_value - before_value) > maxf(1e-15, absf(before_value) * 0.000001), "Using a physical instrument switch should change the selected model condition.")
             _check((lab.get("_last_result") as Dictionary).is_empty(), "Changing an instrument should invalidate the previous consequence result.")
             _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
-            lab.call("run_current_experiment")
+            if is_afterhours_chemistry:
+                var retry_prediction := apparatus.get_node_or_null("ReactionPredictionPad/Predict_RISE") as Area3D
+                _check(retry_prediction != null and retry_prediction.collision_layer == 2, "Changing the instrument should reopen the physical prediction switches.")
+                if retry_prediction != null:
+                    lab.call("interact_with", retry_prediction)
+                hud.call("_on_run_experiment")
+            else:
+                lab.call("run_current_experiment")
             await process_frame
-            _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The changed condition must be executable without typing or locking a prediction.")
+            _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The changed condition must be executable with the mission's required prediction flow.")
         var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
         hud.apply_blind_protocol(imported)
         _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters.")
