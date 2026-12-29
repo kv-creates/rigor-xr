@@ -665,6 +665,18 @@ func _toggle_assessment() -> void:
 
 func invalidate_result(message: String = "SETTINGS CHANGED  /  RUN THE MODEL AGAIN") -> void:
     _reset_assessment()
+    if is_instance_valid(_prediction_input):
+        _prediction_input.text = ""
+        _prediction_input.editable = true
+    if is_instance_valid(_lock_button):
+        _lock_button.disabled = false
+    if is_instance_valid(_run_button):
+        _run_button.disabled = false
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = false
+    prediction_cleared.emit()
     if is_instance_valid(_result_label):
         _result_label.text = message
     if is_instance_valid(_passport_button):
