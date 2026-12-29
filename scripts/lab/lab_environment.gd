@@ -140,12 +140,13 @@ func _build_afterhours_chemistry_room() -> void:
 
 func _add_afterhours_chemistry_collisions() -> void:
     var body := StaticBody3D.new()
-    body.name = "AfterhoursChemistryStaticCollisions"
+    body.name = "WalkableLearningFloor"
     body.collision_layer = 1
     body.collision_mask = 1
+    body.add_to_group("rigor_teleportable")
     _room_shell.add_child(body)
 
-    _add_chemistry_collision_box(body, "LabFloor", Vector3(12.0, 0.26, 10.0), Vector3(0.0, -0.13, 0.0))
+    _add_chemistry_collision_box(body, "FloorCollision", Vector3(12.0, 0.26, 10.0), Vector3(0.0, -0.13, 0.0))
     _add_chemistry_collision_box(body, "LabBackWall", Vector3(12.0, 4.0, 0.18), Vector3(0.0, 2.0, 4.94))
     _add_chemistry_collision_box(body, "LabLeftWall", Vector3(0.18, 4.0, 10.0), Vector3(-5.94, 2.0, 0.0))
     _add_chemistry_collision_box(body, "LabRightWall", Vector3(0.18, 4.0, 10.0), Vector3(5.94, 2.0, 0.0))
