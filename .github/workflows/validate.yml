@@ -141,3 +141,42 @@ jobs:
           name: RIGOR-XR-Desktop-App-Screenshots
           path: artifacts/app-screenshots/
           if-no-files-found: error
+
+  reaction-kinetics-stage1-capture:
+    name: Build Reaction Kinetics shell and capture fixed cameras
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Blender and software display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender xvfb libgl1-mesa-dri libegl1
+          blender --version
+      - name: Generate original Reaction Kinetics room shell
+        run: |
+          mkdir -p assets/models/reaction_kinetics
+          blender --background --factory-startup --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_shell.py -- \
+            --output assets/models/reaction_kinetics/reaction_room_shell.glb
+          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
+      - name: Install pinned Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Import authored room asset and parse scene
+        run: godot --headless --xr-mode off --editor --path . --quit
+      - name: Capture three fixed cameras from the running Godot scene
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+            godot --path . --resolution 1600x1000 --rendering-method gl_compatibility \
+            --audio-driver Dummy --xr-mode off \
+            --script res://tests/capture_reaction_kinetics_shell.gd
+      - name: Upload Stage 1 runtime screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Reaction-Kinetics-Stage-1
+          path: artifacts/reaction-kinetics-stage-1/
+          if-no-files-found: error
