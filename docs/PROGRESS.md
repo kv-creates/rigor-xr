@@ -109,3 +109,10 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Rechecked all 55 asset-register paths against the 214-entry current main tree: no missing paths and no duplicate entries.
 - PR #14 validation run `52593142887` passed the Godot smoke suite, isolated shell capture, Windows export and Android export; the full application screenshot job was still running at the last check.
 - The latest PR #14 head, after correcting the branch-count entry in `docs/PLAN.md`, is `f7b0f15ecb2c31be8a86d19e255b9ddde4287dbf`. Its new workflow run is `52595193011`; the Godot smoke and shell-capture jobs were in progress at the last check. Recheck this exact run before merging.
+
+## Latest visual review — PR #16 current-main captures
+
+- Opened the 12 actual runtime PNGs in PR #16 run `52591514682`, artifact `18176080056`, each 1440×900, and all three actual fixed-camera shell PNGs in artifact `18174057986`, each 1600×1000.
+- Live Reaction Kinetics remains a dark bay with one schematic shock-tube vessel, minimal supporting props, large HUD panel and pale unrigged first-person hands. The visual mismatch against the furnished references remains substantial.
+- Merged shell CAM A is bright and correctly establishes pale wall panels, terracotta tile grid and a ceiling-light layout, but has no benches, storage, apparatus, instruments or lab props.
+- The next chemistry iteration must connect this shell to the real mission and furnish it; do not create a separate disconnected showcase scene.
