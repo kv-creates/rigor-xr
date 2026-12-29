@@ -713,8 +713,7 @@ func _change_game_parameter(control: Node) -> void:
     _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
-    if is_instance_valid(_hud.get("_passport_button")):
-        (_hud.get("_passport_button") as Button).disabled = true
+    _hud.invalidate_result("SETTINGS CHANGED  /  PRESS R TO SEE THE NEW CONSEQUENCE")
     _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(float(_game_parameters[parameter_id]), str(definition.get("unit", ""))) + "  /  R TO RUN")
     var button_mesh := control.get_node_or_null("PhysicalButton") as MeshInstance3D
     if is_instance_valid(button_mesh):
@@ -760,6 +759,7 @@ func _on_instrument_configuration_changed(parameters: Dictionary) -> void:
     _last_result.clear()
     _update_console_readouts()
     if is_instance_valid(_hud):
+        _hud.invalidate_result("INSTRUMENTS LOADED  /  PRESS R TO RUN")
         _hud.show_notice("INSTRUMENTS LOADED  /  R TO RUN")
 
 
@@ -768,8 +768,7 @@ func _reset_game_parameters() -> void:
     _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
-    if is_instance_valid(_hud.get("_passport_button")):
-        (_hud.get("_passport_button") as Button).disabled = true
+    _hud.invalidate_result("INSTRUMENTS RESET  /  PRESS R TO RUN")
     _hud.show_notice("INSTRUMENTS RESET  /  R TO RUN")
 
 
