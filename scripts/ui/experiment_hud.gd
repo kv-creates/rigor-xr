@@ -12,7 +12,12 @@ const WORLD_PROMPTS := {
     &"beam": "Change the load. Watch the span.",
     &"pendulum": "Set the swing. Find its period.",
     &"diffusion": "Release particles. Watch them spread.",
-    &"reaction_landscape": "Tune the temperature. Observe the reaction rate."
+    &"reaction_landscape": "Tune the temperature. Observe the reaction rate.",
+    &"climate_co2": "Pick a baseline. Read the measured record.",
+    &"earthquake_catalog": "Filter real events. Explore the globe.",
+    &"openflume_piv": "Change the gate record. Inspect measured flow.",
+    &"exoplanet_population": "Filter the archive. Explore real planets.",
+    &"battery_ocv": "Choose a cell. Inspect its measured recovery."
 }
 
 signal back_requested
@@ -239,14 +244,24 @@ func show_result(result: Dictionary) -> void:
             &"pendulum":
                 summary = "One complete swing takes " + String.num(float(metrics.get("finite_amplitude_period_s", 0.0)), 2) + " seconds with these settings."
             &"diffusion":
-                summary = "The particles have spread across a distance of about " + String.num(float(metrics.get("diffusion_length_mm", 0.0)), 3) + " mm in the model."
+                summary = "The concentration field spreads about " + String.num(float(metrics.get("diffusion_length_mm", 0.0)), 3) + " mm in the model."
             &"reaction_landscape":
                 summary = "The reaction rate constant is " + String.num(float(metrics.get("rate_constant_s_1", 0.0)), 4) + " s⁻¹ at this temperature."
-    _result_label.text = "RESULT\n" + summary
+            &"climate_co2":
+                summary = "The NOAA station record changes by " + String.num(float(metrics.get("absolute_change_ppm", 0.0)), 2) + " ppm from the chosen baseline to the latest monthly value."
+            &"earthquake_catalog":
+                summary = str(metrics.get("event_count", 0)) + " catalogue events match your filter. Largest event: M" + String.num(float(metrics.get("largest_event_magnitude", 0.0)), 1) + "."
+            &"openflume_piv":
+                summary = "Measured mean horizontal velocity: " + String.num(float(metrics.get("mean_horizontal_velocity_cm_s", 0.0)), 3) + " cm/s across the source PIV profile."
+            &"exoplanet_population":
+                summary = str(metrics.get("filtered_planet_count", 0)) + " confirmed planets match your archive filters. Median radius: " + String.num(float(metrics.get("median_planet_radius_earth", 0.0)), 2) + " Earth radii."
+            &"battery_ocv":
+                summary = "Measured OCV changed by " + String.num(float(metrics.get("total_relaxation_change_mV", 0.0)), 2) + " mV across the 24-hour relaxation trace."
+    _result_label.text = "CONSEQUENCE\n" + summary
     if is_instance_valid(_passport_button):
         _passport_button.disabled = str(result.get("status", "")) != "ok"
     _show_mastery_question()
-    _notice_label.text = "MODEL UPDATED  /  YOUR TURN"
+    _notice_label.text = "MODEL UPDATED  /  EXPLORE THE RESULT"
 
 
 func _format_metric_value(value: Variant) -> String:
@@ -534,9 +549,39 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
     match mission_id:
         &"reaction_landscape":
             return [
-                {"question":"What happens to the reaction rate when the temperature is raised?","choices":["The rate constant increases","The rate constant becomes zero","The reaction temperature has no effect"],"answer":0,"feedback":"The Arrhenius relationship predicts a larger rate constant at higher temperature for this fitted model."},
-                {"question":"What does the rate constant describe?","choices":["How quickly the modelled reaction proceeds","The volume of the laboratory","The mass of the reaction vessel"],"answer":0,"feedback":"The rate constant is a kinetic parameter describing reaction speed under the model's stated conditions."},
-                {"question":"What should you do after changing the instrument setting?","choices":["Run the model again","Assume the old result still applies","Ignore the new setting"],"answer":0,"feedback":"A new setting requires a new model run so the displayed consequence matches the selected conditions."}
+                {"question":"What happens to the reaction rate when temperature rises?","choices":["The rate constant increases","The rate constant becomes zero","Temperature has no effect"],"answer":0,"feedback":"The Arrhenius relationship predicts a larger rate constant at higher temperature for this fitted model."},
+                {"question":"What does the rate constant describe?","choices":["How quickly the modelled reaction proceeds","The laboratory volume","The vessel mass"],"answer":0,"feedback":"The rate constant is a kinetic parameter describing reaction speed under the model's stated conditions."},
+                {"question":"What should happen after changing a setting?","choices":["Run the model again","Assume the old result still applies","Ignore the new setting"],"answer":0,"feedback":"A new setting needs a new model run so the displayed consequence matches the chosen condition."}
+            ]
+        &"climate_co2":
+            return [
+                {"question":"What does the Mauna Loa series represent?","choices":["A station measurement record","A forecast for the next century","A direct global average"],"answer":0,"feedback":"Mauna Loa is a station record; NOAA's global marine surface series is separate."},
+                {"question":"What is a baseline year used for?","choices":["Comparing measured values across time","Predicting tomorrow's weather","Changing the original observations"],"answer":0,"feedback":"The selected year defines the measured reference period for the comparison."},
+                {"question":"Does this lesson forecast future climate?","choices":["No, it explores observations","Yes, it predicts the exact future","It predicts local rainfall"],"answer":0,"feedback":"This world analyses observational CO₂ records and does not generate a climate forecast."}
+            ]
+        &"earthquake_catalog":
+            return [
+                {"question":"What does raising the minimum magnitude do?","choices":["Filters out smaller catalogue events","Moves the recorded epicentres","Predicts the next earthquake"],"answer":0,"feedback":"The filter selects only catalogue events at or above the chosen magnitude."},
+                {"question":"What does the event globe show?","choices":["Recorded historical epicentres","Future earthquake predictions","A live hazard warning"],"answer":0,"feedback":"The displayed points come from the fixed historical catalogue snapshot."},
+                {"question":"Can this catalogue predict when an earthquake will occur?","choices":["No, it is historical evidence","Yes, exactly","Only in major cities"],"answer":0,"feedback":"Historical event patterns are not an earthquake prediction."}
+            ]
+        &"openflume_piv":
+            return [
+                {"question":"What produced the velocity profile?","choices":["Measured particle-image velocimetry","A synthetic CFD run","A hand-drawn estimate"],"answer":0,"feedback":"The values are measured PIV samples from the OpenFlume source."},
+                {"question":"What do the error bars represent?","choices":["Source-reported standard deviation","A 95% confidence interval","The instrument range"],"answer":0,"feedback":"The source reports standard deviation, not a confidence interval."},
+                {"question":"What does the gate condition code represent?","choices":["A source filename condition code","A velocity unit","A distance in millimetres"],"answer":0,"feedback":"The source codes are preserved as labels; no physical unit is inferred."}
+            ]
+        &"exoplanet_population":
+            return [
+                {"question":"What happens when you lower the maximum planet radius?","choices":["Larger planets are filtered out","The planets physically shrink","New planets are discovered"],"answer":0,"feedback":"The filter changes which archive rows are included; it does not change a planet."},
+                {"question":"What is the NASA archive snapshot used for?","choices":["Population exploration from confirmed-planet records","A complete unbiased census of all planetary systems","An orbital mechanics simulation"],"answer":0,"feedback":"The snapshot is a useful population dataset but has known selection biases."},
+                {"question":"Are the 3D planet sizes and positions to scale?","choices":["No, the atlas is a visual index","Yes, it is an accurate solar system","It is a live telescope image"],"answer":0,"feedback":"The atlas selects real records but uses illustrative visual spacing and scale."}
+            ]
+        &"battery_ocv":
+            return [
+                {"question":"What does OCV mean?","choices":["Open-circuit voltage","Over-current value","Operating charge volume"],"answer":0,"feedback":"The source trace records voltage while the cell is resting without an external load."},
+                {"question":"What is shown over 24 hours?","choices":["Measured voltage relaxation","A simulated battery fire","A future remaining-life estimate"],"answer":0,"feedback":"Each point comes from the selected source CSV; no future life estimate is made."},
+                {"question":"Can this trace alone estimate battery safety or health?","choices":["No, the source is a relaxation record","Yes, it certifies battery safety","Yes, it predicts exact remaining life"],"answer":0,"feedback":"The record does not estimate state of health, remaining useful life or battery safety."}
             ]
         &"monsoon_city":
             return [
