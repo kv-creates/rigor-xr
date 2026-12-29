@@ -15,14 +15,16 @@ const ART_PATHS := {
     &"monsoon_city": "res://assets/dashboard/world_city.svg",
     &"beam": "res://assets/dashboard/world_bridge.svg",
     &"pendulum": "res://assets/dashboard/world_swing.svg",
-    &"diffusion": "res://assets/dashboard/world_particles.svg"
+    &"diffusion": "res://assets/dashboard/world_particles.svg",
+    &"reaction_landscape": "res://assets/dashboard/world_chemistry.svg"
 }
 
 const SHORT_COPY := {
     &"monsoon_city": "Shape a block that can take the storm.",
     &"beam": "Build for load. Watch the span bend.",
     &"pendulum": "Tune the swing. Find its rhythm.",
-    &"diffusion": "Set particles moving. Watch the field spread."
+    &"diffusion": "Set particles moving. Watch the field spread.",
+    &"reaction_landscape": "Change the heat. Observe reaction kinetics."
 }
 
 var _mission: RigorMissionDefinition
@@ -120,7 +122,7 @@ func _build() -> void:
         meta.add_child(complete)
     else:
         var index := Label.new()
-        index.text = "WORLD 0%d" % (1 if _mission.mission_id == &"monsoon_city" else 2 if _mission.mission_id == &"beam" else 3 if _mission.mission_id == &"pendulum" else 4)
+        index.text = "WORLD 0%d" % (1 if _mission.mission_id == &"monsoon_city" else 2 if _mission.mission_id == &"beam" else 3 if _mission.mission_id == &"pendulum" else 4 if _mission.mission_id == &"diffusion" else 5)
         index.add_theme_color_override("font_color", Color("#71818D"))
         index.add_theme_font_size_override("font_size", 8)
         meta.add_child(index)
@@ -175,6 +177,7 @@ func _symbol_for(mission_id: StringName) -> String:
         &"beam": return "╱"
         &"pendulum": return "◎"
         &"diffusion": return "⁙"
+        &"reaction_landscape": return "⚗"
     return "◇"
 
 
