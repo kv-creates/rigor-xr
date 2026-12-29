@@ -18,6 +18,8 @@ var _xr_ui_viewport: SubViewport
 var _desktop_camera: RigorDesktopOrbitCamera
 var _science_adapter: RigorScienceAdapter
 var _prediction: Dictionary = {}
+var _game_parameters: Dictionary = {}
+var _console_value_labels: Dictionary = {}
 var _file_dialog: FileDialog
 var _earthquake_globe: MeshInstance3D
 var _external_camera: Camera3D
@@ -83,11 +85,13 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
             &"diffusion":
                 _desktop_camera.fov = 52.0
                 _desktop_camera.set_overview(Vector3(0.0, 1.55, -0.1), 5.0, 0.16, 0.0)
+    _game_parameters = _default_mission_parameters()
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
         _build_file_dialog()
     _build_mission_apparatus()
+    _build_gameplay_console()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
 
@@ -123,7 +127,7 @@ func set_ar_visual_mode(enabled: bool) -> void:
 func get_interaction_prompt(target: Object) -> String:
     if target is Node and (target as Node).has_meta("rigor_prompt"):
         return str((target as Node).get_meta("rigor_prompt"))
-    return "EXPLORE THE 3D WORLD"
+    return "E / CLICK  ·  INTERACT"
 
 
 func set_interaction_prompt(message: String) -> void:
@@ -137,8 +141,14 @@ func interact_with(target: Object) -> void:
     var station := target as Node
     var action := str(station.get_meta("rigor_station_action", ""))
     match action:
+        "parameter_change":
+            _change_game_parameter(station)
+        "run_model":
+            run_current_experiment()
+        "reset_model":
+            _reset_game_parameters()
         "instrument":
-            _hud.show_station_sheet("Instrument console", "This station controls the active scientific instrument.\n\n1. Choose a condition from the scenario deck or adjust the parameter controls.\n2. Inspect the apparatus and source label.\n3. Write a falsifiable prediction and lock it.\n4. Run the experiment. The physical visualisation responds to the returned scientific result.\n\nA model curve is not presented as a measured experiment.")
+            _hud.show_station_sheet("Instrument bay", "Use the physical + / − switches on the instrument console, then press the green RUN control or R to apply the changes to the model.")
         "evidence":
             var details := "MISSION  /  " + _mission.title + "\n\nEVIDENCE CLASS  /  " + _mission.evidence_note + "\n\nSOURCE  /  " + _mission.source_label
             if not _last_result.is_empty():
@@ -150,10 +160,9 @@ func interact_with(target: Object) -> void:
                         details += "\n• " + str(item)
             _hud.show_station_sheet("Evidence archive", details)
         "replication":
-            _hud.show_station_sheet("Replication vault", "RIGOR uses blind protocol capsules.\n\nEXPORT: saves the mission ID and parameter values, but deliberately excludes your prediction and result.\n\nIMPORT: loads those conditions into another copy of the lab. The receiving learner must make and lock an independent prediction before running.\n\nUse the Export blind protocol and Import blind protocol actions at the bottom of the experiment workspace.")
+            _hud.show_station_sheet("Replication vault", "Use SAVE PROTOCOL and LOAD in the compact game HUD to share this experiment configuration.")
         "calibration":
-            var scenario_text := "SCENARIO / CALIBRATION BAY\n\nChoose a named source-bounded scenario from the Scenario Deck. The deck is a quick way to set a different experimental condition; it is not a source of observations.\n\nChanging conditions clears the previous prediction and requires a new lock."
-            _hud.show_station_sheet("Calibration bay", scenario_text)
+            _hud.show_station_sheet("Calibration bay", "Choose a physical condition at the instrument console. Every adjustment invalidates the previous result; run the model again to see the consequence.")
         _:
             _hud.show_station_sheet("Laboratory station", station.name)
 
@@ -354,6 +363,245 @@ func _build_lab() -> void:
 
     _add_stage_box(Vector3(0.12, 0.10, 8.0), Vector3(-6.7, 5.55, 0.0), _material(Color("#6C7974"), 0.54), "LeftServicePipe")
     _add_stage_box(Vector3(0.12, 0.10, 8.0), Vector3(6.7, 5.55, 0.0), _material(Color("#69767A"), 0.50), "RightServicePipe")
+
+    # Keep the first-person player inside this physical room.
+    _add_room_boundary("BoundaryLeft", Vector3(0.24, 7.0, 14.0), Vector3(-7.0, 3.45, 0.0))
+    _add_room_boundary("BoundaryRight", Vector3(0.24, 7.0, 14.0), Vector3(7.0, 3.45, 0.0))
+    _add_room_boundary("BoundaryBack", Vector3(14.0, 7.0, 0.24), Vector3(0.0, 3.45, -7.0))
+    _add_room_boundary("BoundaryEntry", Vector3(14.0, 7.0, 0.24), Vector3(0.0, 3.45, 7.0))
+
+func _add_room_boundary(node_name: String, size: Vector3, position: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.name = node_name
+    body.collision_layer = 1
+    body.collision_mask = 1
+    body.position = position
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    _room_shell.add_child(body)
+
+
+func _build_gameplay_console() -> void:
+    if _mission == null or _apparatus_root == null:
+        return
+    _console_value_labels.clear()
+    var console := Node3D.new()
+    console.name = "HandsOnInstrumentConsole"
+    console.position = Vector3(4.65, 0.0, -0.25)
+    _apparatus_root.add_child(console)
+
+    var housing := MeshInstance3D.new()
+    housing.name = "ConsoleHousing"
+    var housing_mesh := BoxMesh.new()
+    housing_mesh.size = Vector3(3.8, 0.82, 3.1)
+    housing.mesh = housing_mesh
+    housing.position = Vector3(0.0, 0.41, 0.0)
+    housing.material_override = _material(Color("#303B3D"), 0.38)
+    console.add_child(housing)
+
+    var top := MeshInstance3D.new()
+    top.name = "ConsoleFace"
+    var top_mesh := BoxMesh.new()
+    top_mesh.size = Vector3(3.62, 0.055, 2.92)
+    top.mesh = top_mesh
+    top.position = Vector3(0.0, 0.84, 0.0)
+    top.material_override = _material(Color("#182326"), 0.28)
+    console.add_child(top)
+
+    var header := Label3D.new()
+    header.name = "ConsoleTitle"
+    header.text = "INSTRUMENT CONTROL"
+    header.font_size = 18
+    header.pixel_size = 0.006
+    header.modulate = Color("#B5D8D2")
+    header.position = Vector3(0.0, 1.62, 1.15)
+    console.add_child(header)
+
+    var specs := _get_game_control_specs()
+    for index in range(specs.size()):
+        var spec: Dictionary = specs[index]
+        var parameter_id := str(spec.get("id", ""))
+        var row_z := -0.55 + float(index) * 0.55
+        var parameter_label := Label3D.new()
+        parameter_label.name = "ControlLabel_" + parameter_id
+        parameter_label.text = str(spec.get("label", parameter_id)).to_upper()
+        parameter_label.font_size = 10
+        parameter_label.pixel_size = 0.005
+        parameter_label.modulate = Color("#CFD6C9")
+        parameter_label.position = Vector3(0.10, 1.19, row_z + 0.18)
+        console.add_child(parameter_label)
+
+        var value_label := Label3D.new()
+        value_label.name = "ControlValue_" + parameter_id
+        value_label.font_size = 10
+        value_label.pixel_size = 0.0046
+        value_label.modulate = Color("#64D9C2")
+        value_label.position = Vector3(1.38, 1.19, row_z + 0.18)
+        console.add_child(value_label)
+        _console_value_labels[parameter_id] = value_label
+
+        _create_console_button(console, Vector3(-1.37, 1.03, row_z), "−", "parameter_change", parameter_id, -float(spec.get("step", 1.0)), Color("#B77B6B"), "LOWER " + parameter_label.text)
+        _create_console_button(console, Vector3(-0.75, 1.03, row_z), "+", "parameter_change", parameter_id, float(spec.get("step", 1.0)), Color("#59BBA7"), "RAISE " + parameter_label.text)
+
+    _create_console_button(console, Vector3(-0.62, 1.03, 1.06), "RUN", "run_model", "", 0.0, Color("#54D4AF"), "RUN THE MODEL")
+    _create_console_button(console, Vector3(0.62, 1.03, 1.06), "RESET", "reset_model", "", 0.0, Color("#D0A56D"), "RESET CONTROLS")
+    _update_console_readouts()
+
+
+func _get_game_control_specs() -> Array[Dictionary]:
+    match _mission.mission_id:
+        &"monsoon_city":
+            return [
+                {"id":"green_infrastructure_pct","label":"GREEN SPACE","step":5.0},
+                {"id":"detention_storage_m3","label":"WATER STORAGE","step":50.0},
+                {"id":"impervious_pct","label":"HARD SURFACE","step":5.0}
+            ]
+        &"beam":
+            return [
+                {"id":"span_m","label":"BRIDGE SPAN","step":0.25},
+                {"id":"load_n","label":"APPLIED LOAD","step":250.0},
+                {"id":"youngs_modulus_gpa","label":"MATERIAL STIFFNESS","step":20.0}
+            ]
+        &"pendulum":
+            return [
+                {"id":"length_m","label":"ROPE LENGTH","step":0.15},
+                {"id":"initial_angle_deg","label":"START ANGLE","step":5.0},
+                {"id":"gravity_m_s2","label":"GRAVITY","step":1.0}
+            ]
+        &"diffusion":
+            return [
+                {"id":"diffusivity_m2_s","label":"DIFFUSION RATE","step":0.0000000005},
+                {"id":"domain_length_m","label":"CHAMBER SIZE","step":0.00005},
+                {"id":"elapsed_s","label":"ELAPSED TIME","step":5.0}
+            ]
+        &"reaction_landscape":
+            return [
+                {"id":"temperature_k","label":"REACTION TEMPERATURE","step":50.0}
+            ]
+    var fallback: Array[Dictionary] = []
+    for parameter: Dictionary in _mission.parameters:
+        var minimum := float(parameter.get("min", 0.0))
+        var maximum := float(parameter.get("max", 1.0))
+        fallback.append({
+            "id": str(parameter.get("id", "")),
+            "label": str(parameter.get("label", parameter.get("id", ""))),
+            "step": maxf(float(parameter.get("step", 1.0)) * 10.0, (maximum - minimum) * 0.05)
+        })
+        if fallback.size() >= 3:
+            break
+    return fallback
+
+
+func _create_console_button(parent: Node3D, position: Vector3, caption: String, action: String, parameter_id: String, delta: float, tint: Color, prompt: String) -> void:
+    var area := Area3D.new()
+    area.name = "HandButton_" + caption.replace(" ", "_") + "_" + parameter_id
+    area.position = position
+    area.collision_layer = 2
+    area.collision_mask = 1
+    area.add_to_group("rigor_interactable")
+    area.set_meta("rigor_station_action", action)
+    area.set_meta("rigor_prompt", "E / CLICK  ·  " + prompt)
+    if not parameter_id.is_empty():
+        area.set_meta("rigor_parameter_id", parameter_id)
+        area.set_meta("rigor_delta", delta)
+
+    var hit_shape := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 0.24
+    hit_shape.shape = sphere
+    area.add_child(hit_shape)
+
+    var button_mesh := MeshInstance3D.new()
+    button_mesh.name = "PhysicalButton"
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = 0.18
+    cylinder.bottom_radius = 0.20
+    cylinder.height = 0.13
+    cylinder.radial_segments = 20
+    button_mesh.mesh = cylinder
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.roughness = 0.34
+    material.metallic = 0.18
+    material.emission_enabled = true
+    material.emission = tint
+    material.emission_energy_multiplier = 0.24
+    button_mesh.material_override = material
+    button_mesh.position.y = -0.025
+    area.add_child(button_mesh)
+
+    var caption_label := Label3D.new()
+    caption_label.text = caption
+    caption_label.font_size = 12
+    caption_label.pixel_size = 0.004
+    caption_label.modulate = Color("#101A1C")
+    caption_label.position = Vector3(0.0, 0.09, 0.205)
+    area.add_child(caption_label)
+    parent.add_child(area)
+
+
+func _change_game_parameter(control: Node) -> void:
+    var parameter_id := str(control.get_meta("rigor_parameter_id", ""))
+    if parameter_id.is_empty() or not _game_parameters.has(parameter_id):
+        return
+    var definition: Dictionary = {}
+    for parameter: Dictionary in _mission.parameters:
+        if str(parameter.get("id", "")) == parameter_id:
+            definition = parameter
+            break
+    if definition.is_empty():
+        return
+    var minimum := float(definition.get("min", 0.0))
+    var maximum := float(definition.get("max", 1.0))
+    var current := float(_game_parameters[parameter_id])
+    var delta := float(control.get_meta("rigor_delta", 0.0))
+    var next_value := clampf(current + delta, minimum, maximum)
+    if _mission.mission_id == &"monsoon_city":
+        if parameter_id == "green_infrastructure_pct":
+            next_value = minf(next_value, float(_game_parameters.get("impervious_pct", maximum)))
+        elif parameter_id == "impervious_pct":
+            next_value = maxf(next_value, float(_game_parameters.get("green_infrastructure_pct", minimum)))
+    if is_equal_approx(next_value, current):
+        _hud.show_notice("CONTROL AT ITS LIMIT")
+        return
+    _game_parameters[parameter_id] = next_value
+    _update_console_readouts()
+    _last_result.clear()
+    _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(next_value, str(definition.get("unit", ""))) + "  /  R TO RUN")
+    var button_mesh := control.get_node_or_null("PhysicalButton") as MeshInstance3D
+    if is_instance_valid(button_mesh):
+        button_mesh.scale = Vector3(1.0, 0.66, 1.0)
+        var press_tween := create_tween()
+        press_tween.tween_property(button_mesh, "scale", Vector3.ONE, 0.12)
+
+
+func _format_game_value(value: float, unit: String) -> String:
+    var digits := 2 if absf(value) < 10.0 else 0
+    return String.num(value, digits) + (" " + unit if not unit.is_empty() else "")
+
+
+func _update_console_readouts() -> void:
+    for parameter_id: String in _console_value_labels:
+        var label := _console_value_labels[parameter_id] as Label3D
+        if is_instance_valid(label):
+            var value := float(_game_parameters.get(parameter_id, 0.0))
+            var unit := ""
+            for parameter: Dictionary in _mission.parameters:
+                if str(parameter.get("id", "")) == parameter_id:
+                    unit = str(parameter.get("unit", ""))
+                    break
+            label.text = _format_game_value(value, unit)
+
+
+func _reset_game_parameters() -> void:
+    _game_parameters = _default_mission_parameters()
+    _update_console_readouts()
+    _last_result.clear()
+    _hud.show_notice("INSTRUMENTS RESET  /  R TO RUN")
+
 
 func _add_stage_box(size: Vector3, position: Vector3, material: StandardMaterial3D, node_name: String = "") -> void:
     var instance := MeshInstance3D.new()
@@ -1296,13 +1544,17 @@ func _update_diffusion_field(series: Array) -> void:
 
 func _build_cameras(external_camera: Camera3D = null) -> void:
     var lab_environment := _get_cinematic_environment()
-    if external_camera != null and _xr_enabled:
+    if external_camera != null:
+        # Desktop and OpenXR both render from the user's actual body position.
+        # The orbit camera is intentionally not created for first-person gameplay.
         _desktop_camera = null
         external_camera.environment = lab_environment
-        external_camera.current = false
+        if not _xr_enabled:
+            external_camera.fov = 86.0
+            external_camera.current = true
+        else:
+            external_camera.current = false
         return
-    if external_camera != null:
-        external_camera.current = false
     _desktop_camera = DesktopCameraScript.new() as RigorDesktopOrbitCamera
     _desktop_camera.name = "DesktopOrbitCamera"
     _desktop_camera.current = not _xr_enabled
@@ -1450,15 +1702,12 @@ func _on_prediction_cleared() -> void:
 
 
 func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
-    if str(_prediction.get("statement", "")).strip_edges().is_empty():
-        _hud.show_notice("LOCK YOUR PREDICTION BEFORE RUNNING THE EXPERIMENT.")
-        return
     if _science_adapter == null:
         _hud.show_notice("SCIENCE ENGINE FAILED TO INITIALISE.")
         return
-    var result := _science_adapter.run_experiment(mission_id, parameters, _prediction)
+    var result := _science_adapter.run_experiment(mission_id, parameters, {})
     if str(result.get("status", "")) != "ok":
-        _hud.show_notice("EXPERIMENT REJECTED  /  " + str(result.get("summary", "Model error.")))
+        _hud.show_notice("MODEL REJECTED  /  " + str(result.get("summary", "Model error.")))
         return
     if mission_id == &"earthquake_catalog" and is_instance_valid(_earthquake_globe):
         EvidenceApparatusScript.update_earthquake_markers(_earthquake_globe, result.get("visualization_events", []))
@@ -1472,6 +1721,12 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
         EvidenceApparatusScript.build_exoplanet_atlas(_apparatus_root, result.get("visualization_planets", []))
     elif mission_id == &"battery_ocv":
         EvidenceApparatusScript.build_battery_array(_apparatus_root, int(result.get("visualization_battery_index", 1)))
+
+
+func run_current_experiment() -> void:
+    if _mission == null:
+        return
+    _on_run_requested(_mission.mission_id, _game_parameters.duplicate(true))
 
 
 func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionary) -> void:
