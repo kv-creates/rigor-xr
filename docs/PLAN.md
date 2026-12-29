@@ -72,7 +72,7 @@ Current main tree: **214 entries** (172 files and 42 directories), with no trunc
 |---|---:|---|
 `build/experiential-rework` | 22 / 61 | Diverged; inspect specific science/test changes only |
 `build/merge-main-into-redesign` | 0 / 62 | Behind only; no unique diff |
-`docs/afterhours-step0-audit` | 19 / 28 | This audit PR branch; sync before merge, only five intended paths differ |
+`docs/afterhours-step0-audit` | synced / 0 behind | This audit PR branch; exactly five intended documentation/licence/README paths differ |
 `docs/release-polish` | 1 / 59 | Stale; docs outcome already merged through PR #6 |
 `fix/restore-mainline-smoke-after-assets` | 3 / 29 | Stale branch for merged PR #15 hotfix |
 `fix/stabilize-godot-csv-import` | 2 / 1 | PR #16's fix is merged; stale branch ref |
