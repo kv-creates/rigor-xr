@@ -33,6 +33,12 @@ static func get_scenarios(mission_id: StringName) -> Array[Dictionary]:
                 _scenario("Fast spread", "Give particles more time and a faster movement rate.", defaults.merged({"diffusivity_m2_s": 1.0e-8, "domain_length_m": 0.0001, "elapsed_s": 120.0}, true)),
                 _scenario("A quick look", "Pause the experiment soon after it begins.", defaults.merged({"elapsed_s": 0.5}, true))
             ]
+        &"reaction_landscape":
+            scenarios = [
+                _scenario("Cool chamber", "Lower the reaction temperature and compare the rate constant.", defaults.merged({"temperature_k": 1250.0}, true)),
+                _scenario("Hot chamber", "Raise the reaction temperature and inspect the faster rate.", defaults.merged({"temperature_k": 1650.0}, true)),
+                _scenario("Reference condition", "Return to the middle of the source-bounded range.", defaults.merged({"temperature_k": 1450.0}, true))
+            ]
         &"monsoon_city":
             scenarios = [
                 _scenario("Green neighbourhood", "Add gardens and water storage before the storm arrives.", defaults),
