@@ -258,7 +258,7 @@ func _add_afterhours_chemistry_collisions() -> void:
     _add_chemistry_collision_box(body, "RearBenchLeftTop", Vector3(2.4, 0.12, 0.82), Vector3(-2.95, 0.92, 3.05))
     _add_chemistry_collision_box(body, "RearBenchCentreTop", Vector3(2.4, 0.12, 0.82), Vector3(0.0, 0.92, 3.05))
     _add_chemistry_collision_box(body, "RearBenchRightTop", Vector3(2.4, 0.12, 0.82), Vector3(2.95, 0.92, 3.05))
-    _add_chemistry_collision_box(body, "CentralIslandTop", Vector3(0.82, 0.12, 2.4), Vector3(0.0, 0.92, -0.30))
+    _add_chemistry_collision_box(body, "CentralIslandTop", Vector3(2.4, 0.12, 0.82), Vector3(0.0, 0.92, -0.30))
     _add_chemistry_collision_box(body, "WetBenchTop", Vector3(0.82, 0.12, 2.4), Vector3(4.75, 0.92, 0.0))
     _add_chemistry_collision_box(body, "FumeHoodWorktop", Vector3(1.0, 0.12, 1.8), Vector3(-4.55, 1.03, -1.95))
     _add_chemistry_collision_box(body, "SinkWorktop", Vector3(0.82, 0.12, 1.12), Vector3(4.75, 0.88, -3.10))
@@ -1679,7 +1679,7 @@ func _build_reaction_apparatus() -> void:
     var heating_deck := MeshInstance3D.new()
     heating_deck.name = "ShockTubeHeaterDeck"
     var deck_mesh := BoxMesh.new()
-    deck_mesh.size = Vector3(0.62, 0.12, 1.78)
+    deck_mesh.size = Vector3(1.78, 0.12, 0.62)
     heating_deck.mesh = deck_mesh
     heating_deck.material_override = _material(Color("#164C91"), 0.34, 0.04)
     heating_deck.position = Vector3(0.0, 1.06, -0.30)
@@ -1688,7 +1688,7 @@ func _build_reaction_apparatus() -> void:
     var heater_top := MeshInstance3D.new()
     heater_top.name = "ShockTubeCeramicTop"
     var heater_mesh := BoxMesh.new()
-    heater_mesh.size = Vector3(0.54, 0.025, 1.66)
+    heater_mesh.size = Vector3(1.66, 0.025, 0.54)
     heater_top.mesh = heater_mesh
     heater_top.material_override = _material(Color("#D7E0E2"), 0.28, 0.02)
     heater_top.position = Vector3(0.0, 1.135, -0.30)
@@ -1703,18 +1703,18 @@ func _build_reaction_apparatus() -> void:
     tube_mesh.height = 1.48
     tube_mesh.radial_segments = 40
     tube.mesh = tube_mesh
-    var glass := _material(Color(0.60, 0.82, 0.90, 0.25), 0.10, 0.0)
+    var glass := _material(Color(0.60, 0.82, 0.90, 0.40), 0.14, 0.0)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
     glass.cull_mode = BaseMaterial3D.CULL_DISABLED
     tube.material_override = glass
-    tube.rotation_degrees.x = 90.0
+    tube.rotation_degrees.z = 90.0
     tube.position = Vector3(0.0, 1.43, -0.30)
     _apparatus_root.add_child(tube)
 
     for end_index in range(2):
         var side := -1.0 if end_index == 0 else 1.0
-        var z := -0.30 + side * 0.735
+        var x := side * 0.735
         var coupler := MeshInstance3D.new()
         coupler.name = "ShockTubeEndCoupler_%d" % end_index
         var coupler_mesh := CylinderMesh.new()
@@ -1723,8 +1723,8 @@ func _build_reaction_apparatus() -> void:
         coupler_mesh.height = 0.12
         coupler_mesh.radial_segments = 32
         coupler.mesh = coupler_mesh
-        coupler.rotation_degrees.x = 90.0
-        coupler.position = Vector3(0.0, 1.43, z)
+        coupler.rotation_degrees.z = 90.0
+        coupler.position = Vector3(x, 1.43, -0.30)
         coupler.material_override = _material(Color("#687C8A"), 0.28, 0.03)
         _apparatus_root.add_child(coupler)
 
@@ -1735,8 +1735,8 @@ func _build_reaction_apparatus() -> void:
         cap_mesh.bottom_radius = 0.12
         cap_mesh.height = 0.07
         cap.mesh = cap_mesh
-        cap.rotation_degrees.x = 90.0
-        cap.position = Vector3(0.0, 1.43, z + side * 0.085)
+        cap.rotation_degrees.z = 90.0
+        cap.position = Vector3(x + side * 0.085, 1.43, -0.30)
         cap.material_override = _material(Color("#203C56"), 0.28, 0.02)
         _apparatus_root.add_child(cap)
 
@@ -1748,19 +1748,20 @@ func _build_reaction_apparatus() -> void:
         collar_mesh.rings = 24
         collar_mesh.ring_segments = 12
         collar.mesh = collar_mesh
-        collar.position = Vector3(0.0, 1.43, -0.30 + side * 0.49)
+        collar.position = Vector3(side * 0.49, 1.43, -0.30)
+        collar.rotation_degrees.z = 90.0
         collar.material_override = _material(Color("#D6A45F"), 0.32, 0.05)
         _apparatus_root.add_child(collar)
 
     for stand_index in range(2):
-        var stand_z := -0.30 + (-0.43 if stand_index == 0 else 0.43)
+        var stand_x := -0.43 if stand_index == 0 else 0.43
         var foot := MeshInstance3D.new()
         foot.name = "ShockTubeStandFoot_%d" % stand_index
         var foot_mesh := BoxMesh.new()
         foot_mesh.size = Vector3(0.42, 0.055, 0.20)
         foot.mesh = foot_mesh
         foot.material_override = _material(Color("#263B4E"), 0.48)
-        foot.position = Vector3(0.0, 1.22, stand_z)
+        foot.position = Vector3(stand_x, 1.22, -0.30)
         _apparatus_root.add_child(foot)
 
         var stem := MeshInstance3D.new()
@@ -1771,7 +1772,7 @@ func _build_reaction_apparatus() -> void:
         stem_mesh.height = 0.30
         stem.mesh = stem_mesh
         stem.material_override = _material(Color("#84949B"), 0.28, 0.0)
-        stem.position = Vector3(0.0, 1.385, stand_z)
+        stem.position = Vector3(stand_x, 1.385, -0.30)
         _apparatus_root.add_child(stem)
 
         var clamp := MeshInstance3D.new()
@@ -1782,7 +1783,8 @@ func _build_reaction_apparatus() -> void:
         clamp_mesh.rings = 20
         clamp_mesh.ring_segments = 12
         clamp.mesh = clamp_mesh
-        clamp.position = Vector3(0.0, 1.43, stand_z)
+        clamp.position = Vector3(stand_x, 1.43, -0.30)
+        clamp.rotation_degrees.z = 90.0
         clamp.material_override = _material(Color("#B6C2C4"), 0.24)
         _apparatus_root.add_child(clamp)
 
@@ -1800,9 +1802,9 @@ func _build_reaction_apparatus() -> void:
         marker.mesh = marker_mesh
         marker.material_override = reactant_material if index % 2 == 0 else product_material
         marker.position = Vector3(
-            0.035 * sin(float(index) * 1.7),
+            -0.48 + float(index) * 0.105,
             1.43 + 0.045 * cos(float(index) * 2.2),
-            -0.30 - 0.48 + float(index) * 0.105
+            -0.30 + 0.035 * sin(float(index) * 1.7)
         )
         _apparatus_root.add_child(marker)
         _reaction_particles.append(marker)
@@ -1813,7 +1815,7 @@ func _build_reaction_apparatus() -> void:
     tube_label.font_size = 14
     tube_label.pixel_size = 0.0036
     tube_label.modulate = Color("#27465C")
-    tube_label.position = Vector3(0.0, 1.93, 0.43)
+    tube_label.position = Vector3(0.0, 1.93, -0.30)
     _apparatus_root.add_child(tube_label)
 
     var temperature_label := Label3D.new()
@@ -1822,7 +1824,7 @@ func _build_reaction_apparatus() -> void:
     temperature_label.font_size = 9
     temperature_label.pixel_size = 0.0038
     temperature_label.modulate = Color("#526B7A")
-    temperature_label.position = Vector3(0.0, 1.035, 0.72)
+    temperature_label.position = Vector3(-0.82, 1.06, -0.30)
     _apparatus_root.add_child(temperature_label)
 
     _reaction_light = OmniLight3D.new()
@@ -1940,7 +1942,7 @@ func _build_patch_robot_station() -> void:
     # connects the visible robot to its offline misconception-repair guidance.
     var area := Area3D.new()
     area.name = "PatchRobotInteraction"
-    area.position = Vector3(4.75, 1.18, 0.25)
+    area.position = Vector3(0.36, 1.18, -0.30)
     area.collision_layer = 2
     area.collision_mask = 1
     area.add_to_group("rigor_interactable")
@@ -1959,7 +1961,7 @@ func _build_patch_robot_station() -> void:
     label.font_size = 9
     label.pixel_size = 0.004
     label.modulate = Color("#245A91")
-    label.position = Vector3(4.75, 1.54, 0.25)
+    label.position = Vector3(0.36, 1.54, -0.30)
     label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _apparatus_root.add_child(label)
 
@@ -1973,7 +1975,7 @@ func _build_chemistry_prep_beaker() -> void:
     beaker.mass = 0.26
     beaker.collision_layer = 2
     beaker.collision_mask = 1
-    beaker.position = Vector3(0.16, 1.245, -1.08)
+    beaker.position = Vector3(-0.92, 1.245, -0.30)
     beaker.add_to_group("rigor_interactable")
     beaker.add_to_group("rigor_grabbable")
     beaker.set_meta("rigor_prompt", "F GRAB  ·  HOLD N + MOVE MOUSE TO TILT / POUR")
@@ -2278,7 +2280,7 @@ func _process(delta: float) -> void:
             var marker := _reaction_particles[index]
             if not is_instance_valid(marker):
                 continue
-            marker.position.z = -0.30 - 0.48 + float(index) * 0.105 + sin(_reaction_animation_time * (0.8 + _reaction_rate_visual * 2.6) + float(index)) * 0.035
+            marker.position.x = -0.48 + float(index) * 0.105 + sin(_reaction_animation_time * (0.8 + _reaction_rate_visual * 2.6) + float(index)) * 0.035
     if _mission != null and _mission.mission_id == &"monsoon_city":
         for index in range(_monsoon_rain_drops.size()):
             var drop := _monsoon_rain_drops[index]
