@@ -90,10 +90,11 @@ def build_materials():
     make_material("WallIce", (0.70, 0.81, 0.86), roughness=0.82)
     make_material("WallWhite", (0.88, 0.91, 0.90), roughness=0.78)
     make_material("CeilingWhite", (0.83, 0.87, 0.87), roughness=0.86)
-    make_material("Tile", (0.76, 0.79, 0.77), roughness=0.74)
-    make_material("Grout", (0.30, 0.36, 0.36), roughness=0.95)
+    make_material("Tile", (0.52, 0.24, 0.14), roughness=0.78)
+    make_material("Grout", (0.25, 0.16, 0.13), roughness=0.95)
     make_material("CounterBlue", (0.035, 0.12, 0.34), metallic=0.15, roughness=0.35)
     make_material("CounterEdge", (0.12, 0.22, 0.34), metallic=0.55, roughness=0.36)
+    make_material("BenchSurface", (0.78, 0.82, 0.83), metallic=0.04, roughness=0.48)
     make_material("CabinetRed", (0.55, 0.035, 0.045), metallic=0.12, roughness=0.42)
     make_material("CabinetWhite", (0.76, 0.81, 0.82), metallic=0.08, roughness=0.55)
     make_material("Steel", (0.36, 0.43, 0.45), metallic=0.82, roughness=0.3)
@@ -104,8 +105,8 @@ def build_materials():
     make_material("Amber", (0.72, 0.31, 0.055), roughness=0.34)
     make_material("Yellow", (0.96, 0.68, 0.035), roughness=0.48)
     make_material("GreenSafety", (0.08, 0.53, 0.30), roughness=0.43)
-    make_material("Glass", (0.70, 0.87, 0.92), roughness=0.08, transmission=0.82, alpha=0.23)
-    make_material("GlassBlue", (0.22, 0.64, 0.80), roughness=0.1, transmission=0.68, alpha=0.32)
+    make_material("Glass", (0.76, 0.90, 0.96), roughness=0.12, transmission=0.18, alpha=0.52)
+    make_material("GlassBlue", (0.25, 0.66, 0.84), roughness=0.14, transmission=0.10, alpha=0.58)
     make_material("LiquidPurple", (0.36, 0.08, 0.82), roughness=0.18, transmission=0.16)
     make_material("LiquidPink", (0.94, 0.10, 0.40), roughness=0.2, transmission=0.12)
     make_material("LiquidGreen", (0.12, 0.72, 0.43), roughness=0.2, transmission=0.12)
@@ -320,7 +321,7 @@ def add_architecture():
 
 
 def build_workbench():
-    box("WorkbenchTop", (0, 0, 0.92), (2.4, 0.82, 0.10), MATERIALS["CounterBlue"], 0.04)
+    box("WorkbenchTop", (0, 0, 0.92), (2.4, 0.82, 0.10), MATERIALS["BenchSurface"], 0.04)
     box("WorkbenchSteelApron", (0, 0, 0.82), (2.2, 0.68, 0.10), MATERIALS["SteelDark"], 0.025)
     for x in (-1.05, 1.05):
         for y in (-0.30, 0.30):
@@ -394,14 +395,18 @@ def build_beaker_250():
     profile = [(0.0, 0.012), (0.13, 0.012), (0.145, 0.025), (0.145, 0.48), (0.152, 0.50),
                (0.134, 0.50), (0.128, 0.47), (0.128, 0.035), (0.0, 0.035)]
     lathe("Beaker250Glass", profile, MATERIALS["Glass"], 36)
+    cylinder("Beaker250PurpleLiquid", (0, 0, 0.155), 0.116, 0.20, MATERIALS["LiquidPurple"], 36, 0.003)
     for index in range(5):
         box("BeakerGraduation", (0.115, -0.018, 0.11 + index * 0.065), (0.025, 0.008, 0.006), MATERIALS["Steel"], 0.001)
+    for index in range(3):
+        sphere("BeakerBubble", (-0.035 + index * 0.035, -0.025, 0.12 + (index % 2) * 0.05), 0.012, MATERIALS["GlassBlue"], 12, 8)
 
 
 def build_beaker_500():
     profile = [(0.0, 0.012), (0.19, 0.012), (0.205, 0.025), (0.205, 0.58), (0.214, 0.60),
                (0.192, 0.60), (0.186, 0.57), (0.186, 0.035), (0.0, 0.035)]
     lathe("Beaker500Glass", profile, MATERIALS["Glass"], 40)
+    cylinder("Beaker500PinkLiquid", (0, 0, 0.19), 0.172, 0.28, MATERIALS["LiquidPink"], 40, 0.003)
     for index in range(6):
         box("BeakerGraduation", (0.165, -0.02, 0.12 + index * 0.075), (0.035, 0.008, 0.006), MATERIALS["Steel"], 0.001)
 
@@ -411,6 +416,7 @@ def build_erlenmeyer():
                (0.075, 0.69), (0.062, 0.72), (0.052, 0.72), (0.052, 0.68),
                (0.19, 0.42), (0.25, 0.17), (0.21, 0.08), (0.0, 0.035)]
     lathe("ErlenmeyerGlass", profile, MATERIALS["Glass"], 40)
+    cylinder("ErlenmeyerGreenLiquid", (0, 0, 0.17), 0.175, 0.20, MATERIALS["LiquidGreen"], 36, 0.003)
     cylinder("ErlenmeyerRim", (0, 0, 0.715), 0.063, 0.018, MATERIALS["GlassBlue"], 32, 0.004)
 
 
@@ -420,6 +426,7 @@ def build_volumetric_flask():
                (0.042, 0.92), (0.034, 0.89), (0.034, 0.60), (0.06, 0.55),
                (0.20, 0.40), (0.25, 0.23), (0.21, 0.08), (0.0, 0.035)]
     lathe("VolumetricFlaskGlass", profile, MATERIALS["GlassBlue"], 40)
+    sphere("VolumetricFlaskPurpleLiquid", (0, 0, 0.20), 0.17, MATERIALS["LiquidPurple"], 24, 14)
 
 
 def build_graduated_cylinder():
@@ -434,6 +441,7 @@ def build_reagent_bottle():
     profile = [(0, 0.012), (0.10, 0.012), (0.11, 0.04), (0.11, 0.33), (0.075, 0.40),
                (0.05, 0.40), (0.05, 0.48), (0.042, 0.49), (0.0, 0.49)]
     lathe("ReagentBottleGlass", profile, MATERIALS["GlassBlue"], 32)
+    cylinder("ReagentBottlePinkLiquid", (0, 0, 0.14), 0.082, 0.18, MATERIALS["LiquidPink"], 28, 0.003)
     cylinder("ReagentBottleCap", (0, 0, 0.50), 0.052, 0.07, MATERIALS["Amber"], 24, 0.008)
     box("ReagentBottleLabel", (0, -0.105, 0.20), (0.105, 0.012, 0.11), MATERIALS["Paper"], 0.004)
 
@@ -460,6 +468,7 @@ def build_test_tube():
     profile = [(0, 0.01), (0.035, 0.01), (0.04, 0.03), (0.04, 0.35), (0.036, 0.37),
                (0.029, 0.37), (0.029, 0.08), (0, 0.05)]
     lathe("TestTubeGlass", profile, MATERIALS["Glass"], 24)
+    cylinder("TestTubeLiquid", (0, 0, 0.105), 0.028, 0.13, MATERIALS["LiquidGreen"], 20, 0.002)
 
 
 def build_retort_stand():
@@ -701,7 +710,7 @@ def place_all_props():
     place("Tray", (2.8, 0.8, 1.0))
     place("Tray", (0.0, 1.8, 1.0))
     place("SafetyGlasses", (-2.2, 0.8, 1.0))
-    place("PatchRepairRobot", (4.75, 1.01, 0.25), label="PATCH_RepairUnit")
+    place("PatchRepairRobot", (0.36, 1.01, 0.48), label="PATCH_RepairUnit")
     place("FireExtinguisher", (5.35, 3.65, 0.0))
     place("EyewashStation", (-5.15, 3.15, 0.0))
     place("SafetyPoster", (-4.65, 4.77, 1.0), rotation_z=180)
