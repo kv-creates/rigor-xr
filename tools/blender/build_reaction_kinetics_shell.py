@@ -37,9 +37,14 @@ def _arguments() -> list[str]:
 
 
 def _output_path() -> Path:
-    args = _arguments()
+    # Blender may strip the literal "--" separator from sys.argv depending on
+    # version/build. Search the full argv for our named option instead.
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     if "--output" in args:
-        return Path(args[args.index("--") + 1]).resolve()
+        index = args.index("--output")
+        if index + 1 >= len(args):
+            raise SystemExit("Expected a path after --output")
+        return Path(args[index + 1]).resolve()
     return Path("assets/models/reaction_kinetics/reaction_room_shell.glb").resolve()
 
 
@@ -228,7 +233,7 @@ def build_scene(output: Path):
     ], 0.018)
 
     # Ceiling and modular ceiling grid.
-    box("Ceiling", "CeilingPlane", (0, 3.02, 0), (5.0, 0.12, 6.0), 0.02)
+    box("Ceiling", "CeilingPlane", (0, 2.98, 0), (5.0, 0.04, 6.0), 0.012)
     rails = [((float(x), 2.94, 0), (0.025, 0.035, 5.88))
              for x in (-2.35, -1.88, -1.41, -0.94, -0.47, 0, 0.47, 0.94, 1.41, 1.88, 2.35)]
     rails += [((0, 2.94, float(z)), (4.88, 0.035, 0.025))
