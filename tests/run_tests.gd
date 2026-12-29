@@ -230,7 +230,7 @@ func _test_scenario_matrix() -> void:
                     var value := float(parameters[parameter_id])
                     _check(value >= float(parameter.get("min", -INF)) and value <= float(parameter.get("max", INF)), "Scenario value is outside the documented bounds: " + String(mission.mission_id) + " / " + parameter_id)
             total_scenarios += 1
-    _check(total_scenarios >= 12, "RIGOR should offer multiple genuinely executable scenarios across all four learning worlds.")
+    _check(total_scenarios >= 15, "RIGOR should offer multiple genuinely executable scenarios across all five learning worlds.")
 
 
 func _test_experimental_dataset() -> void:
@@ -445,7 +445,7 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
         var visit_label := campus_hud.get("_room_count") as Label
-        _check(visit_label != null and visit_label.text == "00 / 05 WORLDS EXPLORED", "Campus visit counter should reflect the four learning worlds.")
+        _check(visit_label != null and visit_label.text == "00 / 05 WORLDS EXPLORED", "Campus visit counter should reflect all five learning worlds.")
         app.call("_toggle_directory")
         await process_frame
         _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The learning-world dashboard should reopen as a modal overlay.")
@@ -699,16 +699,7 @@ func _test_application_flow() -> void:
             _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[1].parameters, "Scenario deck must apply its complete source-bounded parameter set.")
             hud.apply_blind_protocol(imported)
 
-        if mission_id == &"openflume_piv":
-            _check(controls.get("gate_condition_code") is OptionButton, "PIV condition selector should be a dropdown.")
-        elif mission_id == &"earthquake_catalog":
-            _check(controls.has("minimum_magnitude"), "Earthquake magnitude filter should exist.")
-        elif mission_id == &"climate_co2":
-            _check(controls.has("baseline_year"), "Climate baseline-year control should exist.")
-        elif mission_id == &"exoplanet_population":
-            _check(controls.get("discovery_method_code") is OptionButton, "Exoplanet discovery method should be a labelled dropdown.")
-        elif mission_id == &"battery_ocv":
-            _check(controls.get("battery_index") is OptionButton and controls.get("conditioning_code") is OptionButton and controls.get("soc_percent") is OptionButton, "Battery selectors should use human-readable dropdowns.")
+        _check(controls.is_empty(), "The game interface must not reintroduce legacy parameter sliders or dropdown control panels.")
 
         if xr_viewport != null:
             lab.call("set_xr_mode", true, xr_viewport)
