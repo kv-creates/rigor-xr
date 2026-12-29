@@ -57,6 +57,7 @@ func _ready() -> void:
     _hud.prediction_locked.connect(_on_prediction_locked)
     _hud.prediction_cleared.connect(_on_prediction_cleared)
     _hud.run_requested.connect(_on_run_requested)
+    _hud.instrument_configuration_changed.connect(_on_instrument_configuration_changed)
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
     _hud.evidence_passport_requested.connect(_on_export_evidence_passport_requested)
@@ -595,6 +596,16 @@ func _update_console_readouts() -> void:
                     unit = str(parameter.get("unit", ""))
                     break
             label.text = _format_game_value(value, unit)
+
+
+func _on_instrument_configuration_changed(parameters: Dictionary) -> void:
+    if _mission == null:
+        return
+    _game_parameters = parameters.duplicate(true)
+    _last_result.clear()
+    _update_console_readouts()
+    if is_instance_valid(_hud):
+        _hud.show_notice("INSTRUMENTS LOADED  /  R TO RUN")
 
 
 func _reset_game_parameters() -> void:
