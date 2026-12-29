@@ -393,14 +393,6 @@ func _build() -> void:
     minimize_button.pressed.connect(_set_left_panel_collapsed.bind(true))
     top.add_child(minimize_button)
 
-    var title := Label.new()
-    title.text = _mission.title if _mission != null else "Experiment"
-    title.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
-    title.add_theme_font_size_override("font_size", 20)
-    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    title.max_lines_visible = 1
-    content.add_child(title)
-
     var goal := Label.new()
     var goal_text := str(WORLD_PROMPTS.get(_mission.mission_id, _mission.learning_outcome)) if _mission != null else ""
     if goal_text.length() > 72:
