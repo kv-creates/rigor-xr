@@ -14,7 +14,7 @@ This guide covers importing the project, running its local checks and exporting 
 | Android build tools | 36.1.0 |
 | Android NDK | 29.0.14206865 |
 | XR target | Generic Android ARM64 OpenXR runtime |
-| Reaction room asset authoring | Blender **4.x** (headless, for the Reaction Kinetics shell) |
+| Chemistry room asset authoring | Blender **4.x** (headless, for the shell and furnished Chemistry lab) |
 
 Install the Android components supported by your Godot 4.8 installation. Set the Java SDK and Android SDK paths in **Editor → Editor Settings → Export → Android** before exporting.
 
@@ -27,13 +27,20 @@ Install the Android components supported by your Godot 4.8 installation. Set the
    cd rigor-xr
    ```
 
-2. Generate the authored Reaction Kinetics room model before the first Godot import:
+2. Generate both authored Chemistry room assets before the first Godot import:
 
-   ```bash
-   blender --background --factory-startup --python tools/blender/build_reaction_kinetics_shell.py -- --output assets/models/reaction_kinetics/reaction_room_shell.glb
-   ```
+   ~~~bash
+   mkdir -p assets/models/reaction_kinetics
+   blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+     --python tools/blender/build_reaction_kinetics_shell.py -- \
+     --output assets/models/reaction_kinetics/reaction_room_shell.glb
+   blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+     --python tools/blender/build_reaction_kinetics_lab.py -- \
+     --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+     --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+   ~~~
 
-   This creates the runtime `.glb`. The `.glb` is a generated build asset, not a hand-edited file; change the Blender source script and regenerate it instead. The committed Python script is the editable source of truth.
+   The shell GLB supplies the base room scene; the furnished GLB is loaded by the live Chemistry mission. Both are generated build assets, not hand-edited files. The committed Blender Python scripts are the editable source of truth.
 3. Open the project root in Godot 4.8.0.
 4. Allow the first import to finish. Do not launch the main scene before asset import and global script-class registration complete.
 5. Run `scenes/app_root.tscn` from the editor.

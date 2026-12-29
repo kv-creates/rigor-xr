@@ -33,3 +33,12 @@ The generator asserts at least 25 unique model types and 60 deliberate prop plac
 ## PATCH repair robot
 
 `PatchRepairRobot` is an original maintenance helper built entirely by the Blender source. It is placed on the Chemistry wet bench; its in-game interaction area opens the offline rule-based repair guidance stored in the Chemistry Field Check. No third-party character or audio assets are used.
+
+
+## Current furnished Chemistry wing
+
+The live reaction-kinetics mission loads the Blender-authored furnished room from reaction_kinetics_lab.glb. The editable source is tools/blender/build_reaction_kinetics_lab.py; its CI-generated manifest records original model builders, placements and exported mesh objects.
+
+The latest recorded successful manifest contains 32 unique model builders, 95 placed props and 193 exported mesh objects in a 12 × 10 × 4 m room. The furnished scene includes the horizontal shock-tube bench, wet bench, glassware, PATCH robot and room finishes. These counts are asset-generation evidence, not a count of independently interactive objects.
+
+See [Chemistry Wing implementation](../../../docs/CHEMISTRY_WING.md) and [QA boundaries](../../../docs/QA_RELEASE.md). Physical headset acceptance remains open.

@@ -58,10 +58,10 @@ flowchart TD
 1. Choose a world from the directory or enter its marked campus portal.
 2. Walk through the room using the first-person player.
 3. Aim at the physical instrument console and use its plus/minus switches.
-4. Run the model with R or the physical Run switch; no typed prediction gate is required.
+4. For Chemistry, first commit RISE / FALL / SAME on the physical prediction pad; then run the model with R or the physical Run switch. Other worlds retain optional prediction.
 5. Observe the model-driven apparatus response and consequence readout.
 6. Handle the movable specimen props; the sample bottle can break on a hard impact.
-7. Complete the optional three-question understanding check and review device-local progress.
+7. Complete the optional Field Check and review device-local progress. Chemistry uses three explanation prompts plus a 1700 K transfer case beyond the fit range.
 
 The 3D scene is driven by model outputs. It is a schematic educational representation, not a photogrammetry scan or professional digital twin.
 
