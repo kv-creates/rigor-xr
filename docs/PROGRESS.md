@@ -87,3 +87,10 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - The same import log reports that Godot attempted to import the raw source-only `.blend` files under `Assests_audios/` without a configured Blender executable.
 - Opened hotfix PR #15 to remove the redundant duplicate heading and add an empty `.gdignore` to the source-only bundle. This is not a test bypass: the project continues to run the same smoke tests, while the Blender sources remain tracked/licensed but are not imported into the runtime PCK.
 - PR #15 workflow run `52589237838` was in progress at the last check. Merge only after the Godot smoke job and the other required jobs report success.
+
+## Android export cold-import failure investigation
+
+- PR #15 run `52589237838`: smoke tests, Windows export and full application screenshot capture passed; Android export failed with native `double free or corruption (!prev)` / exit code 134 during Godot's reimport of the existing file `data/experimental/electrochemistry/ocv_relaxation_24h__24h_discharge_li.csv`.
+- Inspected that CSV directly: 28,369 bytes, 1,441 numeric rows plus a header, two columns throughout, no non-numeric values. The battery-data README documents 1,441 measurements per trace. The source dataset was not changed.
+- The workflow difference was that Windows explicitly ran `godot --headless --xr-mode off --editor --path . --quit` before export, while Android exported immediately after SDK configuration. The screenshot job also uses an explicit editor import and passed.
+- Updated PR #15 to run the same explicit headless editor import before Android export. This preserves the data files and adds no test bypass. The new CI result is pending verification.
