@@ -408,6 +408,8 @@ func _build() -> void:
         choice.custom_minimum_size.y = 34
         ThemeTokens.apply_secondary_button(choice, 34.0)
         choice.add_theme_font_size_override("font_size", 8)
+        choice.add_theme_color_override("font_disabled_color", Color("#B8C5C2"))
+        choice.add_theme_stylebox_override("disabled", ThemeTokens.make_box(Color("#202D31"), Color("#45585D"), 9, 1, 10, 5))
         choice.pressed.connect(_select_prediction.bind(str(prediction.get("statement", ""))))
         _prediction_choice_row.add_child(choice)
 
@@ -487,11 +489,12 @@ func _build_assessment_panel() -> PanelContainer:
     var panel := PanelContainer.new()
     panel.name = "LearningAssessmentPanel"
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    panel.custom_minimum_size = Vector2(292, 270)
+    panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    panel.custom_minimum_size = Vector2(292, 430)
     panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.91), Color("#38545C"), 18, 1, 16, 14))
 
     var stack := VBoxContainer.new()
+    stack.alignment = BoxContainer.ALIGNMENT_CENTER
     stack.add_theme_constant_override("separation", 10)
     panel.add_child(stack)
 
@@ -526,10 +529,6 @@ func _build_assessment_panel() -> PanelContainer:
         segment.color = Color("#33464D")
         progress_row.add_child(segment)
     stack.add_child(_assessment_steps)
-
-    var spacer := Control.new()
-    spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    stack.add_child(spacer)
 
     _assessment_progress = _assessment_label("WAITING FOR FIRST RUN", 8, _discipline_accent, true)
     stack.add_child(_assessment_progress)
@@ -620,6 +619,8 @@ func _render_mastery_question() -> void:
         option.alignment = HORIZONTAL_ALIGNMENT_LEFT
         ThemeTokens.apply_secondary_button(option, 42.0)
         option.add_theme_font_size_override("font_size", 9)
+        option.add_theme_color_override("font_disabled_color", Color("#D2D9D5"))
+        option.add_theme_stylebox_override("disabled", ThemeTokens.make_box(Color("#26373B"), Color("#61716F"), 9, 1, 12, 7))
         option.pressed.connect(_on_mastery_answer.bind(index, str(question.get("feedback", ""))))
         _assessment_options.add_child(option)
 
