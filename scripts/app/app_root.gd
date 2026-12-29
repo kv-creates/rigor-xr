@@ -469,6 +469,7 @@ func _enter_desktop_mode() -> void:
             _active_lab.set_ar_visual_mode(false)
         var desktop_spawn := _campus.get_mission_spawn(_active_mission_id)
         _player.place_at(desktop_spawn.origin, desktop_spawn.basis * Vector3(0.0, 0.0, -1.0))
+        _player.begin_first_person()
     _ar_enabled = false
     _campus.visible = not is_instance_valid(_active_lab)
     _directory_open = false
