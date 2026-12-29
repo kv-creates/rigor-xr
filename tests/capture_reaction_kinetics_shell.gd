@@ -49,6 +49,27 @@ func _capture_stage() -> void:
             _failures += 1
             push_error("Empty rendered frame for " + CAMERA_NAMES[index])
             continue
+        # A successful PNG write is not enough: fail if the game produced
+        # a blank / black render so this artifact cannot be mistaken for proof.
+        var luminance_sum := 0.0
+        var lit_samples := 0
+        var sample_step_x := maxi(1, int(image.get_width() / 24))
+        var sample_step_y := maxi(1, int(image.get_height() / 16))
+        for y in range(0, image.get_height(), sample_step_y):
+            for x in range(0, image.get_width(), sample_step_x):
+                var pixel := image.get_pixel(x, y)
+                var luminance := pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
+                luminance_sum += luminance
+                if luminance > 0.10:
+                    lit_samples += 1
+        var total_samples := maxi(1, int(ceil(float(image.get_width()) / sample_step_x)) * int(ceil(float(image.get_height()) / sample_step_y)))
+        var average_luminance := luminance_sum / float(total_samples)
+        print("CAMERA_RENDER_CHECK ", CAMERA_NAMES[index], " average_luminance=", average_luminance, " lit_samples=", lit_samples, "/", total_samples)
+        if average_luminance < 0.045 or lit_samples < 40:
+            _failures += 1
+            push_error("Rendered frame is effectively blank for " + CAMERA_NAMES[index])
+            continue
+
         var output_path := _output_dir.path_join(FILE_NAMES[index] + ".png")
         var error := image.save_png(output_path)
         if error != OK:
