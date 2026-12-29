@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15262a"/>
+      <stop offset="1" stop-color="#31413d"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9ded3" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#78b8a4" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7b06b"/>
+      <stop offset="1" stop-color="#c76e45"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <path d="M0 338H640" stroke="#64736a" stroke-width="2" opacity=".7"/>
+  <path d="M40 76H600M40 96H600" stroke="#75857b" stroke-width="1" opacity=".17"/>
+  <g opacity=".36" stroke="#a8b7a8" stroke-width="2">
+    <path d="M64 42V340M576 42V340"/>
+    <path d="M78 72H142M498 72H562"/>
+  </g>
+  <g transform="translate(202 38)">
+    <path d="M86 28H150V116L222 247Q238 278 205 290H31Q-2 278 14 247L86 116Z" fill="url(#glass)" stroke="#c8dfd0" stroke-width="7"/>
+    <path d="M66 211Q118 196 170 211L214 267Q226 282 202 284H34Q10 282 24 259Z" fill="url(#liquid)" opacity=".92"/>
+    <path d="M90 29H146" stroke="#e1e7d9" stroke-width="10" stroke-linecap="round"/>
+    <path d="M107 4V36M129 4V36" stroke="#d1dbcc" stroke-width="7" stroke-linecap="round"/>
+    <g fill="#f4d39a" opacity=".9">
+      <circle cx="68" cy="241" r="8"/><circle cx="103" cy="260" r="6"/><circle cx="143" cy="230" r="7"/><circle cx="176" cy="258" r="5"/><circle cx="121" cy="218" r="4"/>
+    </g>
+    <path d="M38 178H200" stroke="#b9d5c8" stroke-width="3" opacity=".55"/>
+    <path d="M43 184H74M168 184H198" stroke="#e3e9dd" stroke-width="5" opacity=".55"/>
+  </g>
+  <g transform="translate(448 112)" fill="none" stroke-linecap="round">
+    <rect x="0" y="0" width="132" height="180" rx="12" fill="#101b1d" stroke="#75877d" stroke-width="3"/>
+    <path d="M20 142H112M20 112H112M20 82H112M20 52H112" stroke="#54655c" stroke-width="2" opacity=".65"/>
+    <path d="M20 145L42 124L64 112L85 70L112 32" stroke="#70cfb3" stroke-width="7"/>
+    <circle cx="112" cy="32" r="7" fill="#e8b36f" stroke="none"/>
+    <path d="M18 160H114" stroke="#b5c5b4" stroke-width="2" opacity=".6"/>
+  </g>
+  <g fill="#dce7dc" font-family="Arial,sans-serif">
+    <text x="42" y="52" font-size="19" letter-spacing="4">CHEMISTRY / KINETICS BAY</text>
+    <text x="42" y="380" font-size="13" letter-spacing="3" opacity=".68">TEMPERATURE  ·  REACTION RATE  ·  OBSERVE</text>
+    <text x="464" y="314" font-size="11" letter-spacing="2" opacity=".72">RATE RESPONSE</text>
+  </g>
+  <path d="M470 328H566" stroke="#d8ab6a" stroke-width="3" opacity=".8"/>
+</svg>

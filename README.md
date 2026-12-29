@@ -1,13 +1,10 @@
-<!--
-RIGOR XR · project overview
-Screenshots are published from the successful main-branch CI run.
--->
+<!-- RIGOR XR / product overview -->
 
 <div align="center">
-  <img src="assets/branding/rigor_app_icon.svg" alt="RIGOR XR icon" width="112" />
+  <img src="assets/branding/rigor_app_icon.svg" alt="RIGOR XR icon" width="112">
   <h1>RIGOR XR</h1>
-  <p><strong>SPATIAL LEARNING STUDIO</strong></p>
-  <p>Step inside a concept. Change the conditions. Watch the world respond.</p>
+  <p><strong>FIRST-PERSON SPATIAL SCIENCE GAME</strong></p>
+  <p>Explore the lab. Touch the instruments. Change the outcome.</p>
   <p>
     <a href="https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml"><img src="https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg?branch=main" alt="Build and validation status"></a>
     <img src="https://img.shields.io/badge/Godot-4.8-478CBF?logo=godotengine&logoColor=white" alt="Godot 4.8">
@@ -16,205 +13,196 @@ Screenshots are published from the successful main-branch CI run.
   </p>
 </div>
 
+RIGOR XR is a local-first, first-person spatial science game built for **REALMS 2.0 · EDU-01 — XR-Based Virtual Exploration and Experiential Learning Lab**. Instead of looking at a parameter dashboard, the learner walks around a laboratory, reaches physical instrument controls, changes an experiment condition and runs the underlying science model. The lab then responds with a visible 3D consequence and a compact result readout.
+
+The desktop experience uses a body-height first-person camera, WASD movement, mouse look, animated work gloves, collision-bounded rooms, pickup/throw props and a breakable glass specimen. The Android build targets generic OpenXR controller interaction and teleportation. The project is built with Godot 4.8 and runs its bundled learning loop locally.
+
+## Gameplay at a glance
+
+- **Move inside the lab:** first-person movement and camera are active after entering a world. Room collision prevents walking through the walls.
+- **Interact with your hands:** use E or a captured-mouse click on physical switches and apparatus. The first-person work gloves animate when reaching for an object.
+- **Change the experiment physically:** each room has a 3D instrument console with plus/minus switches, Run and Reset. There are no visible sliders.
+- **See the result:** R or the physical green Run switch passes the current settings to the science adapter. The result updates the readout and model-driven apparatus.
+- **Handle props:** pick up a specimen crate or sample bottle; F throws the held object. A hard impact can shatter the sample into rigid-body fragments.
+
+The procedural environment and material work is intended to give the labs a grounded, industrial simulator atmosphere. It is not a photoreal GTA-scale asset pipeline, and no claim of AAA graphics is made.
+
+## Ten playable science rooms
+
+| World | Domain | What the player changes or explores |
+|---|---|---|
+| **City Under Rain** | Environmental science | Green infrastructure, hard surfaces and detention storage in a schematic stormwater model. |
+| **Bridge Builder** | Structural engineering | Span, applied load and material stiffness; watch the segmented beam deflect. |
+| **The Moving Swing** | Physics | Rope length, release angle and gravity; observe finite-amplitude pendulum motion. |
+| **Particle Playground** | Diffusion / life science | Diffusivity, chamber size and elapsed time; inspect the changing concentration field. |
+| **Reaction Kinetics** | Chemistry | Temperature in a source-bounded Arrhenius-style reaction-rate model. |
+| **The CO₂ Record** | Climate science | Choose a baseline year and compare NOAA atmospheric observations. |
+| **Earthquake Atlas** | Geoscience | Filter a USGS-ComCat-derived historical event catalogue by year and magnitude. |
+| **OpenFlume Flow** | Fluid mechanics | Select measured PIV gate conditions and inspect the source velocity profile. |
+| **Exoplanet Archive** | Astronomy | Filter a fixed NASA confirmed-planet snapshot by discovery year, method and planet size. |
+| **Battery Recovery** | Electrochemistry | Select a measured cell, conditioning state and available SOC trace to inspect OCV relaxation. |
+
 <p align="center">
-  <img src="docs/screenshots/00-expedition-dashboard.png" alt="RIGOR XR learning dashboard" width="100%">
+  <img src="assets/dashboard/world_city.svg" alt="City Under Rain world artwork" width="31%">
+  <img src="assets/dashboard/world_bridge.svg" alt="Bridge Builder world artwork" width="31%">
+  <img src="assets/dashboard/world_swing.svg" alt="The Moving Swing world artwork" width="31%">
+</p>
+<p align="center">
+  <img src="assets/dashboard/world_particles.svg" alt="Particle Playground world artwork" width="31%">
+  <img src="assets/dashboard/world_chemistry.svg" alt="Reaction Kinetics world artwork" width="31%">
+  <img src="assets/dashboard/world_climate.svg" alt="The CO2 Record world artwork" width="31%">
+</p>
+<p align="center">
+  <img src="assets/dashboard/world_earthquake.svg" alt="Earthquake Atlas world artwork" width="31%">
+  <img src="assets/dashboard/world_fluid.svg" alt="OpenFlume Flow world artwork" width="31%">
+  <img src="assets/dashboard/world_exoplanet.svg" alt="Exoplanet Archive world artwork" width="31%">
+  <img src="assets/dashboard/world_battery.svg" alt="Battery Recovery world artwork" width="31%">
 </p>
 
-RIGOR XR is a local-first XR learning prototype built for **REALMS 2.0 · EDU-01 — XR-Based Virtual Exploration and Experiential Learning Lab**. It replaces passive content consumption with short, guided challenges in which learners explore a 3D model, change meaningful variables, observe a computed response and demonstrate understanding.
+*These are original world-card illustrations, not screenshots of gameplay. Fresh desktop gameplay captures are produced by the CI screenshot job and attached to its run as an artifact.*
 
-The current build is deliberately focused: **four approachable learning worlds**, a consistent student journey, a device-local educator review and Windows / generic Android OpenXR builds.
+## Controls
 
-## At a glance
+### Windows desktop
 
-| | |
+| Input | Action |
 |---|---|
-| **Learning format** | Guided 3D exploration + parameter manipulation + 3-question understanding check |
-| **Worlds** | Environment, engineering, physics and life science |
-| **Runtime** | Godot 4.8 · GDScript |
-| **Platforms** | Windows desktop and generic Android ARM64 OpenXR debug build |
-| **Data model** | Local computation and device-local learning progress |
-| **Network dependency** | No account or cloud service is required for the core learning loop |
+| **W / A / S / D** | Walk inside the lab |
+| **Mouse movement** | Look around while pointer capture is active |
+| **Right mouse button** | Toggle pointer capture / release the cursor |
+| **Shift** | Sprint |
+| **Space** | Jump |
+| **E** or **left click** | Use the highlighted apparatus or instrument control |
+| **F** | Pick up the highlighted prop; press again to throw the held prop |
+| **R** | Run the current science model |
+| **Tab** | Open or close the world directory |
+| **F1** | Toggle the field guide |
+| **Esc** | Release the mouse cursor |
 
-## Explore the worlds
+When the cursor is released, click a control in the HUD. Right-click again to return to mouse-look mode.
 
-Each world turns a single learning goal into a visible, testable experience.
+### Android OpenXR
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/mission-monsoon_city.png" alt="City Under Rain 3D neighbourhood" width="100%">
-      <h3>01 · City Under Rain</h3>
-      <p>Design a neighbourhood for a heavy storm. Adjust rainfall, hard surfaces, green space, soil infiltration, drainage and water storage; inspect the modelled water balance and the 3D catchment.</p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/mission-beam.png" alt="Bridge Builder segmented beam and load apparatus" width="100%">
-      <h3>02 · Bridge Builder</h3>
-      <p>Change span, load and material stiffness. Watch a segmented I-section beam respond to the idealised bending model and compare the result with the measurement dial.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/mission-pendulum.png" alt="The Moving Swing pendulum apparatus" width="100%">
-      <h3>03 · The Moving Swing</h3>
-      <p>Change rope length, starting angle and gravity. Observe how the swing's motion and period respond to the finite-amplitude pendulum model.</p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/mission-diffusion.png" alt="Particle Playground diffusion chamber" width="100%">
-      <h3>04 · Particle Playground</h3>
-      <p>Explore how particles spread through a space. Change movement rate and elapsed time, then inspect the resulting 3D concentration field.</p>
-    </td>
-  </tr>
-</table>
+The generic OpenXR path uses controller laser interaction and teleportation. Aim at a marked floor surface and use the trigger to teleport; aim at an interactable apparatus to activate it. Trigger interaction can pick up and throw grabbable props, and the grip-click action provides an alternate grab/release input. Physical controller and headset behaviour still needs testing on the exact target headset/runtime.
 
-<details>
-  <summary><strong>See the learning hub and world directory</strong></summary>
-  <br>
-  <p><img src="docs/screenshots/01-research-campus.png" alt="Walkable RIGOR XR learning campus" width="100%"></p>
-  <p><img src="docs/screenshots/02-mission-directory.png" alt="Four-world learning directory" width="100%"></p>
-</details>
-
-## Look and feel
-
-The dashboard uses original illustrated world panels and compact floating controls. Inside a world, a darker industrial stage uses procedural concrete/steel materials, practical amber lighting, service gantries and apparatus-specific fabricated detail. The art direction targets a moody, early-console-era urban atmosphere with readable silhouettes and restrained effects; it is not a photoreal or GTA-scale asset pipeline.
-
-## The learning loop
-
-```mermaid
-flowchart LR
-    A["Explore the 3D world"] --> B["Change a condition"]
-    B --> C["Run the local model"]
-    C --> D["Observe the 3D response"]
-    D --> E["Answer 3 concept questions"]
-    E --> F["Save progress locally"]
-    F --> A
-```
-
-- **Manipulate, don't just watch.** Learners tune controls and choose a tap-to-lock prediction, then watch the apparatus respond.
-- **Check understanding.** Each world has three contextual questions, feedback and retry; mastery is recorded after all three are correct.
-- **Review learning evidence.** The educator view summarises completion, scores, learner predictions/settings where applicable, responses and attempt counts on the device.
-- **Keep the core local.** The learning flow and bundled calculations do not require a remote service.
-
-## Build and validation pipeline
-
-The repository uses GitHub Actions to validate the Godot project, produce distributable builds and capture repeatable desktop evidence.
+## The gameplay loop
 
 ```mermaid
 flowchart TD
-    A["Push / Pull request"] --> B["Godot 4.8 project import"]
-    B --> C["Automated application & model tests"]
-    C --> D["Windows x86_64 export"]
-    C --> E["Android ARM64 OpenXR debug APK"]
-    C --> F["Software-rendered screenshot capture"]
-    D --> G["Checksums + CI artifacts"]
-    E --> G
-    F --> H["Screenshot gallery published to docs/screenshots"]
+    A["Enter a science room"] --> B["Walk to the instrument console"]
+    B --> C["Change one or more physical controls"]
+    C --> D["Run the science model"]
+    D --> E["Watch the apparatus respond"]
+    E --> F["Inspect the consequence"]
+    F --> G["Try another condition"]
+    G --> B
 ```
 
-**Live evidence:** [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) · [Latest main-branch commits](https://github.com/kv-creates/rigor-xr/commits/main)
+The compact HUD shows the current world, essential controls, model status and consequence. The optional understanding check appears after a successful run; progress and educator review records are saved locally on the device.
 
-### Download the latest builds
+## Build and validation
 
-Open the [latest successful validation run](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Amain) and download the relevant artifact:
+GitHub Actions validates the Godot project and builds the platform packages.
+
+| Job | What it checks |
+|---|---|
+| **Godot smoke tests** | Project import, catalogue and scenario tests, science-adapter execution, player/camera placement, hand controls, prop interaction and learning flow. |
+| **Windows desktop export** | Windows x86_64 executable, PCK and SHA-256 checksums. |
+| **Android OpenXR export** | Generic ARM64 debug APK, package identity, signature and OpenXR payload. |
+| **Screenshot capture** | Dashboard, campus and first-person views of the ten worlds using software rendering. |
+
+**Live evidence:** [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) · [Pull requests](https://github.com/kv-creates/rigor-xr/pulls) · [Latest commits](https://github.com/kv-creates/rigor-xr/commits/main)
+
+### Download builds
+
+Open the relevant successful workflow run and download its artifact:
 
 | Artifact | Contents |
 |---|---|
-| `RIGOR-XR-Windows-x86_64` | Windows executable, PCK and SHA-256 checksums |
-| `RIGOR-XR-Android-OpenXR-ARM64-debug` | Generic Android OpenXR ARM64 debug APK and checksum |
-| `RIGOR-XR-Desktop-App-Screenshots` | Screenshots captured by the CI desktop session |
+| `RIGOR-XR-Windows-x86_64` | Windows executable, PCK and checksums |
+| `RIGOR-XR-Android-OpenXR-ARM64-debug` | Generic Android OpenXR debug APK and checksum |
+| `RIGOR-XR-Desktop-App-Screenshots` | Captured dashboard, campus and first-person world screenshots |
 
-GitHub Actions artifacts follow the repository's artifact-retention policy; they are build outputs, not permanent release assets.
+Artifacts follow the repository's retention policy; they are build outputs, not permanent release assets.
 
 ## Run locally
 
 ### Requirements
 
-- Godot **4.8.0** and the matching export templates for local exports.
-- Windows desktop: Windows x86_64.
-- Android OpenXR: JDK 17, Android SDK/NDK and an ARM64 Android OpenXR runtime for device execution.
+- Godot **4.8.0**.
+- Matching Godot export templates for local exports.
+- Android export: JDK 17, Android SDK/NDK and an ARM64 Android OpenXR runtime for device execution.
 
-### Open in Godot
+### Open the project
 
 1. Clone the repository.
-2. Open the project folder in Godot 4.8.0 and allow the editor import to finish.
-3. Run the main scene: `scenes/app_root.tscn`.
+2. Open the project folder in Godot 4.8.0 and let the editor import finish.
+3. Run `scenes/app_root.tscn`.
 
-### Run automated checks
+### Run the automated suite
 
 ```bash
 godot --headless --xr-mode off --editor --path . --quit
 godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 ```
 
-### Windows desktop controls
+### Export
 
-| Input | Action |
-|---|---|
-| W / A / S / D | Move |
-| Shift | Sprint |
-| Space | Step / jump |
-| Hold right mouse + move | Look around |
-| E | Interact |
-| Tab | Open / close the learning-world directory |
-| Esc | Release the mouse cursor |
+Use the included `export_presets.cfg` presets or the GitHub Actions workflow for repeatable Windows and Android builds.
 
-### Android OpenXR
+## Science and product boundaries
 
-The CI package is a **generic ARM64 debug APK**. Install it only on a compatible Android OpenXR device/runtime. For example, with USB debugging enabled:
+RIGOR XR is a learning game/prototype, not a professional engineering, flood-modelling, climate-forecasting, earthquake-warning, battery-diagnostics or chemical-safety tool.
 
-```bash
-adb install -r RIGOR-XR.apk
-```
+- **City Under Rain** is a schematic one-hectare catchment model, not a surveyed neighbourhood or calibrated flood forecast.
+- **Bridge Builder** uses an idealised elastic-beam model. It is not a structural design or safety assessment.
+- **The Moving Swing** models finite-amplitude pendulum motion; friction and rope elasticity are not included.
+- **Particle Playground** visualises a calculated diffusion concentration field, not individually tracked molecules.
+- **Reaction Kinetics** uses a fitted reaction-rate model; its chamber is schematic and is not a live chemical process.
+- **The CO₂ Record** compares NOAA observations. It does not produce a climate projection.
+- **Earthquake Atlas** explores a fixed historical event snapshot. It does not predict earthquakes or provide a hazard warning.
+- **OpenFlume Flow** uses measured PIV profile samples; source sample order is not converted into a fabricated physical coordinate.
+- **Exoplanet Archive** explores a fixed NASA catalogue snapshot. The illustrative 3D planet index is not to scale or an orbital-mechanics simulation.
+- **Battery Recovery** displays source-measured OCV relaxation traces. It does not estimate battery safety, state of health or remaining useful life.
 
-The generic build does not bundle vendor-specific passthrough extensions. Passthrough availability, controller ergonomics, thermal behaviour and headset frame rate must be checked on the exact target device.
-
-## Product boundaries
-
-RIGOR XR is a learning prototype, not a production LMS or a professional engineering / flood-modelling tool.
-
-- **City Under Rain** is a schematic one-hectare educational catchment model, not a surveyed neighbourhood or calibrated flood forecast.
-- **Bridge Builder** uses an idealised elastic-beam model; it is not a structural design or safety assessment.
-- **The Moving Swing** is an idealised pendulum model; friction and rope elasticity are not represented.
-- **Particle Playground** visualises a calculated diffusion field; it is not a live microscopic recording.
-- **Educator review** is device-local. Named learner accounts, class rosters, multi-device synchronisation and cloud reporting are not implemented.
-- **XR validation** in CI confirms Android packaging and OpenXR payload structure. It does not prove a physical headset session, controller comfort, passthrough or device-specific performance.
+The core learning loop is local-first. No account or cloud service is required for the bundled models. The generic Android package is not vendor-customised; headset comfort, thermal performance, frame rate, passthrough and controller ergonomics must be checked on the target hardware.
 
 ## Repository map
 
 ```text
 .
-├── assets/branding/       App identity and icon
-├── data/experimental/     Preserved research datasets for internal science engines/tests
-├── docs/                  Product, architecture, build, QA and science documentation
+├── assets/
+│   ├── branding/          App identity and icon
+│   └── dashboard/         Original artwork for ten science rooms
+├── data/experimental/     Preserved source datasets used by the science engines
+├── docs/                  Product, architecture, build, QA and science notes
 ├── scenes/                Godot scene entry points
 ├── scripts/
-│   ├── app/               App composition and navigation
-│   ├── campus/            Learning hub and world navigation
-│   ├── catalog/           Four curated learning-world definitions
+│   ├── app/               Application composition and navigation
+│   ├── campus/            Walkable learning hub and world portals
+│   ├── catalog/           Ten world definitions and scenario decks
 │   ├── core/              Local progress and shared systems
-│   ├── lab/               3D learning stage and apparatus
-│   ├── science/           Local model calculations and retained research engines
-│   ├── ui/                Dashboard, world controls and assessments
-│   └── xr/                OpenXR session and controller interaction
-├── tests/                 Automated application, model and screenshot checks
-├── .github/workflows/     CI validation, exports and screenshot publishing
+│   ├── lab/               First-person labs, apparatus and breakable props
+│   ├── player/             Desktop first-person movement and hand interaction
+│   ├── science/            Local models and source-data adapters
+│   ├── ui/                Compact HUD, directory and assessment
+│   └── xr/                OpenXR session, teleport and controller interaction
+├── tests/                 Automated model, gameplay and screenshot checks
+├── .github/workflows/     CI validation and platform exports
 ├── export_presets.cfg     Windows and Android export configuration
 └── project.godot          Godot project configuration
 ```
 
-### About the research archive
-
-The `data/experimental/` directory and parts of the science adapter preserve sourced datasets and regression checks from an earlier research catalogue. They are **not** nine additional student-facing worlds in the current product. The current learner catalogue is the four worlds shown above. The archive is kept so its provenance, licences and internal validation are not silently discarded; see [Open Data Sources](docs/OPEN_DATA_SOURCES.md) and [Scientific Models](docs/SCIENTIFIC_MODELS.md).
-
 ## Documentation
 
-- [Product architecture](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Student quick start](docs/USER_GUIDE.md)
 - [Windows and Android build guide](docs/BUILD_WINDOWS_ANDROID.md)
 - [QA and release boundaries](docs/QA_RELEASE.md)
-- [Current learning-world models](docs/SCIENTIFIC_MODELS.md)
-- [Research archive provenance and licences](docs/OPEN_DATA_SOURCES.md)
+- [Scientific models](docs/SCIENTIFIC_MODELS.md)
+- [Open data sources and licences](docs/OPEN_DATA_SOURCES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 
-The application source is released under the [MIT License](LICENSE). Third-party datasets and materials retain their own licences and attribution requirements; see the relevant source README, licence file and [third-party notices](THIRD_PARTY_NOTICES.md).
+The application source is released under the [MIT License](LICENSE). External datasets and source materials retain their own licences and attribution requirements; see the relevant data directory, [open-data source notes](docs/OPEN_DATA_SOURCES.md) and [third-party notices](THIRD_PARTY_NOTICES.md).

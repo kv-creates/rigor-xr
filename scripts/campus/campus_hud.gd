@@ -61,7 +61,7 @@ func _build() -> void:
     brand.add_child(_label("RIGOR  /  SPATIAL LEARNING STUDIO", 14, TEXT, true))
     _status = _label("LEARN BY EXPLORING, BUILDING AND TESTING", 9, CYAN, true)
     brand.add_child(_status)
-    _room_count = _label("00 / 04 WORLDS EXPLORED", 8, MUTED)
+    _room_count = _label("00 / %02d WORLDS EXPLORED" % _world_total, 8, MUTED)
     brand.add_child(_room_count)
 
     var controls_panel := _panel(Vector2(286, 70), Vector2(-308, 18), true)
@@ -70,7 +70,7 @@ func _build() -> void:
     controls.add_theme_constant_override("separation", 4)
     controls_panel.add_child(controls)
     controls.add_child(_label("MOVE THROUGH THE WORLD", 9, CYAN, true))
-    controls.add_child(_label("WASD MOVE   /   RIGHT MOUSE LOOK", 9, TEXT))
+    controls.add_child(_label("WASD MOVE   /   MOUSE LOOK", 9, TEXT))
     controls.add_child(_label("E INTERACT   /   TAB DIRECTORY", 9, MUTED))
 
     var menu_button := _button("LEARNING WORLDS   [ TAB ]", true)

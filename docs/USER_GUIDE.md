@@ -1,65 +1,71 @@
-# RIGOR XR — student quick start
+# RIGOR XR — player quick start
 
-RIGOR XR is a guided spatial learning studio. Choose a world, explore its 3D apparatus, change a condition, run the model and complete the understanding check.
+RIGOR XR is a first-person spatial science game. Enter a laboratory, walk around the apparatus, use physical controls on the instrument bench and run the local science model to see what changes.
 
-## 1. Start at the learning hub
+## 1. Enter a laboratory
 
-Launch the application. The dashboard introduces the featured world and provides access to the four-world directory and the educator view.
-
-The current learning worlds are:
-
-- **City Under Rain** — redesign a neighbourhood catchment for heavy rainfall.
-- **Bridge Builder** — see how a beam bends when its span, load or stiffness changes.
-- **The Moving Swing** — explore the motion of a pendulum.
-- **Particle Playground** — observe a calculated diffusion field.
+Launch the app into the learning hub. Open the world directory with **Tab**, select one of the ten rooms, or walk up to a marked portal and press **E**. The lab camera is attached to the player; you are inside the room rather than looking at an orbit-camera preview.
 
 ## 2. Desktop controls
 
 | Input | Action |
 |---|---|
-| W / A / S / D | Move |
+| W / A / S / D | Move inside the lab |
+| Mouse movement | Look around while pointer capture is active |
+| Right mouse button | Toggle pointer capture / release the cursor |
 | Shift | Sprint |
-| Space | Step / jump |
-| Hold right mouse and move | Look around |
-| E | Interact with a nearby world / control |
-| Tab | Open or close the world directory |
+| Space | Jump |
+| E or left click | Use the highlighted instrument switch or apparatus |
+| F | Pick up the highlighted prop; press again to throw it |
+| R | Run the current science model |
+| Tab | Open or close the learning-world directory |
+| F1 | Toggle the field guide |
 | Esc | Release the mouse cursor |
 
-The world inspection camera is used when appropriate inside the learning stage. Return to the hub through the in-app exit/navigation control.
+Right-click once to switch into mouse-look mode. Right-click again or press Esc to release the pointer so you can use the HUD. The small HUD displays the current world, essential controls and model consequence.
 
-## 3. Run a learning activity
+## 3. Change and run an experiment
 
-1. Enter a world from the directory.
-2. Read the learning goal and inspect the 3D apparatus.
-3. Change the available conditions. Each control includes its unit or a plain-language description.
-4. Run the activity.
-5. Watch the 3D scene respond to the local calculation.
-6. Read the result and the model boundary note.
-7. Complete the three-question understanding check.
+1. Walk to the instrument console.
+2. Aim at a physical **+** or **−** switch and press E / left click.
+3. Watch the numeric readout on the console change. Some measured datasets have discrete source conditions; those controls step only through available records.
+4. Press the physical green **RUN** switch or press **R**.
+5. Watch the apparatus respond and read the consequence panel.
+6. Change another condition and run again to compare outcomes.
 
-A question can be retried after feedback. World mastery is marked complete when all three questions are answered correctly.
+There are no on-screen parameter sliders and no prediction-lock gate before a model run. The result always uses the values currently displayed on the physical instrument console.
 
-## 4. Review progress
+## 4. Explore and handle props
 
-The educator view is available from the dashboard. It summarises device-local completion and question results, including attempts. It is intended for a shared prototype device.
+Each room includes a movable specimen crate and a breakable sample bottle. Aim at a prop and press **E** or left click to pick it up. Press **F** to throw the held object. A hard impact can break the glass sample into physics-driven fragments.
+
+The first-person work gloves animate when the player reaches for an interactable. The environment is designed for bounded movement within the lab; collision walls prevent walking out of the room.
+
+## 5. The ten learning rooms
+
+- **City Under Rain** — explore green infrastructure, hard surfaces and detention storage in a schematic stormwater model.
+- **Bridge Builder** — change bridge span, load and material stiffness and watch the segmented beam deflect.
+- **The Moving Swing** — explore pendulum length, release angle and gravity.
+- **Particle Playground** — change diffusion rate, chamber size and elapsed time.
+- **Reaction Kinetics** — explore how temperature affects a source-bounded reaction-rate model.
+- **The CO₂ Record** — compare NOAA atmospheric observations against a selected baseline year.
+- **Earthquake Atlas** — filter a fixed USGS-ComCat-derived catalogue snapshot.
+- **OpenFlume Flow** — inspect source-measured PIV velocity profiles across recorded gate conditions.
+- **Exoplanet Archive** — filter a fixed NASA confirmed-planet snapshot and view representative catalogue records.
+- **Battery Recovery** — select a cell, conditioning mode and available SOC trace to inspect measured OCV relaxation.
+
+## 6. Understanding check and educator view
+
+After a successful model run, a short three-question understanding check can be completed using what you observed. A wrong answer can be retried after feedback. Progress and responses are stored locally on the device. The educator view summarises device-local completion and evidence.
 
 **Not implemented:** named learner accounts, class rosters, multi-device synchronisation, cloud storage or a remote teacher portal. Progress is not automatically uploaded.
 
-## 5. Android OpenXR
+## 7. Android OpenXR
 
-The repository provides a generic Android ARM64 OpenXR debug APK. Install it on a compatible headset/runtime with developer mode and USB debugging enabled. Use the headset's tracked view and controllers to interact with the spatial interface.
+The generic Android ARM64 OpenXR debug APK supports controller-ray selection and teleportation. Aim at an interactable and use the controller trigger. Aim at a marked floor and use the trigger to teleport. Trigger interaction can pick up / throw grabbable props; the grip-click action is also supported for grab/release.
 
-The generic APK is not a device-certified release. Test controller tracking, reachable UI placement, text readability, teleport comfort and sustained performance on the actual target headset.
+This is not a device-certified release. Test head and controller tracking, text readability, interaction reach, teleport comfort, sustained frame rate and thermals on the exact headset/runtime. The generic package does not bundle vendor-specific passthrough extensions.
 
-### Passthrough
+## 8. Learning model boundaries
 
-RIGOR checks runtime capability before enabling passthrough. A generic Android build does not include vendor-specific passthrough extensions or grant vendor camera permissions. A headset may require an additional vendor plugin and device-specific build. The project does not claim spatial anchors, room scanning, scene reconstruction or real-world occlusion.
-
-## 6. Learning model boundaries
-
-- City Under Rain is a schematic one-hectare educational water-balance model, not a local flood forecast.
-- Bridge Builder is an idealised elastic-beam model, not structural engineering advice.
-- The Moving Swing omits friction and rope elasticity.
-- Particle Playground displays a computed concentration field, not a microscopic recording.
-
-Read the world-specific result notes and [Scientific Models](SCIENTIFIC_MODELS.md) before interpreting outputs as real-world measurements.
+RIGOR XR is an educational game, not a professional engineering, hydrology, climate, earthquake, battery or chemical-safety tool. NOAA, USGS, OpenFlume, NASA and battery worlds explore fixed bundled source snapshots; they are not live feeds. Read [Scientific Models](SCIENTIFIC_MODELS.md) and [Open Data Sources](OPEN_DATA_SOURCES.md) before interpreting outputs as measurements or forecasts.

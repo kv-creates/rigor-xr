@@ -182,7 +182,7 @@ func _build_hero() -> Control:
     copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     copy.add_theme_constant_override("separation", 7)
     row.add_child(copy)
-    copy.add_child(_eyebrow("SPATIAL LEARNING · 4 WORLDS"))
+    copy.add_child(_eyebrow("SPATIAL LEARNING · 10 WORLDS"))
     var headline := _label("MAKE THE WORLD\nMOVE.", 29, TEXT_MAIN, true)
     headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     copy.add_child(headline)
@@ -494,6 +494,20 @@ func _educator_model_note(mission_id: StringName) -> String:
             return "Ideal finite-amplitude pendulum. Friction, rope elasticity and real-world measurement noise are not modelled."
         &"diffusion":
             return "Calculated Fickian concentration field. The visual shows a concentration profile, not individually tracked molecules."
+        &"reaction_landscape":
+            return "Arrhenius-style reaction-kinetics fit to a sourced rate table. The chamber is schematic, not a live chemical process or safety prediction."
+        &"climate_co2":
+            return "NOAA station and global marine-surface monthly observations. The world is a measurement comparison, not a climate forecast."
+        &"earthquake_catalog":
+            return "USGS-ComCat-derived historical event snapshot. Catalogue patterns are not an earthquake prediction or hazard forecast."
+        &"openflume_piv":
+            return "Measured OpenFlume PIV velocity profiles. The source condition code and source-reported standard deviation are preserved."
+        &"exoplanet_population":
+            return "NASA Exoplanet Archive PSCompPars snapshot. It is a selected catalogue sample, not an unbiased census or orbital simulation."
+        &"battery_ocv":
+            return "Source-measured 24-hour open-circuit-voltage relaxation traces. This is not a battery safety, state-of-health or remaining-life estimate."
+        &"reaction_landscape":
+            return "Arrhenius-style reaction-kinetics fit to a sourced rate table. The chamber is schematic and is not a live chemical process or safety prediction."
     return "Educational model. Review the in-world assumptions before applying it outside the lesson."
 
 

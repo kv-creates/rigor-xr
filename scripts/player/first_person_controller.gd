@@ -5,13 +5,14 @@ signal interact_target_changed(target: Object)
 signal interact_requested(target: Object)
 signal mission_library_requested
 signal field_guide_requested
+signal run_requested
 
-@export var walk_speed := 3.6
-@export var sprint_speed := 5.6
-@export var acceleration := 16.0
+@export var walk_speed := 3.8
+@export var sprint_speed := 5.8
+@export var acceleration := 18.0
 @export var jump_velocity := 4.2
-@export var mouse_sensitivity := 0.0022
-@export var interaction_distance := 4.5
+@export var mouse_sensitivity := 0.0019
+@export var interaction_distance := 4.2
 
 var _camera: Camera3D
 var _interaction_ray: RayCast3D
@@ -19,34 +20,46 @@ var _control_enabled := true
 var _look_enabled := true
 var _last_interaction_target: Object
 var _gravity := 9.8
-var _pitch := -0.04
+var _pitch := -0.025
+var _left_hand: Node3D
+var _right_hand: Node3D
+var _hand_tween: Tween
+var _head_bob_time := 0.0
+var _camera_rest_position := Vector3(0.0, 1.68, 0.0)
+var _held_body: RigidBody3D
+var _held_body_parent: Node
+var _held_collision_layer := 0
+var _held_collision_mask := 0
 
 
 func _ready() -> void:
-    floor_snap_length = 0.2
+    floor_snap_length = 0.24
     floor_max_angle = deg_to_rad(48.0)
+    floor_stop_on_slope = true
     _ensure_input_actions()
 
     var capsule := CollisionShape3D.new()
     capsule.name = "BodyCollider"
     var shape := CapsuleShape3D.new()
-    shape.radius = 0.34
-    shape.height = 1.72
+    shape.radius = 0.32
+    shape.height = 1.76
     capsule.shape = shape
-    capsule.position.y = 0.86
+    capsule.position.y = 0.88
+    collision_layer = 1
+    collision_mask = 3
     add_child(capsule)
 
     _camera = Camera3D.new()
     _camera.name = "FirstPersonCamera"
-    _camera.position = Vector3(0.0, 1.57, 0.0)
+    _camera.position = _camera_rest_position
     _camera.current = true
-    _camera.fov = 76.0
-    _camera.near = 0.06
-    _camera.far = 100.0
+    _camera.fov = 86.0
+    _camera.near = 0.045
+    _camera.far = 140.0
     add_child(_camera)
 
     _interaction_ray = RayCast3D.new()
-    _interaction_ray.name = "InteractionRay"
+    _interaction_ray.name = "HandReachRay"
     _interaction_ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
     _interaction_ray.collision_mask = 2
     _interaction_ray.collide_with_areas = true
@@ -54,8 +67,8 @@ func _ready() -> void:
     _interaction_ray.enabled = true
     _camera.add_child(_interaction_ray)
 
+    _build_hands()
     add_to_group("rigor_player")
-    _camera.current = true
 
 
 func get_camera() -> Camera3D:
@@ -71,6 +84,21 @@ func set_control_enabled(enabled: bool) -> void:
         _set_interaction_target(null)
 
 
+func begin_first_person() -> void:
+    visible = true
+    set_control_enabled(true)
+    if is_instance_valid(_camera):
+        _camera.current = true
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func end_first_person() -> void:
+    if is_instance_valid(_held_body):
+        _release_held_body(false)
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    set_control_enabled(false)
+
+
 func is_control_enabled() -> bool:
     return _control_enabled
 
@@ -81,9 +109,13 @@ func place_at(position: Vector3, facing: Vector3 = Vector3(0.0, 0.0, -1.0)) -> v
     if flat_facing.length_squared() > 0.0001:
         flat_facing = flat_facing.normalized()
         rotation.y = atan2(-flat_facing.x, -flat_facing.z)
-    _pitch = 0.0
-    _camera.rotation.x = _pitch
+    _pitch = -0.025
+    if is_instance_valid(_camera):
+        _camera.rotation.x = _pitch
+        _camera.position = _camera_rest_position
+        _camera.current = true
     velocity = Vector3.ZERO
+    _head_bob_time = 0.0
     reset_physics_interpolation()
 
 
@@ -95,12 +127,20 @@ func _physics_process(delta: float) -> void:
         velocity.y -= _gravity * delta
     elif Input.is_action_just_pressed("rigor_jump"):
         velocity.y = jump_velocity
+    else:
+        velocity.y = minf(velocity.y, 0.0)
 
     var focus_owner := get_viewport().gui_get_focus_owner()
     var typing := focus_owner is LineEdit or focus_owner is TextEdit
     var input_vector := Vector2.ZERO
     if not typing:
         input_vector = Input.get_vector("rigor_move_left", "rigor_move_right", "rigor_move_forward", "rigor_move_back")
+        # Physical-key fallback keeps movement reliable if a saved InputMap is
+        # missing or a keyboard layout does not expose the expected action.
+        if input_vector.length_squared() < 0.001:
+            input_vector.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+            input_vector.y = float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+            input_vector = input_vector.limit_length(1.0)
 
     var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
     var world_direction := (global_basis * local_direction).normalized()
@@ -111,7 +151,9 @@ func _physics_process(delta: float) -> void:
     if world_direction.length_squared() < 0.001:
         velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+
     move_and_slide()
+    _update_head_bob(delta, input_vector)
 
     _interaction_ray.force_raycast_update()
     var target: Object = null
@@ -122,27 +164,102 @@ func _physics_process(delta: float) -> void:
     _set_interaction_target(target)
 
     if not typing and Input.is_action_just_pressed("rigor_interact") and target != null:
-        interact_requested.emit(target)
+        _use_hand(target, false)
 
     if not typing and Input.is_action_just_pressed("rigor_mission_library"):
         mission_library_requested.emit()
     if not typing and Input.is_action_just_pressed("rigor_field_guide"):
         field_guide_requested.emit()
+    if not typing and Input.is_action_just_pressed("rigor_grab"):
+        if is_instance_valid(_held_body):
+            _release_held_body(true)
+        elif target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
+            _grab_body(target as RigidBody3D)
+    if not typing and Input.is_action_just_pressed("rigor_run_model"):
+        run_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
     if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        else:
+            mission_library_requested.emit()
         return
+
     if not _control_enabled or not _look_enabled:
         return
-    if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (event as InputEventMouseButton).pressed else Input.MOUSE_MODE_VISIBLE
+
+    if event is InputEventMouseButton:
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
+            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+        elif mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+            if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+                _interaction_ray.force_raycast_update()
+                if _interaction_ray.is_colliding():
+                    var collider := _interaction_ray.get_collider()
+                    if collider is Node and (collider as Node).is_in_group("rigor_interactable"):
+                        _use_hand(collider, true)
+
     if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
         var motion := event as InputEventMouseMotion
         rotation.y -= motion.relative.x * mouse_sensitivity
-        _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-78.0), deg_to_rad(78.0))
+        _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-82.0), deg_to_rad(78.0))
         _camera.rotation.x = _pitch
+
+
+func _use_hand(target: Object, right_hand: bool) -> void:
+    if target == null:
+        return
+    if target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
+        _grab_body(target as RigidBody3D)
+        _animate_hand(right_hand)
+        return
+    interact_requested.emit(target)
+    _animate_hand(right_hand)
+
+
+func _grab_body(body: RigidBody3D) -> void:
+    if not is_instance_valid(body) or is_instance_valid(_held_body):
+        return
+    _held_body = body
+    _held_body_parent = body.get_parent()
+    _held_collision_layer = body.collision_layer
+    _held_collision_mask = body.collision_mask
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    body.freeze = true
+    body.collision_layer = 0
+    body.collision_mask = 0
+    body.reparent(_camera, true)
+    body.position = Vector3(0.28, -0.26, -0.92)
+    body.rotation = Vector3.ZERO
+    _animate_hand(true)
+
+
+func _release_held_body(throw: bool) -> void:
+    if not is_instance_valid(_held_body):
+        _held_body = null
+        _held_body_parent = null
+        return
+    var body := _held_body
+    var parent := _held_body_parent
+    _held_body = null
+    _held_body_parent = null
+    if is_instance_valid(parent):
+        body.reparent(parent, true)
+    else:
+        body.reparent(get_tree().current_scene, true)
+    body.collision_layer = _held_collision_layer
+    body.collision_mask = _held_collision_mask
+    body.freeze = false
+    body.sleeping = false
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    if throw:
+        var launch_direction := -_camera.global_basis.z
+        body.apply_central_impulse(launch_direction * 6.5 + Vector3.UP * 1.6)
 
 
 func _set_interaction_target(target: Object) -> void:
@@ -150,6 +267,101 @@ func _set_interaction_target(target: Object) -> void:
         return
     _last_interaction_target = target
     interact_target_changed.emit(target)
+
+
+func _build_hands() -> void:
+    _left_hand = _make_hand("LeftReachHand", -1.0)
+    _right_hand = _make_hand("RightReachHand", 1.0)
+
+
+func _make_hand(hand_name: String, side: float) -> Node3D:
+    var hand := Node3D.new()
+    hand.name = hand_name
+    hand.position = Vector3(side * 0.34, -0.63, -0.64)
+    hand.rotation_degrees = Vector3(-5.0, side * -6.0, side * -3.0)
+    _camera.add_child(hand)
+
+    var sleeve_material := StandardMaterial3D.new()
+    sleeve_material.albedo_color = Color("#29383A")
+    sleeve_material.roughness = 0.92
+    var glove_material := StandardMaterial3D.new()
+    glove_material.albedo_color = Color("#8F9A86")
+    glove_material.roughness = 0.94
+
+    # Rounded workwear cuffs replace the old rectangular forearm blocks.
+    var sleeve := MeshInstance3D.new()
+    sleeve.name = "WorkwearSleeve"
+    var sleeve_mesh := CylinderMesh.new()
+    sleeve_mesh.top_radius = 0.050
+    sleeve_mesh.bottom_radius = 0.067
+    sleeve_mesh.height = 0.30
+    sleeve_mesh.radial_segments = 12
+    sleeve.mesh = sleeve_mesh
+    sleeve.material_override = sleeve_material
+    sleeve.rotation_degrees.x = 90.0
+    sleeve.position = Vector3(0.0, 0.0, 0.075)
+    hand.add_child(sleeve)
+
+    # A compact palm sits just beyond the cuff, with distinct fingers and a thumb.
+    var palm := MeshInstance3D.new()
+    palm.name = "GripGlove"
+    var palm_mesh := SphereMesh.new()
+    palm_mesh.radius = 0.070
+    palm_mesh.height = 0.125
+    palm.mesh = palm_mesh
+    palm.material_override = glove_material
+    palm.position = Vector3(0.0, -0.005, -0.115)
+    hand.add_child(palm)
+
+    for finger_index in range(4):
+        var finger := MeshInstance3D.new()
+        finger.name = "GloveFinger_%02d" % finger_index
+        var finger_mesh := CapsuleMesh.new()
+        finger_mesh.radius = 0.015
+        finger_mesh.height = 0.072
+        finger.mesh = finger_mesh
+        finger.material_override = glove_material
+        finger.position = Vector3(-0.043 + float(finger_index) * 0.029, -0.060, -0.177)
+        finger.rotation_degrees.x = -7.0
+        hand.add_child(finger)
+
+    var thumb := MeshInstance3D.new()
+    thumb.name = "GloveThumb"
+    var thumb_mesh := CapsuleMesh.new()
+    thumb_mesh.radius = 0.018
+    thumb_mesh.height = 0.077
+    thumb.mesh = thumb_mesh
+    thumb.material_override = glove_material
+    thumb.position = Vector3(side * -0.073, -0.037, -0.145)
+    thumb.rotation_degrees = Vector3(12.0, 0.0, side * -42.0)
+    hand.add_child(thumb)
+    return hand
+
+
+func _animate_hand(right_hand: bool) -> void:
+    var hand := _right_hand if right_hand else _left_hand
+    if not is_instance_valid(hand):
+        return
+    if is_instance_valid(_hand_tween):
+        _hand_tween.kill()
+    var rest := Vector3(0.34 if right_hand else -0.34, -0.63, -0.64)
+    var reach := Vector3(0.22 if right_hand else -0.22, -0.42, -1.02)
+    _hand_tween = create_tween()
+    _hand_tween.tween_property(hand, "position", reach, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    _hand_tween.tween_interval(0.05)
+    _hand_tween.tween_property(hand, "position", rest, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _update_head_bob(delta: float, input_vector: Vector2) -> void:
+    if not is_instance_valid(_camera):
+        return
+    if input_vector.length_squared() > 0.01 and is_on_floor():
+        var speed_factor := 1.0 if Input.is_action_pressed("rigor_sprint") else 0.72
+        _head_bob_time += delta * 9.0 * speed_factor
+        _camera.position.y = _camera_rest_position.y + sin(_head_bob_time) * 0.018 * speed_factor
+        _camera.position.x = _camera_rest_position.x + cos(_head_bob_time * 0.5) * 0.008
+    else:
+        _camera.position = _camera.position.lerp(_camera_rest_position, minf(delta * 8.0, 1.0))
 
 
 func _ensure_input_actions() -> void:
@@ -162,6 +374,8 @@ func _ensure_input_actions() -> void:
     _add_key_action("rigor_interact", KEY_E)
     _add_key_action("rigor_mission_library", KEY_TAB)
     _add_key_action("rigor_field_guide", KEY_F1)
+    _add_key_action("rigor_run_model", KEY_R)
+    _add_key_action("rigor_grab", KEY_F)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
