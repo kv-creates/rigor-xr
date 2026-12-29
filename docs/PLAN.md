@@ -2,7 +2,7 @@
 
 **Audit date:** 30 December 2026 (Asia/Kolkata)  
 **Main baseline:** `main` @ `6625280c738774f10c7d2c9b56f4000c7742b60f`  
-**Current status:** Step 0 audit is merged. Step 1 Chemistry is in active implementation on draft PR #17; the furnished room, live integration and learning loop are in progress, but the wing is not yet accepted as complete.
+**Current status:** Step 0 audit is merged. Step 1 Chemistry source, live integration and automated Windows/Android export all pass on draft PR #17 (workflow run `52608989664`). The wing is not yet accepted as fully device-ready: exported-Windows hands-on QA and a real OpenXR headset session remain open.
 
 ## Product direction
 
