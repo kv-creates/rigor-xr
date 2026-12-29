@@ -561,6 +561,11 @@ func _test_application_flow() -> void:
         _check(crate != null and crate.is_in_group("rigor_grabbable"), "Every lab should include a movable physics prop.")
         _check(breakable != null and breakable.is_in_group("rigor_grabbable"), "Every lab should include a breakable, hand-grabbable sample.")
         _check(player.get("_left_hand") is Node3D and player.get("_right_hand") is Node3D, "The first-person body should render animated glove hands.")
+        var left_glove_hand := player.get("_left_hand") as Node3D
+        var glove_palm := left_glove_hand.get_node_or_null("GripGlove") as MeshInstance3D if left_glove_hand != null else null
+        var glove_material := glove_palm.material_override as StandardMaterial3D if glove_palm != null else null
+        _check(glove_material != null and glove_material.albedo_color.b > glove_material.albedo_color.r * 2.0, "First-person lab gloves must use the blue protective-glove material.")
+        _check(left_glove_hand != null and left_glove_hand.get_node_or_null("GloveFingerRig_00") is Node3D and left_glove_hand.get_node_or_null("GloveThumbRig") is Node3D, "First-person gloves must have independently articulated finger and thumb pivots.")
         var hud := lab.get("_hud") as RigorExperimentHUD
         _check((hud.get("_parameter_controls") as Dictionary).is_empty(), "The gameplay HUD must not create parameter sliders.")
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
