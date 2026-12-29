@@ -182,3 +182,10 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Confirm Windows and APK artifacts include the updated GLB and no broken import references.
 - Run the interaction loop on a real Android OpenXR headset before claiming device performance, controller comfort, 72 FPS or tracked-hand behaviour.
 
+
+## PATCH asset manifest verified
+
+- CI run `52605369892`, artifact `18181301088`, generated the post-PATCH furnished Chemistry GLB and manifest.
+- Opened the downloaded manifest: **32 unique model builders**, **95 placed prop instances**, **193 exported mesh objects**, room envelope 12 × 10 × 4 m. `PatchRepairRobot` is present exactly once in `placements_by_model`.
+- The CI run's Godot smoke and isolated shell/capture jobs passed. At the last check, Windows export, Android export and full application screenshots were still running.
+- The later source commit added answer-specific PATCH hint selection. A newer validation run is required for that latest exact head before the PR can be marked ready.
