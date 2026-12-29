@@ -358,7 +358,7 @@ jobs:
       - reaction-kinetics-stage1-capture
     permissions:
       contents: write
-      actions: read
+      actions: write
     steps:
       - name: Checkout validated main revision
         uses: actions/checkout@v4
@@ -400,13 +400,21 @@ jobs:
           print(f"Verified {len(required)} non-empty runtime captures.")
           PY
       - name: Commit refreshed runtime screenshots
+        id: commit_gallery
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots/*.png
           if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Committed screenshot gallery is already current."
             exit 0
           fi
           git commit -m "docs: refresh generated screenshot gallery"
           git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Dispatch validation for the screenshot-only commit
+        if: steps.commit_gallery.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run validate.yml --ref main

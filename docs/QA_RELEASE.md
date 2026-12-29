@@ -13,7 +13,7 @@ The [Validate and build RIGOR XR workflow](https://github.com/kv-creates/rigor-x
 | **reaction-kinetics-stage1-capture** | Isolated shell runtime capture and furnished-room manifest threshold checks |
 | **publish-visual-evidence** | Main-only job that commits the validated 15-image capture set into docs/screenshots/ |
 
-The gallery publisher runs only for a successful push to **main**, and only after all five validation, export and capture jobs pass. Pull-request runs upload artifacts for review but never write generated files into the target branch.
+The gallery publisher runs only for a successful push to **main**, and only after all five validation, export and capture jobs pass. Pull-request runs upload artifacts for review but never write generated files into the target branch. When screenshots change, the publisher dispatches one additional validation run against the generated screenshot commit; that dispatch validates the exact new `main` head but does not run the publisher again.
 
 ## Current status
 

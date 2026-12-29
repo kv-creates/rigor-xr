@@ -46,6 +46,6 @@ Pull-request builds do not push generated images. Their original screenshots rem
 
 ## Artifact retention and evidence limits
 
-Windows, Android, GLB/manifest and original screenshot bundles are uploaded as GitHub Actions artifacts and expire according to repository retention settings. The committed screenshot gallery persists in Git and is refreshed only after a fully successful main-branch run.
+Windows, Android, GLB/manifest and original screenshot bundles are uploaded as GitHub Actions artifacts and expire according to repository retention settings. The committed screenshot gallery persists in Git and is refreshed only after a fully successful main-branch run. When the publisher has to commit changed images, it dispatches one additional validation run against that new main commit. That second run validates the exact screenshot-bearing head and does not publish again, so the process cannot loop.
 
 The images show software-rendered desktop output. They are not headset photographs and do not prove physical tracking, passthrough, controller comfort, device compatibility, sustained frame rate or thermal behaviour.
