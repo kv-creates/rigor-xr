@@ -1,0 +1,1087 @@
+{
+  "schema": "rigor-xr.antigravity-lab-manifest",
+  "room_dimensions_m": {
+    "width": 8.8,
+    "depth": 8.8,
+    "height": 3.2
+  },
+  "unique_model_types": 45,
+  "model_types": [
+    "blue_numeric_keypad",
+    "cardboard_shipping_box",
+    "ceiling_light_panel",
+    "chalkboard_panel",
+    "chemical_jerrycan",
+    "clipboard_notepad",
+    "compound_microscope",
+    "curved_glass_tubing",
+    "deep_blue_hotplate",
+    "erlenmeyer_flask",
+    "exhaust_snorkel_hood",
+    "freestanding_shelf_rack",
+    "glass_beaker_grad",
+    "glass_funnel",
+    "lab_bench_blue_top",
+    "lab_bench_drawer",
+    "lab_bench_red_cabinet",
+    "lab_bench_shelving_riser",
+    "lab_folding_chair",
+    "lab_sink_unit",
+    "lab_swivel_stool",
+    "periodic_table_board",
+    "reagent_bottle_amber",
+    "reagent_bottle_clear",
+    "retort_clamp_stand",
+    "room_shell_ceiling",
+    "room_shell_floor",
+    "room_shell_walls",
+    "round_bottom_flask",
+    "safety_poster_caution",
+    "safety_poster_schematic",
+    "safety_poster_waft",
+    "storage_tray_bin",
+    "tall_storage_cabinet",
+    "test_tube_rack",
+    "trash_bin_bag",
+    "ventilation_duct_rect",
+    "ventilation_duct_round",
+    "wall_clock_lab",
+    "wall_conduit_pipe",
+    "wall_mounted_cabinet",
+    "wall_power_outlet",
+    "wash_bottle",
+    "wood_plank_leaning",
+    "wooden_student_chair"
+  ],
+  "placed_prop_count": 114,
+  "exported_mesh_objects": 459,
+  "output_glb": "assets/models/chemistry_lab/rigor_chemistry_lab.glb",
+  "placements": [
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_0_0",
+      "loc": [
+        -2.1,
+        -2.2,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_0_1",
+      "loc": [
+        -2.1,
+        0.3,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_0_2",
+      "loc": [
+        -2.1,
+        2.6,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_1_0",
+      "loc": [
+        0.0,
+        -2.2,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_1_1",
+      "loc": [
+        0.0,
+        0.3,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_1_2",
+      "loc": [
+        0.0,
+        2.6,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_2_0",
+      "loc": [
+        2.1,
+        -2.2,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_2_1",
+      "loc": [
+        2.1,
+        0.3,
+        3.2
+      ]
+    },
+    {
+      "model": "ceiling_light_panel",
+      "name": "CeilingPanel_2_2",
+      "loc": [
+        2.1,
+        2.6,
+        3.2
+      ]
+    },
+    {
+      "model": "ventilation_duct_rect",
+      "name": "Duct_BackMain",
+      "loc": [
+        0.0,
+        -3.95,
+        2.86
+      ]
+    },
+    {
+      "model": "ventilation_duct_round",
+      "name": "Duct_LeftRound",
+      "loc": [
+        3.45,
+        0.0,
+        2.74
+      ]
+    },
+    {
+      "model": "exhaust_snorkel_hood",
+      "name": "ExhaustHood_Right",
+      "loc": [
+        -3.55,
+        -0.35,
+        2.66
+      ]
+    },
+    {
+      "model": "wall_conduit_pipe",
+      "name": "Conduit_Back_0",
+      "loc": [
+        -2.8,
+        -4.37,
+        1.5
+      ]
+    },
+    {
+      "model": "wall_conduit_pipe",
+      "name": "Conduit_Back_1",
+      "loc": [
+        -2.55,
+        -4.37,
+        1.5
+      ]
+    },
+    {
+      "model": "wall_conduit_pipe",
+      "name": "Conduit_Back_2",
+      "loc": [
+        2.75,
+        -4.37,
+        1.5
+      ]
+    },
+    {
+      "model": "wall_conduit_pipe",
+      "name": "Conduit_Back_3",
+      "loc": [
+        2.95,
+        -4.37,
+        1.5
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Back_0",
+      "loc": [
+        -1.95,
+        -4.38,
+        0.45
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Back_1",
+      "loc": [
+        -0.65,
+        -4.38,
+        0.45
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Back_2",
+      "loc": [
+        1.85,
+        -4.38,
+        0.45
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Left_0",
+      "loc": [
+        4.38,
+        -1.8,
+        1.18
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Left_1",
+      "loc": [
+        4.38,
+        0.6,
+        1.18
+      ]
+    },
+    {
+      "model": "wall_power_outlet",
+      "name": "Outlet_Left_2",
+      "loc": [
+        4.38,
+        2.4,
+        1.18
+      ]
+    },
+    {
+      "model": "periodic_table_board",
+      "name": "PeriodicTableBoard",
+      "loc": [
+        0.2,
+        -4.36,
+        1.98
+      ]
+    },
+    {
+      "model": "chalkboard_panel",
+      "name": "ChalkboardPanel",
+      "loc": [
+        -4.36,
+        -0.25,
+        1.62
+      ]
+    },
+    {
+      "model": "safety_poster_caution",
+      "name": "SafetyPoster_Caution",
+      "loc": [
+        -4.36,
+        -1.92,
+        1.66
+      ]
+    },
+    {
+      "model": "safety_poster_waft",
+      "name": "SafetyPoster_Waft",
+      "loc": [
+        4.36,
+        0.25,
+        1.72
+      ]
+    },
+    {
+      "model": "safety_poster_schematic",
+      "name": "SafetyPoster_Schematic",
+      "loc": [
+        4.36,
+        -0.78,
+        1.72
+      ]
+    },
+    {
+      "model": "wall_clock_lab",
+      "name": "WallClock_Lab",
+      "loc": [
+        -4.36,
+        1.95,
+        2.38
+      ]
+    },
+    {
+      "model": "lab_bench_shelving_riser",
+      "name": "HeroBench_Main_Riser",
+      "loc": [
+        2.25,
+        0.55,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_drawer",
+      "name": "HeroBench_Main",
+      "loc": [
+        2.25,
+        0.55,
+        0.0
+      ]
+    },
+    {
+      "model": "deep_blue_hotplate",
+      "name": "HeroHotplate_Left",
+      "loc": [
+        -0.52,
+        0.08,
+        0.0
+      ]
+    },
+    {
+      "model": "deep_blue_hotplate",
+      "name": "HeroHotplate_Right",
+      "loc": [
+        0.22,
+        0.08,
+        0.0
+      ]
+    },
+    {
+      "model": "blue_numeric_keypad",
+      "name": "HeroKeypad",
+      "loc": [
+        0.72,
+        0.14,
+        0.0
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "HeroFlask_Purple",
+      "loc": [
+        -0.52,
+        0.08,
+        0.11
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "HeroFlask_PinkA",
+      "loc": [
+        0.02,
+        0.07,
+        0.11
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "HeroFlask_PinkB",
+      "loc": [
+        0.36,
+        0.08,
+        0.11
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "HeroFlask_Blue",
+      "loc": [
+        0.64,
+        -0.06,
+        0.0
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "HeroFlask_SmallPurple",
+      "loc": [
+        0.84,
+        -0.02,
+        0.0
+      ]
+    },
+    {
+      "model": "retort_clamp_stand",
+      "name": "HeroClampStand",
+      "loc": [
+        0.18,
+        -0.14,
+        0.0
+      ]
+    },
+    {
+      "model": "glass_funnel",
+      "name": "HeroFunnel",
+      "loc": [
+        2.25,
+        0.55,
+        1.2
+      ]
+    },
+    {
+      "model": "curved_glass_tubing",
+      "name": "HeroTube_A",
+      "loc": [
+        2.25,
+        0.55,
+        1.36
+      ]
+    },
+    {
+      "model": "curved_glass_tubing",
+      "name": "HeroTube_B",
+      "loc": [
+        2.25,
+        0.55,
+        1.36
+      ]
+    },
+    {
+      "model": "curved_glass_tubing",
+      "name": "HeroTube_C",
+      "loc": [
+        2.25,
+        0.55,
+        1.36
+      ]
+    },
+    {
+      "model": "lab_bench_drawer",
+      "name": "CentralIsland_Bench",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_shelving_riser",
+      "name": "BackBench_Left_Riser",
+      "loc": [
+        1.65,
+        -3.86,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_drawer",
+      "name": "BackBench_Left",
+      "loc": [
+        1.65,
+        -3.86,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_shelving_riser",
+      "name": "BackBench_Right_Riser",
+      "loc": [
+        -0.85,
+        -3.86,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_red_cabinet",
+      "name": "BackBench_Right",
+      "loc": [
+        -0.85,
+        -3.86,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_blue_top",
+      "name": "RightBench_Blue",
+      "loc": [
+        -3.86,
+        -0.25,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_sink_unit",
+      "name": "RightSink_Unit",
+      "loc": [
+        -3.86,
+        1.85,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_bench_red_cabinet",
+      "name": "LeftBackBench_Red",
+      "loc": [
+        3.86,
+        -2.05,
+        0.0
+      ]
+    },
+    {
+      "model": "tall_storage_cabinet",
+      "name": "TallCabinet_BackRight",
+      "loc": [
+        -2.65,
+        -3.96,
+        0.0
+      ]
+    },
+    {
+      "model": "freestanding_shelf_rack",
+      "name": "OpenRack_BackLeft",
+      "loc": [
+        3.45,
+        -3.96,
+        0.0
+      ]
+    },
+    {
+      "model": "wall_mounted_cabinet",
+      "name": "UpperWallCabinet_Right",
+      "loc": [
+        -4.18,
+        2.05,
+        2.05
+      ]
+    },
+    {
+      "model": "lab_folding_chair",
+      "name": "Chair_Hero",
+      "loc": [
+        1.18,
+        0.95,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_folding_chair",
+      "name": "Chair_Right",
+      "loc": [
+        -2.85,
+        -0.55,
+        0.0
+      ]
+    },
+    {
+      "model": "wooden_student_chair",
+      "name": "WoodChair_Back",
+      "loc": [
+        2.82,
+        -2.35,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_swivel_stool",
+      "name": "Stool_IslandL",
+      "loc": [
+        0.72,
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_swivel_stool",
+      "name": "Stool_IslandR",
+      "loc": [
+        -0.75,
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "model": "lab_swivel_stool",
+      "name": "Stool_Back",
+      "loc": [
+        -0.85,
+        -2.95,
+        0.0
+      ]
+    },
+    {
+      "model": "wood_plank_leaning",
+      "name": "WoodPlank_Leaning",
+      "loc": [
+        -1.92,
+        -4.18,
+        0.8
+      ]
+    },
+    {
+      "model": "cardboard_shipping_box",
+      "name": "CardboardBox_BackA",
+      "loc": [
+        -2.65,
+        -3.88,
+        2.02
+      ]
+    },
+    {
+      "model": "cardboard_shipping_box",
+      "name": "CardboardBox_FloorA",
+      "loc": [
+        -1.58,
+        -3.55,
+        0.0
+      ]
+    },
+    {
+      "model": "cardboard_shipping_box",
+      "name": "CardboardBox_FloorB",
+      "loc": [
+        3.62,
+        -3.15,
+        0.0
+      ]
+    },
+    {
+      "model": "cardboard_shipping_box",
+      "name": "CardboardBox_FloorC",
+      "loc": [
+        3.72,
+        2.45,
+        0.0
+      ]
+    },
+    {
+      "model": "chemical_jerrycan",
+      "name": "Jerrycan_A",
+      "loc": [
+        3.65,
+        -3.12,
+        0.3
+      ]
+    },
+    {
+      "model": "chemical_jerrycan",
+      "name": "Jerrycan_B",
+      "loc": [
+        -3.78,
+        1.15,
+        0.0
+      ]
+    },
+    {
+      "model": "trash_bin_bag",
+      "name": "TrashBin_Right",
+      "loc": [
+        -3.55,
+        2.82,
+        0.0
+      ]
+    },
+    {
+      "model": "compound_microscope",
+      "name": "Microscope_Side",
+      "loc": [
+        3.82,
+        -1.78,
+        0.86
+      ]
+    },
+    {
+      "model": "wash_bottle",
+      "name": "WashBottle_Micro",
+      "loc": [
+        3.88,
+        -2.55,
+        0.86
+      ]
+    },
+    {
+      "model": "clipboard_notepad",
+      "name": "Clipboard_Base",
+      "loc": [
+        -3.72,
+        -0.82,
+        0.86
+      ]
+    },
+    {
+      "model": "deep_blue_hotplate",
+      "name": "RightBench_Hotplate",
+      "loc": [
+        -3.84,
+        0.25,
+        0.86
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "RightBench_BlueFlask",
+      "loc": [
+        -3.84,
+        0.25,
+        0.97
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "RightReagent_A",
+      "loc": [
+        -3.92,
+        -0.2,
+        0.86
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "RightReagent_B",
+      "loc": [
+        -3.78,
+        -0.34,
+        0.86
+      ]
+    },
+    {
+      "model": "test_tube_rack",
+      "name": "RightBench_TubeRack",
+      "loc": [
+        -3.78,
+        0.62,
+        0.86
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "SinkFlask_Mint",
+      "loc": [
+        -3.84,
+        1.65,
+        0.86
+      ]
+    },
+    {
+      "model": "wash_bottle",
+      "name": "WashBottle_Sink",
+      "loc": [
+        -3.92,
+        2.18,
+        0.82
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_0",
+      "loc": [
+        3.22,
+        -3.96,
+        1.576
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_1",
+      "loc": [
+        3.68,
+        -3.96,
+        1.576
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_2",
+      "loc": [
+        3.22,
+        -3.96,
+        1.116
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_3",
+      "loc": [
+        3.68,
+        -3.96,
+        1.116
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_4",
+      "loc": [
+        3.22,
+        -3.96,
+        0.636
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_5",
+      "loc": [
+        3.68,
+        -3.96,
+        0.636
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "RackTray_6",
+      "loc": [
+        3.45,
+        -3.96,
+        0.156
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "BackL_Bot_0",
+      "loc": [
+        1.05,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "BackL_Bot_1",
+      "loc": [
+        1.35,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "BackL_Bot_2",
+      "loc": [
+        1.68,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "BackL_Bot_3",
+      "loc": [
+        2.02,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "BackL_Bot_4",
+      "loc": [
+        2.32,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "BackR_Bot_0",
+      "loc": [
+        -1.42,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "BackR_Bot_1",
+      "loc": [
+        -1.08,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "BackR_Bot_2",
+      "loc": [
+        -0.72,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "BackR_Bot_3",
+      "loc": [
+        -0.35,
+        -3.96,
+        1.34
+      ]
+    },
+    {
+      "model": "erlenmeyer_flask",
+      "name": "BackL_Erl_A",
+      "loc": [
+        1.28,
+        -3.72,
+        0.86
+      ]
+    },
+    {
+      "model": "erlenmeyer_flask",
+      "name": "BackL_Erl_B",
+      "loc": [
+        1.56,
+        -3.68,
+        0.86
+      ]
+    },
+    {
+      "model": "glass_beaker_grad",
+      "name": "BackL_Beaker",
+      "loc": [
+        1.92,
+        -3.74,
+        0.86
+      ]
+    },
+    {
+      "model": "test_tube_rack",
+      "name": "BackL_TubeRack",
+      "loc": [
+        2.25,
+        -3.72,
+        0.86
+      ]
+    },
+    {
+      "model": "deep_blue_hotplate",
+      "name": "BackR_Hotplate",
+      "loc": [
+        -0.85,
+        -3.78,
+        0.86
+      ]
+    },
+    {
+      "model": "round_bottom_flask",
+      "name": "BackR_Flask",
+      "loc": [
+        -0.85,
+        -3.78,
+        0.97
+      ]
+    },
+    {
+      "model": "wash_bottle",
+      "name": "BackR_Wash",
+      "loc": [
+        -0.28,
+        -3.74,
+        0.86
+      ]
+    },
+    {
+      "model": "glass_beaker_grad",
+      "name": "BackR_Beaker",
+      "loc": [
+        -1.38,
+        -3.72,
+        0.86
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "HeroShelf_BotA",
+      "loc": [
+        2.51,
+        0.12,
+        1.336
+      ]
+    },
+    {
+      "model": "reagent_bottle_amber",
+      "name": "HeroShelf_BotB",
+      "loc": [
+        2.51,
+        0.34,
+        1.336
+      ]
+    },
+    {
+      "model": "erlenmeyer_flask",
+      "name": "HeroShelf_Erl",
+      "loc": [
+        2.51,
+        0.85,
+        1.336
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "HeroShelf_TrayA",
+      "loc": [
+        2.51,
+        1.25,
+        1.336
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "HeroShelf_TrayB",
+      "loc": [
+        2.51,
+        0.25,
+        1.736
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "HeroShelf_TrayC",
+      "loc": [
+        2.51,
+        0.82,
+        1.736
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "WallCab_TrayA",
+      "loc": [
+        -4.18,
+        1.52,
+        1.78
+      ]
+    },
+    {
+      "model": "storage_tray_bin",
+      "name": "WallCab_TrayB",
+      "loc": [
+        -4.18,
+        2.05,
+        1.78
+      ]
+    },
+    {
+      "model": "reagent_bottle_clear",
+      "name": "WallCab_Bot",
+      "loc": [
+        -4.18,
+        2.55,
+        2.07
+      ]
+    },
+    {
+      "model": "glass_beaker_grad",
+      "name": "Island_BeakerA",
+      "loc": [
+        -0.98,
+        -0.22,
+        0.86
+      ]
+    },
+    {
+      "model": "erlenmeyer_flask",
+      "name": "Island_ErlB",
+      "loc": [
+        0.98,
+        -0.22,
+        0.86
+      ]
+    },
+    {
+      "model": "wash_bottle",
+      "name": "Island_Wash",
+      "loc": [
+        -0.98,
+        0.14,
+        0.86
+      ]
+    }
+  ]
+}
