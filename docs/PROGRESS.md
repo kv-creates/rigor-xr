@@ -94,3 +94,14 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - Inspected that CSV directly: 28,369 bytes, 1,441 numeric rows plus a header, two columns throughout, no non-numeric values. The battery-data README documents 1,441 measurements per trace. The source dataset was not changed.
 - The workflow difference was that Windows explicitly ran `godot --headless --xr-mode off --editor --path . --quit` before export, while Android exported immediately after SDK configuration. The screenshot job also uses an explicit editor import and passed.
 - Updated PR #15 to run the same explicit headless editor import before Android export. This preserves the data files and adds no test bypass. The new CI result is pending verification.
+
+## Live application captures reviewed
+
+- PR #15 run `52589893758` produced the current desktop screenshot artifact `RIGOR-XR-Desktop-App-Screenshots` (artifact ID `18172619486`). Inspected the dashboard, campus and Reaction Kinetics PNGs plus Bridge Builder.
+- The dashboard's world-card presentation is coherent, but still uses the older Spatial Learning Studio identity.
+- The campus is a dark, repeated industrial corridor with no story dressing.
+- Reaction Kinetics is a dark, minimally dressed room with one schematic reaction apparatus and a few controls; it lacks the bright, furnished reference lab, visible liquid/glassware/tubing, dense but organised props, red drawers, stocked shelves, posters and blue gloves. The upper-left HUD is large and text-heavy.
+- The Bridge Builder room shares the same dark empty bay treatment, so Chemistry needs its own fully dressed, distinct room rather than simply more repeated room geometry.
+- Three images were copied from the real CI screenshot artifact for this session: `/mnt/data/rigor-mainline-dashboard.png`, `/mnt/data/rigor-mainline-campus.png`, and `/mnt/data/rigor-mainline-reaction-kinetics.png`. The artifact ZIP is `/mnt/data/RIGOR-XR-App-Screenshots.zip`.
+- These captures are software-rendered desktop evidence. They do not establish real Forward+ visual fidelity, Android launch, headset comfort or frame rate.
+
