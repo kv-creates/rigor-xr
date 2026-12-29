@@ -19,16 +19,16 @@ func _configure_environment() -> void:
     environment.background_mode = Environment.BG_COLOR
     environment.background_color = Color("#DCEAF1")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color("#E8F1F6")
-    environment.ambient_light_energy = 0.78
+    environment.ambient_light_color = Color("#C8D9E2")
+    environment.ambient_light_energy = 0.38
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.adjustment_enabled = true
-    environment.adjustment_brightness = 1.035
-    environment.adjustment_contrast = 1.015
+    environment.adjustment_brightness = 0.985
+    environment.adjustment_contrast = 1.075
     environment.adjustment_saturation = 1.02
     environment.glow_enabled = true
-    environment.glow_intensity = 0.10
-    environment.glow_bloom = 0.035
+    environment.glow_intensity = 0.045
+    environment.glow_bloom = 0.018
     environment.glow_hdr_threshold = 1.35
 
     if RenderingServer.get_current_rendering_method() == "forward_plus":
