@@ -10,13 +10,19 @@ const ACCENT := Color("#9ADFD8")
 const SURFACE := Color("#101D2A")
 const BORDER := Color("#2B4052")
 const ThemeTokens = preload("res://scripts/ui/rigor_theme.gd")
+const MissionCatalogScript = preload("res://scripts/catalog/mission_catalog.gd")
 
 const ART_PATHS := {
     &"monsoon_city": "res://assets/dashboard/world_city.svg",
     &"beam": "res://assets/dashboard/world_bridge.svg",
     &"pendulum": "res://assets/dashboard/world_swing.svg",
     &"diffusion": "res://assets/dashboard/world_particles.svg",
-    &"reaction_landscape": "res://assets/dashboard/world_chemistry.svg"
+    &"reaction_landscape": "res://assets/dashboard/world_chemistry.svg",
+    &"climate_co2": "res://assets/dashboard/world_climate.svg",
+    &"earthquake_catalog": "res://assets/dashboard/world_earthquake.svg",
+    &"openflume_piv": "res://assets/dashboard/world_fluid.svg",
+    &"exoplanet_population": "res://assets/dashboard/world_exoplanet.svg",
+    &"battery_ocv": "res://assets/dashboard/world_battery.svg"
 }
 
 const SHORT_COPY := {
@@ -24,7 +30,12 @@ const SHORT_COPY := {
     &"beam": "Build for load. Watch the span bend.",
     &"pendulum": "Tune the swing. Find its rhythm.",
     &"diffusion": "Set particles moving. Watch the field spread.",
-    &"reaction_landscape": "Change the heat. Observe reaction kinetics."
+    &"reaction_landscape": "Change the heat. Observe reaction kinetics.",
+    &"climate_co2": "Compare real atmospheric CO₂ measurements.",
+    &"earthquake_catalog": "Explore real events across the globe.",
+    &"openflume_piv": "Inspect measured flow velocity profiles.",
+    &"exoplanet_population": "Explore the confirmed planet archive.",
+    &"battery_ocv": "Investigate real battery recovery traces."
 }
 
 var _mission: RigorMissionDefinition
@@ -122,7 +133,7 @@ func _build() -> void:
         meta.add_child(complete)
     else:
         var index := Label.new()
-        index.text = "WORLD 0%d" % (1 if _mission.mission_id == &"monsoon_city" else 2 if _mission.mission_id == &"beam" else 3 if _mission.mission_id == &"pendulum" else 4 if _mission.mission_id == &"diffusion" else 5)
+        index.text = "WORLD %02d" % _mission_order_index()
         index.add_theme_color_override("font_color", Color("#71818D"))
         index.add_theme_font_size_override("font_size", 8)
         meta.add_child(index)
@@ -171,6 +182,15 @@ func _build() -> void:
     _launch_button.pressed.connect(_on_launch_pressed)
     bottom.add_child(_launch_button)
 
+
+func _mission_order_index() -> int:
+    var missions := MissionCatalogScript.get_all()
+    for index in range(missions.size()):
+        if missions[index].mission_id == _mission.mission_id:
+            return index + 1
+    return 0
+
+
 func _symbol_for(mission_id: StringName) -> String:
     match mission_id:
         &"monsoon_city": return "◈"
@@ -178,6 +198,11 @@ func _symbol_for(mission_id: StringName) -> String:
         &"pendulum": return "◎"
         &"diffusion": return "⁙"
         &"reaction_landscape": return "⚗"
+        &"climate_co2": return "◉"
+        &"earthquake_catalog": return "⌁"
+        &"openflume_piv": return "≋"
+        &"exoplanet_population": return "✦"
+        &"battery_ocv": return "▣"
     return "◇"
 
 
