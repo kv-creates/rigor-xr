@@ -536,8 +536,10 @@ func _test_application_flow() -> void:
         var scenario_definitions: Array = hud.get("_scenario_definitions")
         var scenario_selector := hud.get("_scenario_selector") as OptionButton
         _check(scenario_definitions.size() >= 2 and scenario_selector != null, "Every lab must expose its source-bounded scenario deck.")
-        if scenario_definitions.size() > 0:
-            _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[0].parameters, "The initially selected scenario must match the active experiment parameters.")
+        var initial_values: Dictionary = {}
+        for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
+            initial_values[str(parameter.id)] = float(parameter.default)
+        _check((hud.get("_parameter_values") as Dictionary) == initial_values, "The physical instrument console must start from the mission's documented default settings.")
         _check(hud.has_signal("ar_requested"), "AR / passthrough option should be available inside the XR-capable lab HUD.")
         _check(hud.has_signal("evidence_passport_requested"), "Every lab should expose an evidence passport export action.")
         _check((hud.get("_passport_button") as Button).disabled, "An evidence passport must remain disabled until a result exists.")
