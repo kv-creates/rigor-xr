@@ -1971,8 +1971,16 @@ func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> vo
     elif _mission.mission_id == &"reaction_landscape":
         var rate := float(result.metrics.get("rate_constant_s_1", result.metrics.get("rate_constant_cm3_molecule_s", 0.0)))
         var normalised := clampf((log(maxf(rate, 1e-30)) / log(10.0) + 30.0) / 30.0, 0.0, 1.0)
+        _reaction_rate_visual = normalised
         if is_instance_valid(_reaction_light):
-            _reaction_light.light_energy = 0.25 + normalised * 1.8
+            _reaction_light.light_energy = 0.10 + normalised * 0.42
+        if is_instance_valid(_chemistry_beaker_liquid_material):
+            var mixture_colour := Color("#8062C8").lerp(Color("#E24F91"), normalised)
+            _chemistry_beaker_liquid_material.albedo_color = Color(mixture_colour.r, mixture_colour.g, mixture_colour.b, 0.78)
+        for index in range(_reaction_particles.size()):
+            var marker := _reaction_particles[index]
+            if is_instance_valid(marker):
+                marker.scale = Vector3.ONE * (0.78 + normalised * 0.34)
     elif _mission.mission_id == &"beam":
         _update_beam_deflection(float(result.metrics.get("midspan_deflection_mm", 0.0)))
     elif _mission.mission_id == &"diffusion":
@@ -1985,6 +1993,13 @@ func _process(delta: float) -> void:
     if is_instance_valid(_pendulum_rig) and _pendulum_period > 0.0:
         _visual_elapsed += delta
         _pendulum_rig.rotation.z = _pendulum_amplitude * cos(TAU * _visual_elapsed / _pendulum_period)
+    if _mission != null and _mission.mission_id == &"reaction_landscape":
+        _update_chemistry_prep_beaker(delta)
+        for index in range(_reaction_particles.size()):
+            var marker := _reaction_particles[index]
+            if not is_instance_valid(marker):
+                continue
+            marker.position.z = -0.30 - 0.48 + float(index) * 0.105 + sin(_reaction_animation_time * (0.8 + _reaction_rate_visual * 2.6) + float(index)) * 0.035
     if _mission != null and _mission.mission_id == &"monsoon_city":
         for index in range(_monsoon_rain_drops.size()):
             var drop := _monsoon_rain_drops[index]
