@@ -32,6 +32,15 @@ var _pendulum_period := 2.0
 var _pendulum_amplitude := 0.35
 var _visual_elapsed := 0.0
 var _reaction_light: OmniLight3D
+var _reaction_particles: Array[MeshInstance3D] = []
+var _reaction_rate_visual := 0.0
+var _reaction_animation_time := 0.0
+var _chemistry_beaker: RigidBody3D
+var _chemistry_beaker_liquid: MeshInstance3D
+var _chemistry_beaker_liquid_material: StandardMaterial3D
+var _chemistry_beaker_bubbles: Array[MeshInstance3D] = []
+var _chemistry_beaker_fill_fraction := 0.62
+var _chemistry_pour_stream: MeshInstance3D
 var _beam_segments: Array[Node3D] = []
 var _diffusion_particles: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
@@ -1558,88 +1567,322 @@ func _build_beam_apparatus() -> void:
 
 
 func _build_reaction_apparatus() -> void:
-    var reactor_base := MeshInstance3D.new()
-    var base_mesh := CylinderMesh.new()
-    base_mesh.top_radius = 0.46
-    base_mesh.bottom_radius = 0.52
-    base_mesh.height = 0.16
-    reactor_base.mesh = base_mesh
-    reactor_base.material_override = _material(Color("#536D83"), 0.42, 0.12)
-    reactor_base.position = Vector3(1.42, 0.94, -0.3)
-    _apparatus_root.add_child(reactor_base)
+    _reaction_particles.clear()
+    _chemistry_beaker_bubbles.clear()
+    _chemistry_beaker = null
+    _chemistry_beaker_liquid = null
+    _chemistry_beaker_liquid_material = null
+    _chemistry_pour_stream = null
+    _reaction_rate_visual = 0.0
 
-    var reactor_vessel := MeshInstance3D.new()
-    reactor_vessel.name = "ShockTubeReactionVessel"
-    var vessel_mesh := CylinderMesh.new()
-    vessel_mesh.top_radius = 0.34
-    vessel_mesh.bottom_radius = 0.34
-    vessel_mesh.height = 1.02
-    vessel_mesh.radial_segments = 32
-    reactor_vessel.mesh = vessel_mesh
-    var vessel_glass := _material(Color(0.28, 0.66, 0.78, 0.16), 0.2, 0.12)
-    vessel_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    vessel_glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    vessel_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-    reactor_vessel.material_override = vessel_glass
-    reactor_vessel.position = Vector3(1.42, 1.53, -0.3)
-    _apparatus_root.add_child(reactor_vessel)
+    # The reference-backed experiment is an acetaldehyde shock-tube Arrhenius
+    # model. Keep the hero apparatus visibly a horizontal, sealed shock tube
+    # rather than dressing the measurement as a liquid flask experiment.
+    var heating_deck := MeshInstance3D.new()
+    heating_deck.name = "ShockTubeHeaterDeck"
+    var deck_mesh := BoxMesh.new()
+    deck_mesh.size = Vector3(0.62, 0.12, 1.78)
+    heating_deck.mesh = deck_mesh
+    heating_deck.material_override = _material(Color("#164C91"), 0.34, 0.04)
+    heating_deck.position = Vector3(0.0, 1.06, -0.30)
+    _apparatus_root.add_child(heating_deck)
 
-    var tube_top := MeshInstance3D.new()
+    var heater_top := MeshInstance3D.new()
+    heater_top.name = "ShockTubeCeramicTop"
+    var heater_mesh := BoxMesh.new()
+    heater_mesh.size = Vector3(0.54, 0.025, 1.66)
+    heater_top.mesh = heater_mesh
+    heater_top.material_override = _material(Color("#D7E0E2"), 0.28, 0.02)
+    heater_top.position = Vector3(0.0, 1.135, -0.30)
+    _apparatus_root.add_child(heater_top)
+
+    # Horizontal quartz reaction tube, metal end couplers and two clamp stands.
+    var tube := MeshInstance3D.new()
+    tube.name = "ShockTubeReactionVessel"
     var tube_mesh := CylinderMesh.new()
-    tube_mesh.top_radius = 0.16
-    tube_mesh.bottom_radius = 0.16
-    tube_mesh.height = 0.16
-    tube_top.mesh = tube_mesh
-    tube_top.material_override = _material(Color("#D1A66E"), 0.32, 0.24)
-    tube_top.position = Vector3(1.42, 2.12, -0.3)
-    _apparatus_root.add_child(tube_top)
+    tube_mesh.top_radius = 0.135
+    tube_mesh.bottom_radius = 0.135
+    tube_mesh.height = 1.48
+    tube_mesh.radial_segments = 40
+    tube.mesh = tube_mesh
+    var glass := _material(Color(0.60, 0.82, 0.90, 0.25), 0.10, 0.0)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    tube.material_override = glass
+    tube.rotation_degrees.x = 90.0
+    tube.position = Vector3(0.0, 1.43, -0.30)
+    _apparatus_root.add_child(tube)
 
-    for index in range(7):
-        var molecule := MeshInstance3D.new()
-        molecule.name = "SchematicReactantMarker_%02d" % index
-        var molecule_mesh := SphereMesh.new()
-        molecule_mesh.radius = 0.055
-        molecule_mesh.height = 0.11
-        molecule.mesh = molecule_mesh
-        var molecule_color := Color("#E7A56E") if index % 2 == 0 else Color("#67D6E4")
-        molecule.material_override = _material(molecule_color, 0.3, 0.16)
-        molecule.position = Vector3(1.22 + float(index % 3) * 0.18, 1.28 + float(index / 3) * 0.2, -0.3 + float(index % 2) * 0.08)
-        _apparatus_root.add_child(molecule)
+    for end_index in range(2):
+        var side := -1.0 if end_index == 0 else 1.0
+        var z := -0.30 + side * 0.735
+        var coupler := MeshInstance3D.new()
+        coupler.name = "ShockTubeEndCoupler_%d" % end_index
+        var coupler_mesh := CylinderMesh.new()
+        coupler_mesh.top_radius = 0.17
+        coupler_mesh.bottom_radius = 0.17
+        coupler_mesh.height = 0.12
+        coupler_mesh.radial_segments = 32
+        coupler.mesh = coupler_mesh
+        coupler.rotation_degrees.x = 90.0
+        coupler.position = Vector3(0.0, 1.43, z)
+        coupler.material_override = _material(Color("#687C8A"), 0.28, 0.03)
+        _apparatus_root.add_child(coupler)
 
-    var reactor_label := Label3D.new()
-    reactor_label.text = "ACETALDEHYDE SHOCK TUBE  /  SCHEMATIC"
-    reactor_label.font_size = 11
-    reactor_label.pixel_size = 0.0045
-    reactor_label.modulate = Color("#E7B985")
-    reactor_label.position = Vector3(1.42, 2.42, -0.3)
-    _apparatus_root.add_child(reactor_label)
+        var cap := MeshInstance3D.new()
+        cap.name = "ShockTubeEndCap_%d" % end_index
+        var cap_mesh := CylinderMesh.new()
+        cap_mesh.top_radius = 0.12
+        cap_mesh.bottom_radius = 0.12
+        cap_mesh.height = 0.07
+        cap.mesh = cap_mesh
+        cap.rotation_degrees.x = 90.0
+        cap.position = Vector3(0.0, 1.43, z + side * 0.085)
+        cap.material_override = _material(Color("#203C56"), 0.28, 0.02)
+        _apparatus_root.add_child(cap)
 
-    var graph_z := -0.13
-    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
-    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
-    const A := 2.8e14
-    const EA := 309049.0
-    const R := 8.314462618
-    var min_log_rate := log(A * exp(-EA / (R * 1250.0))) / log(10.0)
-    var max_log_rate := log(A * exp(-EA / (R * 1650.0))) / log(10.0)
-    var previous := Vector3(-1.0, 1.12, graph_z)
-    for index in range(1, 25):
-        var progress := float(index) / 24.0
-        var temperature := 1250.0 + progress * 400.0
-        var rate := A * exp(-EA / (R * temperature))
-        var log_rate := log(rate) / log(10.0)
-        var normalised := (log_rate - min_log_rate) / (max_log_rate - min_log_rate)
-        var point := Vector3(-1.0 + 2.0 * progress, 1.2 + normalised * 0.72, graph_z)
-        _add_segment(previous, point, 0.026, Color("#66D9E8"))
-        previous = point
+        var collar := MeshInstance3D.new()
+        collar.name = "ShockTubeSensorCollar_%d" % end_index
+        var collar_mesh := TorusMesh.new()
+        collar_mesh.inner_radius = 0.145
+        collar_mesh.outer_radius = 0.17
+        collar_mesh.rings = 24
+        collar_mesh.ring_segments = 12
+        collar.mesh = collar_mesh
+        collar.position = Vector3(0.0, 1.43, -0.30 + side * 0.49)
+        collar.material_override = _material(Color("#D6A45F"), 0.32, 0.05)
+        _apparatus_root.add_child(collar)
+
+    for stand_index in range(2):
+        var stand_z := -0.30 + (-0.43 if stand_index == 0 else 0.43)
+        var foot := MeshInstance3D.new()
+        foot.name = "ShockTubeStandFoot_%d" % stand_index
+        var foot_mesh := BoxMesh.new()
+        foot_mesh.size = Vector3(0.42, 0.055, 0.20)
+        foot.mesh = foot_mesh
+        foot.material_override = _material(Color("#263B4E"), 0.48)
+        foot.position = Vector3(0.0, 1.22, stand_z)
+        _apparatus_root.add_child(foot)
+
+        var stem := MeshInstance3D.new()
+        stem.name = "ShockTubeStandStem_%d" % stand_index
+        var stem_mesh := CylinderMesh.new()
+        stem_mesh.top_radius = 0.018
+        stem_mesh.bottom_radius = 0.018
+        stem_mesh.height = 0.30
+        stem.mesh = stem_mesh
+        stem.material_override = _material(Color("#84949B"), 0.28, 0.0)
+        stem.position = Vector3(0.0, 1.385, stand_z)
+        _apparatus_root.add_child(stem)
+
+        var clamp := MeshInstance3D.new()
+        clamp.name = "ShockTubeClamp_%d" % stand_index
+        var clamp_mesh := TorusMesh.new()
+        clamp_mesh.inner_radius = 0.135
+        clamp_mesh.outer_radius = 0.155
+        clamp_mesh.rings = 20
+        clamp_mesh.ring_segments = 12
+        clamp.mesh = clamp_mesh
+        clamp.position = Vector3(0.0, 1.43, stand_z)
+        clamp.material_override = _material(Color("#B6C2C4"), 0.24)
+        _apparatus_root.add_child(clamp)
+
+    # Coloured tracer markers are an explanatory visual, not individually
+    # tracked molecules. Their motion/brightness follows the fitted rate.
+    var reactant_material := _material(Color("#E9A15D"), 0.28, 0.25)
+    var product_material := _material(Color("#57C5DB"), 0.24, 0.32)
+    for index in range(10):
+        var marker := MeshInstance3D.new()
+        marker.name = "ShockTubeGasTracer_%02d" % index
+        var marker_mesh := SphereMesh.new()
+        marker_mesh.radius = 0.035
+        marker_mesh.height = 0.07
+        marker_mesh.radial_segments = 16
+        marker.mesh = marker_mesh
+        marker.material_override = reactant_material if index % 2 == 0 else product_material
+        marker.position = Vector3(
+            0.035 * sin(float(index) * 1.7),
+            1.43 + 0.045 * cos(float(index) * 2.2),
+            -0.30 - 0.48 + float(index) * 0.105
+        )
+        _apparatus_root.add_child(marker)
+        _reaction_particles.append(marker)
+
+    var tube_label := Label3D.new()
+    tube_label.name = "ShockTubeLabel"
+    tube_label.text = "ACETALDEHYDE  /  SHOCK-TUBE REACTION"
+    tube_label.font_size = 14
+    tube_label.pixel_size = 0.0036
+    tube_label.modulate = Color("#27465C")
+    tube_label.position = Vector3(0.0, 1.93, 0.43)
+    _apparatus_root.add_child(tube_label)
+
+    var temperature_label := Label3D.new()
+    temperature_label.name = "ShockTubeTemperatureNote"
+    temperature_label.text = "ARRHENIUS FIT  ·  NIST SOURCE DATA"
+    temperature_label.font_size = 9
+    temperature_label.pixel_size = 0.0038
+    temperature_label.modulate = Color("#526B7A")
+    temperature_label.position = Vector3(0.0, 1.035, 0.72)
+    _apparatus_root.add_child(temperature_label)
 
     _reaction_light = OmniLight3D.new()
     _reaction_light.name = "ReactionHeatIndicator"
-    _reaction_light.position = Vector3(0.0, 1.75, 0.0)
+    _reaction_light.position = Vector3(0.0, 1.52, -0.30)
     _reaction_light.light_color = Color("#F2A36D")
-    _reaction_light.light_energy = 0.4
-    _reaction_light.omni_range = 3.6
+    _reaction_light.light_energy = 0.12
+    _reaction_light.omni_range = 1.8
+    _reaction_light.shadow_enabled = false
     _apparatus_root.add_child(_reaction_light)
+
+    _build_chemistry_prep_beaker()
+
+
+func _build_chemistry_prep_beaker() -> void:
+    # A separate illustrative preparation beaker sits on the same bench. Its
+    # fill/tilt/pour behaviour is an interaction exercise, not a measurement
+    # from the shock-tube dataset.
+    var beaker := RigidBody3D.new()
+    beaker.name = "ChemistryPrepBeaker"
+    beaker.mass = 0.26
+    beaker.collision_layer = 2
+    beaker.collision_mask = 1
+    beaker.position = Vector3(0.16, 1.245, -1.08)
+    beaker.add_to_group("rigor_interactable")
+    beaker.add_to_group("rigor_grabbable")
+    beaker.set_meta("rigor_prompt", "F GRAB  ·  HOLD N + MOVE MOUSE TO TILT / POUR")
+    beaker.set_meta("rigor_interaction_role", "illustrative_sample_prep")
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 0.135
+    shape.height = 0.48
+    collision.shape = shape
+    beaker.add_child(collision)
+
+    var glass_mesh := MeshInstance3D.new()
+    glass_mesh.name = "PrepBeakerGlass"
+    var beaker_mesh := CylinderMesh.new()
+    beaker_mesh.top_radius = 0.135
+    beaker_mesh.bottom_radius = 0.135
+    beaker_mesh.height = 0.48
+    beaker_mesh.radial_segments = 36
+    glass_mesh.mesh = beaker_mesh
+    var glass_material := _material(Color(0.72, 0.88, 0.94, 0.22), 0.08, 0.0)
+    glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    glass_mesh.material_override = glass_material
+    beaker.add_child(glass_mesh)
+
+    var rim := MeshInstance3D.new()
+    rim.name = "PrepBeakerRim"
+    var rim_mesh := TorusMesh.new()
+    rim_mesh.inner_radius = 0.118
+    rim_mesh.outer_radius = 0.137
+    rim_mesh.rings = 24
+    rim_mesh.ring_segments = 12
+    rim.mesh = rim_mesh
+    rim.position.y = 0.235
+    rim.material_override = _material(Color("#B8D9E3"), 0.18, 0.02)
+    beaker.add_child(rim)
+
+    var liquid := MeshInstance3D.new()
+    liquid.name = "PrepBeakerLiquidFill"
+    var liquid_mesh := CylinderMesh.new()
+    liquid_mesh.top_radius = 0.104
+    liquid_mesh.bottom_radius = 0.104
+    liquid_mesh.height = 0.20
+    liquid_mesh.radial_segments = 32
+    liquid.mesh = liquid_mesh
+    _chemistry_beaker_liquid_material = _material(Color(0.56, 0.22, 0.79, 0.78), 0.16, 0.04)
+    _chemistry_beaker_liquid_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    liquid.material_override = _chemistry_beaker_liquid_material
+    liquid.position.y = -0.095
+    beaker.add_child(liquid)
+    _chemistry_beaker_liquid = liquid
+
+    for index in range(4):
+        var bubble := MeshInstance3D.new()
+        bubble.name = "PrepBeakerBubble_%02d" % index
+        var bubble_mesh := SphereMesh.new()
+        bubble_mesh.radius = 0.014 + float(index % 2) * 0.005
+        bubble_mesh.height = bubble_mesh.radius * 2.0
+        bubble.mesh = bubble_mesh
+        bubble.material_override = _material(Color("#F5E6FF", 0.62), 0.1, 0.18)
+        bubble.position = Vector3(-0.035 + float(index % 2) * 0.07, -0.14 + float(index) * 0.035, -0.025 + float(index % 3) * 0.025)
+        beaker.add_child(bubble)
+        _chemistry_beaker_bubbles.append(bubble)
+
+    _apparatus_root.add_child(beaker)
+    _chemistry_beaker = beaker
+
+    var stream := MeshInstance3D.new()
+    stream.name = "ChemistryPrepPourStream"
+    var stream_mesh := CylinderMesh.new()
+    stream_mesh.top_radius = 0.012
+    stream_mesh.bottom_radius = 0.018
+    stream_mesh.height = 1.0
+    stream.mesh = stream_mesh
+    stream.material_override = _chemistry_beaker_liquid_material
+    stream.visible = false
+    _apparatus_root.add_child(stream)
+    _chemistry_pour_stream = stream
+
+
+func _update_chemistry_prep_beaker(delta: float) -> void:
+    if not is_instance_valid(_chemistry_beaker):
+        return
+    _reaction_animation_time += delta
+    var body := _chemistry_beaker
+    var body_up := body.global_basis.y.normalized()
+    var tilt_angle := rad_to_deg(acos(clampf(body_up.dot(Vector3.UP), -1.0, 1.0)))
+    var is_pouring := tilt_angle > 52.0 and _chemistry_beaker_fill_fraction > 0.015
+
+    if is_pouring:
+        var spill_rate := clampf((tilt_angle - 52.0) / 42.0, 0.0, 1.0) * 0.16
+        _chemistry_beaker_fill_fraction = maxf(0.0, _chemistry_beaker_fill_fraction - delta * spill_rate)
+
+    if is_instance_valid(_chemistry_beaker_liquid):
+        var liquid := _chemistry_beaker_liquid
+        var fill_scale := maxf(0.035, _chemistry_beaker_fill_fraction)
+        var local_down := body.global_basis.inverse() * Vector3.DOWN
+        var slosh := Vector3(local_down.x, 0.0, local_down.z) * clampf((tilt_angle - 8.0) / 80.0, 0.0, 1.0) * 0.055
+        liquid.global_position = body.global_position + Vector3(slosh.x, -0.07, slosh.z)
+        liquid.global_rotation = Vector3.ZERO
+        liquid.scale = Vector3(1.0, fill_scale, 1.0)
+        liquid.visible = _chemistry_beaker_fill_fraction > 0.015
+
+    if is_instance_valid(_chemistry_pour_stream):
+        _chemistry_pour_stream.visible = is_pouring
+        if is_pouring:
+            var gravity_in_plane := Vector3.DOWN - body_up * Vector3.DOWN.dot(body_up)
+            if gravity_in_plane.length_squared() < 0.0001:
+                gravity_in_plane = Vector3.FORWARD
+            gravity_in_plane = gravity_in_plane.normalized()
+            var lip := body.global_position + body_up * 0.20 + gravity_in_plane * 0.105
+            var stream_end := lip + Vector3.DOWN * 0.34 + gravity_in_plane * 0.08
+            var segment := stream_end - lip
+            var stream := _chemistry_pour_stream
+            stream.global_position = (lip + stream_end) * 0.5
+            stream.global_basis = Basis(Quaternion(Vector3.UP, segment.normalized()))
+            stream.scale = Vector3.ONE
+            var mesh := stream.mesh as CylinderMesh
+            if mesh != null:
+                mesh.height = segment.length()
+
+    for index in range(_chemistry_beaker_bubbles.size()):
+        var bubble := _chemistry_beaker_bubbles[index]
+        if not is_instance_valid(bubble):
+            continue
+        if tilt_angle < 34.0 and _chemistry_beaker_fill_fraction > 0.04:
+            bubble.visible = true
+            bubble.position.y += delta * (0.10 + _reaction_rate_visual * 0.09)
+            if bubble.position.y > -0.015:
+                bubble.position.y = -0.16 - float(index % 2) * 0.015
+        else:
+            bubble.visible = false
+
 
 
 func _build_diffusion_apparatus() -> void:
