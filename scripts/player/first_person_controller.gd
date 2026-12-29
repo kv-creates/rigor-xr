@@ -204,9 +204,15 @@ func _input(event: InputEvent) -> void:
 
     if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
         var motion := event as InputEventMouseMotion
-        rotation.y -= motion.relative.x * mouse_sensitivity
-        _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-82.0), deg_to_rad(78.0))
-        _camera.rotation.x = _pitch
+        if is_instance_valid(_held_body) and Input.is_key_pressed(KEY_N):
+            # Hold N while moving the mouse to tilt a grabbed beaker or rotate
+            # an instrument. Camera look is intentionally paused during tilt.
+            _held_body.rotate_object_local(Vector3.UP, -motion.relative.x * mouse_sensitivity)
+            _held_body.rotate_object_local(Vector3.RIGHT, -motion.relative.y * mouse_sensitivity)
+        else:
+            rotation.y -= motion.relative.x * mouse_sensitivity
+            _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-82.0), deg_to_rad(78.0))
+            _camera.rotation.x = _pitch
 
 
 func _use_hand(target: Object, right_hand: bool) -> void:
