@@ -46,7 +46,7 @@ func _near(actual: float, expected: float, tolerance: float, message: String) ->
 
 func _test_mission_catalog() -> void:
     var missions: Array = MissionCatalogScript.get_all()
-    _check(missions.size() == 4, "The student-facing catalogue should contain four curated, approachable learning worlds.")
+    _check(missions.size() == 5, "The student-facing catalogue should contain five curated physics, engineering, life-science, environment and chemistry worlds.")
     var seen_ids: Dictionary = {}
     for mission in missions:
         _check(mission.is_valid(), "Mission definition failed validation: " + String(mission.mission_id))
@@ -535,7 +535,7 @@ func _test_application_flow() -> void:
         _check(capsule_picker != null and capsule_picker.get_parent() == hud, "Capsule file picker should live inside the shared experiment HUD.")
         var scenario_definitions: Array = hud.get("_scenario_definitions")
         var scenario_selector := hud.get("_scenario_selector") as OptionButton
-        _check(scenario_definitions.size() >= 2 and scenario_selector != null, "Every lab must expose its source-bounded scenario deck.")
+        _check(scenario_definitions.size() >= 2 and scenario_selector != null, "Every lab must expose its playable source-bounded condition deck.")
         var initial_values: Dictionary = {}
         for parameter: Dictionary in MissionCatalogScript.get_by_id(mission_id).parameters:
             initial_values[str(parameter.id)] = float(parameter.default)
@@ -658,20 +658,35 @@ func _test_application_flow() -> void:
             _check(visible_particles > 100, "A successful diffusion run should spatially redistribute the concentration markers.")
 
         var controls: Dictionary = hud.get("_parameter_controls")
-        var first_parameter: Dictionary = MissionCatalogScript.get_by_id(mission_id).parameters[0]
-        var first_control := controls[str(first_parameter.id)] as Control
-        if first_control is HSlider:
-            var slider := first_control as HSlider
-            slider.value = slider.min_value if slider.value > slider.min_value else slider.max_value
-        elif first_control is OptionButton:
-            var selector := first_control as OptionButton
-            if selector.item_count > 1:
-                var next_index := (selector.selected + 1) % selector.item_count
-                selector.select(next_index)
-                selector.item_selected.emit(next_index)
-        _check(prediction_input.editable, "Changing parameter values must clear the old prediction.")
-        _check((lab.get("_prediction") as Dictionary).is_empty(), "Changing parameters must clear the stored prediction.")
-        _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
+        _check(controls.is_empty(), "No slider-based parameter controls should be created in the gameplay HUD.")
+        var parameter_area: Area3D
+        if console != null:
+            for console_child in console.get_children():
+                if console_child is Area3D and str((console_child as Node).get_meta("rigor_station_action", "")) == "parameter_change":
+                    parameter_area = console_child as Area3D
+                    break
+        _check(parameter_area != null, "Each lab must contain physical plus/minus instrument switches.")
+        if parameter_area != null:
+            var parameter_id := str(parameter_area.get_meta("rigor_parameter_id", ""))
+            var before_value := float((lab.get("_game_parameters") as Dictionary).get(parameter_id, 0.0))
+            lab.call("interact_with", parameter_area)
+            var after_value := float((lab.get("_game_parameters") as Dictionary).get(parameter_id, before_value))
+            _check(not is_equal_approx(before_value, after_value), "Using a physical instrument switch should change the selected model condition.")
+            _check((lab.get("_last_result") as Dictionary).is_empty(), "Changing an instrument should invalidate the previous consequence result.")
+            _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
+            lab.call("run_current_experiment")
+            await process_frame
+            _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The changed condition must be executable without typing or locking a prediction.")
+        var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
+        hud.apply_blind_protocol(imported)
+        _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters.")
+
+        if scenario_selector != null and scenario_definitions.size() > 1:
+            scenario_selector.select(1)
+            scenario_selector.item_selected.emit(1)
+            _check((hud.get("_parameter_values") as Dictionary) == scenario_definitions[1].parameters, "Scenario deck must apply its complete source-bounded parameter set.")
+            hud.apply_blind_protocol(imported)
+
         var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
         hud.apply_blind_protocol(imported)
         _check(prediction_input.editable and prediction_input.text.is_empty(), "Import must require a fresh prediction.")
