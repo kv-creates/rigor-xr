@@ -44,14 +44,14 @@ Main currently exposes ten selectable worlds. The six-wing structure should orga
 - Pickup/throw interaction and a simple breakable-sample prototype.
 - GitHub Actions jobs for Godot smoke tests, Windows x86_64 export, generic Android ARM64 OpenXR debug APK export and software-rendered desktop screenshots.
 - Architecture, art bible, scientific model, data provenance, build, player and QA documentation.
-- PR #13 has just added chemistry-related Blender files, textures, a rigged arm file, three sound files and additional dashboard artwork.
+- Merged PR #13 added chemistry-related Blender files, textures, a rigged arm file, three sound files and additional dashboard artwork. They are source assets, not yet assembled into the playable chemistry room.
 
 ### Gaps against Afterhours
 
 | Area | Verified baseline | Required change |
 |---|---|---|
 | Story/game shell | Neutral learning hub; ten independent rooms | Afterhours title, powered institute/wings, original guide/repair character, save/continue, pause and settings |
-| Chemistry room | Generic procedural lab; PR #12 contains only a separate empty room-shell preview | Complete furnished room with connected hero apparatus and an approximately five-minute mission |
+| Chemistry room | Generic procedural live lab; merged PR #12 adds a separate empty shell scene, but it is not instantiated by the live Reaction Kinetics mission | Complete furnished room with connected hero apparatus and an approximately five-minute mission |
 | Learning loop | Prediction choices can be locked, then the player can run the model; an optional three-question Field Check appears after a successful run. The lab stores the prediction, but the current run path does not pass it into the science adapter for grading. | Connect prediction to recorded evidence; add a required Explain stage, unseen Transfer condition and evidence-based wing power gate |
 | Misconception support | No rule-based repair robot found | Offline misconception rules, targeted hint, then a fresh attempt |
 | Prop/material quality | Many procedural runtime objects; newly merged source models are not yet assembled into a finished room | At least 25 distinct models and 60 deliberately supported placements; proper PBR, glass, liquid, tubing, detail and sound |
@@ -87,14 +87,13 @@ Current main tree: **214 entries** (172 files and 42 directories), with no trunc
 
 PR #13 ("Testing/functional validation") merged on 29 December 2026 as commit `5a579cf`. It adds a bundled chemistry set, glassware, an arm rig, three audio clips and six mission images. The incoming `Assests_audios/ASSET_LICENSES.md` incorrectly grouped all three sounds as CC0. The chemistry-reaction clip by OGsoundFX is CC BY 4.0, not CC0; this audit corrects that entry and adds per-file provenance in `assets/LICENSES.csv`.
 
-PR #13 (asset bundle) and PR #15 (Godot smoke/Android export hotfix) are merged. PR #12 was subsequently merged on 29 December 2026 as commit `ad2b38dda7fa3137031cb7348976baed362d4550`; its description and review report are explicit that it is a standalone shell preview, not the live Reaction Kinetics mission. PR #14 is now the only open PR. PR #16's single-threaded Godot import workaround has merged into main as `6625280c738774f10c7d2c9b56f4000c7742b60f`. PR #12's merged change should be treated as a useful architectural base, not as a completed chemistry room.
+PR #12 (shell), #13 (asset bundle), #15 (import/HUD hotfix) and #16 (Godot CSV import workaround) are merged. PR #14 is the only currently open PR. The merged PR #12 shell is a useful architecture base, not a completed chemistry room.
 
 ### PR #12 merged shell evidence and current status
 
 - Earlier workflow run [52582448752](https://github.com/kv-creates/rigor-xr/actions/runs/52582448752) passed and produced the standalone room captures/assets, Windows build, Android ARM64 debug APK and full application screenshot artifact. Its APK belongs to the earlier PR revision, not the current head.
-- Workflow run [52584811958](https://github.com/kv-creates/rigor-xr/actions/runs/52584811958), attempt 1, passed Godot smoke, Blender shell generation, three-camera capture, Windows export and application screenshots. Android failed before export because the Godot 4.8.0 download returned HTTP 403 after a cache miss.
-- Attempt 2 of the same run subsequently passed the shell capture, smoke, Windows and screenshot jobs, but the Android job remained in `Install Blender for authored room assets`; no APK was produced by that retry. PR #12 was later merged as noted above.
-- The separate hotfix run [52589893758](https://github.com/kv-creates/rigor-xr/actions/runs/52589893758) passed all four jobs (Godot smoke, Windows export, Android OpenXR ARM64 debug export and application screenshot capture). It produced Android artifact `18173723654`, Windows artifact `18173708682` and screenshot artifact `18172619486`. PR #15 was squash-merged to main as `9c5e1c5`. The hotfix removed the duplicate HUD heading, excluded the source-only Blender asset folder from Godot import, and made Android export run the explicit editor import already used by the passing Windows/screenshot jobs.
+- PR #12 run [52582448752](https://github.com/kv-creates/rigor-xr/actions/runs/52582448752) passed its isolated shell capture, smoke suite, Windows export, Android ARM64 debug APK export and app screenshot capture. Run [52584811958](https://github.com/kv-creates/rigor-xr/actions/runs/52584811958) had a transient Godot setup HTTP 403 on its first Android attempt; its retry remained stalled at Blender setup. The merged-shell build was subsequently revalidated end-to-end in PR #16 run `52591514682`.
+- PR #15 run [52589893758](https://github.com/kv-creates/rigor-xr/actions/runs/52589893758) passed smoke tests, Windows export, Android export and app screenshot capture. It removed the duplicate HUD title, added .gdignore for source-only Blender files and made Android export explicitly import the project before packaging. It merged as `9c5e1c5`.
 - After PR #12 merged, the PR #16 validation run [52591514682](https://github.com/kv-creates/rigor-xr/actions/runs/52591514682) passed all five jobs: Godot smoke, isolated shell generation/three-camera capture, Windows export, Android OpenXR ARM64 export and full application screenshot capture. It produced fresh Windows artifact `18175900317`, Android artifact `18174058201`, Stage 1 captures `18174057986` / GLB `18173324307`, and desktop screenshots `18176080056`. PR #16 was squash-merged to main as `6625280`.
 
 ### Inspection of the three fixed-camera PR #12 screenshots
