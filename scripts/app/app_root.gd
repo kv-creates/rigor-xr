@@ -111,6 +111,10 @@ func _build_campus_world() -> void:
     _campus.name = "RIGORResearchCampus"
     add_child(_campus)
     _campus.mission_requested.connect(_open_mission)
+    # Restore previously mastered wing states from this device's local record.
+    for mission: RigorMissionDefinition in MissionCatalogScript.get_all():
+        var record := LearningProgressScript.get_record(mission.mission_id)
+        _campus.set_mission_powered(mission.mission_id, bool(record.get("completed", false)))
 
 
 func _build_desktop_researcher() -> void:
@@ -259,6 +263,9 @@ func _open_mission(mission_id: StringName) -> void:
     add_child(_active_lab)
     var active_camera: Camera3D = _xr_camera if _xr_enabled else _player.get_camera()
     _active_lab.configure(mission, _xr_enabled, _xr_viewport, active_camera)
+    var prior_record := LearningProgressScript.get_record(mission_id)
+    _campus.set_mission_powered(mission_id, bool(prior_record.get("completed", false)))
+    _active_lab.set_wing_powered(mission_id, bool(prior_record.get("completed", false)))
     _active_lab.exit_requested.connect(_return_to_campus)
     _active_lab.ar_requested.connect(_toggle_passthrough)
     _active_lab.mastery_completed.connect(_on_mastery_completed)
@@ -286,7 +293,10 @@ func _on_mastery_completed(mission_id: StringName, score: float, evidence: Dicti
     var result := LearningProgressScript.record_completion(mission_id, score, evidence)
     if bool(result.get("ok", false)):
         _dashboard.refresh_progress()
-        _campus_hud.set_status("MASTERY SAVED  /  " + String(mission_id).replace("_", " ").to_upper())
+        _campus.set_mission_powered(mission_id, true)
+        if is_instance_valid(_active_lab) and _active_mission_id == mission_id:
+            _active_lab.set_wing_powered(mission_id, true)
+        _campus_hud.set_status("WING POWER RESTORED  /  " + String(mission_id).replace("_", " ").to_upper())
     else:
         _campus_hud.set_status("MASTERY COMPLETE  /  LOCAL SAVE UNAVAILABLE")
 
