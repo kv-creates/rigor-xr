@@ -199,5 +199,5 @@ Use LightmapGI when the bake is reproducible in CI. If baking cannot be done, do
 2. **Hero apparatus and prop density:** construct a readable workbench with the reaction vessel, balance/hotplate, beakers/flasks, bottle set, stands, tubing, reagent holders, labelled storage and wall posters. The project needs the full 25-model/60-placement acceptance gate rather than a single abstract particle display.
 3. **Hands and teaching UI:** add the original rigged blue gloves; redesign the HUD as a compact spatial/corner overlay and make the learning loop progress through physical prediction, experiment, evidence explanation and blind transfer.
 
-The three runtime images most useful for the next comparison are the dashboard, campus and Reaction Kinetics captures from run 52589893758. Use the three-camera PR #12 shell screenshots separately to validate room geometry. Never compare a headset target against CI software-renderer output as though they were equivalent.
+The latest inspected runtime images are the dashboard, campus and Reaction Kinetics captures from PR #16 run `52591514682`, artifact `18176080056`. Use the three-camera PR #12 shell screenshots from the same run, artifact `18174057986`, separately to validate room geometry. Never compare a headset target against CI software-renderer output as though they were equivalent.
 
