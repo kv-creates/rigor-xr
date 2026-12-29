@@ -260,7 +260,7 @@ func show_station_sheet(title_text: String, body_text: String) -> void:
 func show_result(result: Dictionary) -> void:
     if not is_instance_valid(_result_label):
         return
-    _reset_assessment()
+    _reset_assessment(true)
     _last_result = result.duplicate(true)
     var metrics: Dictionary = result.get("metrics", {})
     var summary := str(result.get("summary", "The world has responded to your changes."))
@@ -581,7 +581,8 @@ func _build_assessment_panel() -> PanelContainer:
     var progress_row := HBoxContainer.new()
     progress_row.add_theme_constant_override("separation", 6)
     _assessment_steps.add_child(progress_row)
-    for index in range(3):
+    var assessment_step_count := 4 if _mission != null and _mission.mission_id == &"reaction_landscape" else 3
+    for index in range(assessment_step_count):
         var segment := ColorRect.new()
         segment.custom_minimum_size = Vector2(0, 5)
         segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -899,7 +900,8 @@ func commit_prediction_statement(statement: String) -> bool:
     return not _prediction_input.editable
 
 
-func _reset_assessment() -> void:
+func _reset_assessment(preserve_prediction: bool = false) -> void:
+    var prediction_to_preserve := _last_prediction_statement if preserve_prediction else ""
     _assessment_started = false
     if is_instance_valid(_assessment_panel):
         _assessment_panel.visible = false
@@ -915,13 +917,15 @@ func _reset_assessment() -> void:
     _assessment_questions.clear()
     _assessment_responses.clear()
     _last_result.clear()
-    _last_prediction_statement = ""
+    _last_prediction_statement = prediction_to_preserve
+    if is_instance_valid(_assessment_repair_button):
+        _assessment_repair_button.visible = false
     if is_instance_valid(_assessment_steps):
         _assessment_steps.visible = true
     if is_instance_valid(_assessment_title):
         _assessment_title.text = "Ready?"
     if is_instance_valid(_assessment_copy):
-        _assessment_copy.text = "Run the model to unlock three quick questions."
+        _assessment_copy.text = "Run the model to unlock the explain and transfer check."
     if is_instance_valid(_assessment_progress):
         _assessment_progress.text = "WAITING FOR FIRST RUN"
     if is_instance_valid(_assessment_feedback):
