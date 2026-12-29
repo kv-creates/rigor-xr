@@ -14,6 +14,7 @@ This guide covers importing the project, running its local checks and exporting 
 | Android build tools | 36.1.0 |
 | Android NDK | 29.0.14206865 |
 | XR target | Generic Android ARM64 OpenXR runtime |
+| Reaction room asset authoring | Blender **4.x** (headless, for the Reaction Kinetics shell) |
 
 Install the Android components supported by your Godot 4.8 installation. Set the Java SDK and Android SDK paths in **Editor → Editor Settings → Export → Android** before exporting.
 
@@ -26,9 +27,16 @@ Install the Android components supported by your Godot 4.8 installation. Set the
    cd rigor-xr
    ```
 
-2. Open the project root in Godot 4.8.0.
-3. Allow the first import to finish. Do not launch the main scene before asset import and global script-class registration complete.
-4. Run `scenes/app_root.tscn` from the editor.
+2. Generate the authored Reaction Kinetics room model before the first Godot import:
+
+   ```bash
+   blender --background --factory-startup --python tools/blender/build_reaction_kinetics_shell.py -- --output assets/models/reaction_kinetics/reaction_room_shell.glb
+   ```
+
+   This creates the runtime `.glb` and an editable `.blend` master beside it. The `.glb` is a generated build asset, not a hand-edited file; change the Blender source script and regenerate it instead.
+3. Open the project root in Godot 4.8.0.
+4. Allow the first import to finish. Do not launch the main scene before asset import and global script-class registration complete.
+5. Run `scenes/app_root.tscn` from the editor.
 
 The application opens in the learning hub. Select a world from the directory or enter a marked portal.
 
