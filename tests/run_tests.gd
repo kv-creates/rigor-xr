@@ -492,7 +492,9 @@ func _test_application_flow() -> void:
             _check(prep_beaker != null and prep_beaker.is_in_group("rigor_grabbable") and prep_beaker.is_in_group("rigor_interactable"), "Chemistry needs a physics-backed, grabbable sample-preparation beaker.")
             _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerLiquidFill") is MeshInstance3D, "The sample-preparation beaker must have a visible liquid fill.")
             _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerBubble_00") is MeshInstance3D, "The liquid must include visible bubble markers.")
-            _check(lab.get_node_or_null("ExperimentApparatus/ShockTubeReactionVessel") is MeshInstance3D, "Reaction Kinetics must preserve its physical shock-tube apparatus.")
+            var chemistry_shock_tube := lab.get_node_or_null("ExperimentApparatus/ShockTubeReactionVessel") as MeshInstance3D
+            _check(chemistry_shock_tube != null, "Reaction Kinetics must preserve its physical shock-tube apparatus.")
+            _check(chemistry_shock_tube != null and is_equal_approx(chemistry_shock_tube.rotation_degrees.z, 90.0), "The shock tube must be presented side-on across the central island, not aimed at the entry camera.")
             var prediction_pad := lab.get_node_or_null("ExperimentApparatus/ReactionPredictionPad") as Node3D
             var prediction_switch_count := 0
             if prediction_pad != null:
