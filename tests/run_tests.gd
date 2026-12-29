@@ -479,16 +479,24 @@ func _test_application_flow() -> void:
         _check(configured_mission != null and configured_mission.mission_id == mission_id, "The active learning world should expose its configured title and identity.")
         var room_shell := lab.get_node_or_null("SpatialLearningStage") as Node3D
         _check(room_shell != null and room_shell.visible, "Every world should use the open, lit spatial learning stage.")
-        _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
-        _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
+        var is_afterhours_chemistry := mission_id == &"reaction_landscape"
         var cinematic_test_camera := player.get_camera() if player != null else null
         _check(cinematic_test_camera != null and cinematic_test_camera.environment != null, "Learning worlds should use the dedicated cinematic camera environment.")
-        _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.40, "The industrial stage must keep the apparatus readable instead of crushing the scene into black.")
         var floor_body := room_shell.get_node_or_null("WalkableLearningFloor") as StaticBody3D if room_shell != null else null
         _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every world needs a walkable collision-backed XR floor: " + String(mission_id))
-        _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
-        _check(room_shell != null and room_shell.get_node_or_null("PlinthAccentRing") is MeshInstance3D, "The stage should include its subtle perimeter light ring.")
-        _check(lab.get_node_or_null("LargeSoftboxKey") is SpotLight3D and lab.get_node_or_null("CoolSoftboxFill") is SpotLight3D, "The world should have a soft key/fill lighting rig.")
+        if is_afterhours_chemistry:
+            _check(room_shell != null and room_shell.get_node_or_null("AfterhoursFurnishedChemistryRoom") is Node3D, "Reaction Kinetics must load the furnished Afterhours Chemistry room model.")
+            _check(floor_body != null and floor_body.is_in_group("rigor_teleportable"), "Afterhours Chemistry floor must be a valid XR teleport surface.")
+            _check(floor_body != null and floor_body.get_node_or_null("CentralIslandTop") is CollisionShape3D, "The Chemistry hero bench must have a stable collision-backed work surface.")
+            _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
+            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.75 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use a bright, low-fog lab environment.")
+        else:
+            _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
+            _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
+            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.40, "The industrial stage must keep the apparatus readable instead of crushing the scene into black.")
+            _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
+            _check(room_shell != null and room_shell.get_node_or_null("PlinthAccentRing") is MeshInstance3D, "The stage should include its subtle perimeter light ring.")
+            _check(lab.get_node_or_null("LargeSoftboxKey") is SpotLight3D and lab.get_node_or_null("CoolSoftboxFill") is SpotLight3D, "The world should have a soft key/fill lighting rig.")
         if floor_body != null:
             _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
         var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
