@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; RIGOR XR — Scientific Discovery & Reproducibility Lab
+; RIGOR: Afterhours — first-person science mystery and experiential learning lab
 ; Desktop uses Forward+; Android uses Compatibility as a conservative starting point.
 ; Renderer choice must be validated on the target headset.
 
@@ -7,8 +7,8 @@ config_version=5
 
 [application]
 
-config/name="RIGOR — Spatial Learning Studio"
-config/description="A local-first spatial learning studio built around immersive challenges and in-world mastery."
+config/name="RIGOR: Afterhours"
+config/description="Explore a science institute after hours. Restore each laboratory by proving the science through hands-on experiments."
 config/icon="res://assets/branding/rigor_app_icon.svg"
 run/main_scene="res://scenes/app_root.tscn"
 config/features=PackedStringArray("4.8")
