@@ -662,7 +662,7 @@ func _test_application_flow() -> void:
         var parameter_area: Area3D
         if console != null:
             for console_child in console.get_children():
-                if console_child is Area3D and str((console_child as Node).get_meta("rigor_station_action", "")) == "parameter_change":
+                if console_child is Area3D and str((console_child as Node).get_meta("rigor_station_action", "")) == "parameter_change" and float((console_child as Node).get_meta("rigor_delta", 0.0)) > 0.0:
                     parameter_area = console_child as Area3D
                     break
         _check(parameter_area != null, "Each lab must contain physical plus/minus instrument switches.")
