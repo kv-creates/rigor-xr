@@ -41,27 +41,27 @@ rotation = Vector3(0, 1.5708, 0)
 [node name="CeilingKey" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-46, -28, 0)
 light_color = Color(0.88, 0.94, 1, 1)
-light_energy = 0.72
-shadow_enabled = true
+light_energy = 0.28
+shadow_enabled = false
 
 [node name="CeilingFillLeft" type="OmniLight3D" parent="."]
 position = Vector3(-1.55, 2.70, -0.05)
 light_color = Color(0.91, 0.96, 1, 1)
-light_energy = 1.25
+light_energy = 0.42
 omni_range = 4.6
 shadow_enabled = false
 
 [node name="CeilingFillCenter" type="OmniLight3D" parent="."]
 position = Vector3(0, 2.70, -0.05)
 light_color = Color(0.94, 0.97, 1, 1)
-light_energy = 1.25
+light_energy = 0.42
 omni_range = 4.8
 shadow_enabled = false
 
 [node name="CeilingFillRight" type="OmniLight3D" parent="."]
 position = Vector3(1.55, 2.70, -0.05)
 light_color = Color(0.88, 0.94, 1, 1)
-light_energy = 1.25
+light_energy = 0.42
 omni_range = 4.6
 shadow_enabled = false
 
