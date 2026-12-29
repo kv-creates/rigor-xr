@@ -86,7 +86,7 @@ PR #16 merged as 6625280c738774f10c7d2c9b56f4000c7742b60f. Artifacts from that g
 - Chemistry shell camera captures: RIGOR-XR-Reaction-Kinetics-Stage-1 — artifact 18174057986.
 - Generated shell assets: artifact 18173324307.
 
-A separate post-merge main workflow run was still in progress at the last check; the PR #16 run above is the complete green validation on the same source tree before its squash merge. The asset register was checked against the current main tree: all 55 registered paths exist.
+The PR #16 run above is the complete green validation on the same source tree before its squash merge. A subsequent PR #14 documentation-validation run is being used to confirm that the audit-only changes still pass the normal project checks. The asset register was checked against the current main tree: all 55 registered paths exist.
 
 ## Next implementation gate — Chemistry wing
 
@@ -101,3 +101,11 @@ A separate post-merge main workflow run was still in progress at the last check;
 ## Resume protocol
 
 Read this file and docs/PLAN.md at the start of the next session. Refresh main, open PRs, workflow status and the current diff. Update this log after every implementation task with commit/PR IDs, tests actually run, screenshots inspected and blockers. Never claim headset launch, comfort or FPS until tested on physical hardware.
+
+## Step 0 close-out validation
+
+- Current main baseline: `6625280c738774f10c7d2c9b56f4000c7742b60f`.
+- PR #14 branch is zero commits behind main. GitHub reports exactly five changed paths: `Assests_audios/ASSET_LICENSES.md`, `README.md`, `assets/LICENSES.csv`, `docs/PLAN.md` and `docs/PROGRESS.md`.
+- Rechecked all 55 asset-register paths against the 214-entry current main tree: no missing paths and no duplicate entries.
+- PR #14 validation run `52593142887` passed the Godot smoke suite, isolated shell capture, Windows export and Android export; the full application screenshot job was still running at the last check.
+- The latest PR #14 head, after correcting the branch-count entry in `docs/PLAN.md`, is `f7b0f15ecb2c31be8a86d19e255b9ddde4287dbf`. Its new workflow run is `52595193011`; the Godot smoke and shell-capture jobs were in progress at the last check. Recheck this exact run before merging.
