@@ -482,6 +482,31 @@ func _get_game_control_specs() -> Array[Dictionary]:
             return [
                 {"id":"temperature_k","label":"REACTION TEMPERATURE","step":50.0}
             ]
+        &"climate_co2":
+            return [
+                {"id":"baseline_year","label":"CO2 BASELINE YEAR","step":5.0}
+            ]
+        &"earthquake_catalog":
+            return [
+                {"id":"start_year","label":"CATALOGUE START YEAR","step":20.0},
+                {"id":"minimum_magnitude","label":"MINIMUM MAGNITUDE","step":0.2}
+            ]
+        &"openflume_piv":
+            return [
+                {"id":"gate_condition_code","label":"MEASURED GATE CONDITION","step":1.0}
+            ]
+        &"exoplanet_population":
+            return [
+                {"id":"minimum_discovery_year","label":"MINIMUM DISCOVERY YEAR","step":5.0},
+                {"id":"discovery_method_code","label":"DISCOVERY METHOD","step":1.0},
+                {"id":"maximum_radius_earth","label":"MAXIMUM PLANET SIZE","step":5.0}
+            ]
+        &"battery_ocv":
+            return [
+                {"id":"battery_index","label":"BATTERY CELL","step":1.0},
+                {"id":"conditioning_code","label":"CHARGE / DISCHARGE","step":1.0},
+                {"id":"soc_percent","label":"STATE OF CHARGE","step":1.0}
+            ]
     var fallback: Array[Dictionary] = []
     for parameter: Dictionary in _mission.parameters:
         var minimum := float(parameter.get("min", 0.0))
@@ -560,6 +585,25 @@ func _change_game_parameter(control: Node) -> void:
     var current := float(_game_parameters[parameter_id])
     var delta := float(control.get_meta("rigor_delta", 0.0))
     var next_value := clampf(current + delta, minimum, maximum)
+    # Several source datasets expose a finite set of recorded conditions. The
+    # hand switches step between those exact records rather than inventing a
+    # value that the science adapter will reject.
+    if _mission.mission_id == &"openflume_piv" and parameter_id == "gate_condition_code":
+        var valid_gate_codes: Array[float] = [9.0, 13.0, 17.0, 22.0, 27.0, 33.0, 40.0]
+        var gate_index := 0
+        for i in range(valid_gate_codes.size()):
+            if is_equal_approx(valid_gate_codes[i], current):
+                gate_index = i
+                break
+        next_value = valid_gate_codes[clampi(gate_index + (1 if delta > 0.0 else -1), 0, valid_gate_codes.size() - 1)]
+    elif _mission.mission_id == &"battery_ocv" and parameter_id == "soc_percent":
+        var valid_soc_values: Array[float] = [0.0, 20.0, 40.0, 50.0, 60.0, 80.0, 100.0]
+        var soc_index := 0
+        for i in range(valid_soc_values.size()):
+            if is_equal_approx(valid_soc_values[i], current):
+                soc_index = i
+                break
+        next_value = valid_soc_values[clampi(soc_index + (1 if delta > 0.0 else -1), 0, valid_soc_values.size() - 1)]
     if _mission.mission_id == &"monsoon_city":
         if parameter_id == "green_infrastructure_pct":
             next_value = minf(next_value, float(_game_parameters.get("impervious_pct", maximum)))
