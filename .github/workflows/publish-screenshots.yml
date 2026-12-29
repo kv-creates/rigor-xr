@@ -32,6 +32,7 @@ jobs:
       - name: Publish screenshots to the repository
         run: |
           mkdir -p docs/screenshots
+          rm -f docs/screenshots/*.png
           cp artifacts/screenshots/*.png docs/screenshots/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
