@@ -249,6 +249,8 @@ def place(model_name, location, rotation_z=0.0, label=None):
     bpy.context.scene.collection.objects.link(instance)
     instance.location = location
     instance.rotation_euler[2] = math.radians(rotation_z)
+    if model_name == "PatchRepairRobot":
+        instance.scale = (0.78, 0.78, 0.78)
     instance.select_set(False)
     ROOM_OBJECTS.append(instance)
     PLACEMENT_COUNTS[model_name] += 1
@@ -710,7 +712,7 @@ def place_all_props():
     place("Tray", (2.8, 0.8, 1.0))
     place("Tray", (0.0, 1.8, 1.0))
     place("SafetyGlasses", (-2.2, 0.8, 1.0))
-    place("PatchRepairRobot", (0.36, 0.30, 0.95), label="PATCH_RepairUnit")
+    place("PatchRepairRobot", (1.0, 0.30, 0.95), label="PATCH_RepairUnit")
     place("FireExtinguisher", (5.35, 3.65, 0.0))
     place("EyewashStation", (-5.15, 3.15, 0.0))
     place("SafetyPoster", (-4.65, 4.77, 1.0), rotation_z=180)
