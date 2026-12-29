@@ -31,7 +31,7 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import and parse project (desktop/headless)
-        run: godot --headless --xr-mode off --editor --path . --quit
+        run: godot --headless --xr-mode off --editor --path . --import --quit
       - name: Run science, capsule, and XR UI smoke tests
         run: |
           set -o pipefail
@@ -65,7 +65,7 @@ jobs:
           use-dotnet: false
           include-templates: true
       - name: Import project assets before export
-        run: godot --headless --xr-mode off --editor --path . --quit
+        run: godot --headless --xr-mode off --editor --path . --import --quit
       - name: Create export directory
         run: mkdir -p dist/windows
       - name: Export Windows desktop build
@@ -174,7 +174,7 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import project and register global script classes
-        run: godot --headless --xr-mode off --editor --path . --quit
+        run: godot --headless --xr-mode off --editor --path . --import --quit
       - name: Capture learning dashboard, immersive campus and ten first-person science worlds
         run: |
           mkdir -p artifacts/app-screenshots
@@ -211,20 +211,29 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import authored room asset and parse scene
-        run: godot --headless --xr-mode off --editor --path . --quit
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --editor --path . --import --quit 2>&1 | tee reaction-shell-import.log
+          if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-import.log; then
+            echo "::error::Godot import emitted an error."
+            exit 1
+          fi
       - name: Capture three fixed cameras from the running Godot scene
         run: |
+          set -o pipefail
           xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 \
             godot --path . --resolution 1600x1000 --rendering-method gl_compatibility \
             --audio-driver Dummy --xr-mode off \
-            --script res://tests/capture_reaction_kinetics_shell.gd
+            --script res://tests/capture_reaction_kinetics_shell.gd 2>&1 | tee reaction-shell-capture.log
+          if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-capture.log; then
+            echo "::error::Godot runtime capture emitted an error."
+            exit 1
+          fi
       - name: Upload Stage 1 authored GLB and Blender source
         uses: actions/upload-artifact@v4
         with:
           name: RIGOR-XR-Reaction-Kinetics-Stage-1-Assets
-          path: |
-            assets/models/reaction_kinetics/reaction_room_shell.glb
-            assets/models/reaction_kinetics/reaction_room_shell.blend
+          path: assets/models/reaction_kinetics/reaction_room_shell.glb
           if-no-files-found: error
       - name: Upload Stage 1 runtime screenshots
         uses: actions/upload-artifact@v4
