@@ -526,6 +526,11 @@ func _test_application_flow() -> void:
                 if console_child is Area3D and (console_child as Area3D).is_in_group("rigor_interactable"):
                     hand_controls += 1
         _check(hand_controls >= 4, "Instrument adjustments and run/reset actions must be physical hand-interactable controls.")
+        var crate := apparatus.get_node_or_null("MovableSpecimenCrate") as RigidBody3D
+        var breakable := apparatus.get_node_or_null("BreakableSampleBottle") as RigorBreakableSample
+        _check(crate != null and crate.is_in_group("rigor_grabbable"), "Every lab should include a movable physics prop.")
+        _check(breakable != null and breakable.is_in_group("rigor_grabbable"), "Every lab should include a breakable, hand-grabbable sample.")
+        _check(player.get("_left_hand") is Node3D and player.get("_right_hand") is Node3D, "The first-person body should render animated glove hands.")
         var hud := lab.get("_hud") as RigorExperimentHUD
         _check((hud.get("_parameter_controls") as Dictionary).is_empty(), "The gameplay HUD must not create parameter sliders.")
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
