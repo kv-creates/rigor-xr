@@ -46,7 +46,7 @@ func _near(actual: float, expected: float, tolerance: float, message: String) ->
 
 func _test_mission_catalog() -> void:
     var missions: Array = MissionCatalogScript.get_all()
-    _check(missions.size() == 5, "The student-facing catalogue should contain five curated physics, engineering, life-science, environment and chemistry worlds.")
+    _check(missions.size() == 10, "The student-facing catalogue should contain ten curated multidisciplinary science worlds.")
     var seen_ids: Dictionary = {}
     for mission in missions:
         _check(mission.is_valid(), "Mission definition failed validation: " + String(mission.mission_id))
@@ -230,7 +230,7 @@ func _test_scenario_matrix() -> void:
                     var value := float(parameters[parameter_id])
                     _check(value >= float(parameter.get("min", -INF)) and value <= float(parameter.get("max", INF)), "Scenario value is outside the documented bounds: " + String(mission.mission_id) + " / " + parameter_id)
             total_scenarios += 1
-    _check(total_scenarios >= 15, "RIGOR should offer multiple genuinely executable scenarios across all five learning worlds.")
+    _check(total_scenarios >= 30, "RIGOR should offer multiple genuinely executable scenarios across all ten learning worlds.")
 
 
 func _test_experimental_dataset() -> void:
@@ -381,7 +381,7 @@ func _test_application_flow() -> void:
         _check(featured_mission != null and featured_mission.mission_id == &"monsoon_city", "CITY UNDER RAIN should be the featured first learning world on launch.")
         var featured_art := first_card.find_child("WorldArtwork", true, false) as TextureRect if first_card != null else null
         _check(featured_art != null and featured_art.texture != null, "World cards should use the authored scene artwork rather than placeholder glyphs.")
-        _check(ResourceLoader.exists("res://assets/dashboard/world_city.svg") and ResourceLoader.exists("res://assets/dashboard/world_bridge.svg") and ResourceLoader.exists("res://assets/dashboard/world_swing.svg") and ResourceLoader.exists("res://assets/dashboard/world_particles.svg") and ResourceLoader.exists("res://assets/dashboard/world_chemistry.svg"), "Every learning world must ship its own original art asset.")
+        _check(ResourceLoader.exists("res://assets/dashboard/world_city.svg") and ResourceLoader.exists("res://assets/dashboard/world_bridge.svg") and ResourceLoader.exists("res://assets/dashboard/world_swing.svg") and ResourceLoader.exists("res://assets/dashboard/world_particles.svg") and ResourceLoader.exists("res://assets/dashboard/world_chemistry.svg") and ResourceLoader.exists("res://assets/dashboard/world_climate.svg") and ResourceLoader.exists("res://assets/dashboard/world_earthquake.svg") and ResourceLoader.exists("res://assets/dashboard/world_fluid.svg") and ResourceLoader.exists("res://assets/dashboard/world_exoplanet.svg") and ResourceLoader.exists("res://assets/dashboard/world_battery.svg"), "Every learning world must ship its own original art asset.")
         dashboard.call("_open_educator_view")
         await process_frame
         var educator_overlay := dashboard.get_node_or_null("EducatorOverlay")
@@ -401,7 +401,7 @@ func _test_application_flow() -> void:
         for child in campus.get_children():
             if child is Area3D and (child as Area3D).is_in_group("rigor_interactable") and (child as Node).has_meta("rigor_mission_id"):
                 door_count += 1
-        _check(door_count == 5, "The 3D learning hub must include five physically enterable world portals.")
+        _check(door_count == 10, "The 3D learning hub must include ten physically enterable world portals.")
         _check(campus.get_visited_count() == 0, "Campus exploration count should start at zero.")
         var welcome_sign: Label3D
         for campus_child in campus.get_children():
@@ -445,7 +445,7 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "Closing the launch dashboard should hand control to the walkable campus.")
         var visit_label := campus_hud.get("_room_count") as Label
-        _check(visit_label != null and visit_label.text == "00 / 05 WORLDS EXPLORED", "Campus visit counter should reflect all five learning worlds.")
+        _check(visit_label != null and visit_label.text == "00 / 10 WORLDS EXPLORED", "Campus visit counter should reflect all five learning worlds.")
         app.call("_toggle_directory")
         await process_frame
         _check(dashboard.visible and not campus_hud.visible and not player.is_control_enabled(), "The learning-world dashboard should reopen as a modal overlay.")
@@ -453,7 +453,7 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not dashboard.visible and campus_hud.visible and player.is_control_enabled(), "The campus should be playable after the directory is dismissed.")
 
-    var mission_ids: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion", &"reaction_landscape"]
+    var mission_ids: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion", &"reaction_landscape", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
     for mission_id: StringName in mission_ids:
         var mission_spawn := campus.get_mission_spawn(mission_id) if campus != null else Transform3D.IDENTITY
         _check(mission_spawn.origin.length() > 1.0, "Every mission needs a distinct valid world-space entry spawn: " + String(mission_id))
