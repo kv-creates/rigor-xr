@@ -43,6 +43,9 @@ var _chemistry_beaker_fill_fraction := 0.62
 var _chemistry_pour_stream: MeshInstance3D
 var _chemistry_pour_audio: AudioStreamPlayer3D
 var _chemistry_was_pouring := false
+var _chemistry_power_led: MeshInstance3D
+var _chemistry_power_label: Label3D
+var _chemistry_powered := false
 var _beam_segments: Array[Node3D] = []
 var _diffusion_particles: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
@@ -145,8 +148,92 @@ func _build_afterhours_chemistry_room() -> void:
 
     _add_afterhours_chemistry_collisions()
     _add_afterhours_chemistry_lights()
+    _build_chemistry_power_relay()
+    set_wing_powered(_mission.mission_id, false)
     _room_shell.set_meta("rigor_room_theme", "afterhours_chemistry")
     print("Afterhours Chemistry room loaded from ", model_path)
+
+
+func _build_chemistry_power_relay() -> void:
+    var relay := Node3D.new()
+    relay.name = "ChemistryPowerRelay"
+    _room_shell.add_child(relay)
+
+    var housing := MeshInstance3D.new()
+    housing.name = "RelayHousing"
+    var housing_mesh := BoxMesh.new()
+    housing_mesh.size = Vector3(0.12, 0.88, 0.78)
+    housing.mesh = housing_mesh
+    housing.position = Vector3(-5.58, 2.08, 1.65)
+    housing.material_override = _material(Color("#24425D"), 0.34, 0.04)
+    relay.add_child(housing)
+
+    var face := MeshInstance3D.new()
+    face.name = "RelayFace"
+    var face_mesh := BoxMesh.new()
+    face_mesh.size = Vector3(0.035, 0.68, 0.58)
+    face.mesh = face_mesh
+    face.position = Vector3(-5.50, 2.08, 1.65)
+    face.material_override = _material(Color("#132C44"), 0.28, 0.02)
+    relay.add_child(face)
+
+    var led := MeshInstance3D.new()
+    led.name = "PowerIndicator"
+    var led_mesh := SphereMesh.new()
+    led_mesh.radius = 0.095
+    led_mesh.height = 0.19
+    led.mesh = led_mesh
+    led.position = Vector3(-5.46, 2.28, 1.65)
+    var led_material := StandardMaterial3D.new()
+    led_material.albedo_color = Color("#E4A85F")
+    led_material.roughness = 0.22
+    led_material.emission_enabled = true
+    led_material.emission = Color("#E4A85F")
+    led_material.emission_energy_multiplier = 0.15
+    led.material_override = led_material
+    relay.add_child(led)
+    _chemistry_power_led = led
+
+    var label := Label3D.new()
+    label.name = "PowerStatusLabel"
+    label.text = "WING POWER  /  OFFLINE"
+    label.font_size = 12
+    label.pixel_size = 0.0048
+    label.modulate = Color("#E4A85F")
+    label.position = Vector3(-5.47, 1.90, 1.65)
+    label.rotation.y = PI * 0.5
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    relay.add_child(label)
+    _chemistry_power_label = label
+
+    var sublabel := Label3D.new()
+    sublabel.name = "RelaySubLabel"
+    sublabel.text = "PATCH  /  LOCAL RESTORE UNIT"
+    sublabel.font_size = 8
+    sublabel.pixel_size = 0.0045
+    sublabel.modulate = Color("#B7D2DF")
+    sublabel.position = Vector3(-5.47, 1.70, 1.65)
+    sublabel.rotation.y = PI * 0.5
+    sublabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    relay.add_child(sublabel)
+
+
+func set_wing_powered(mission_id: StringName, powered: bool) -> void:
+    if mission_id != &"reaction_landscape":
+        return
+    _chemistry_powered = powered
+    var colour := Color("#55D6A2") if powered else Color("#E4A85F")
+    if is_instance_valid(_chemistry_power_led):
+        var material := _chemistry_power_led.material_override as StandardMaterial3D
+        if material != null:
+            material.albedo_color = colour
+            material.emission = colour
+            material.emission_energy_multiplier = 1.1 if powered else 0.15
+    if is_instance_valid(_chemistry_power_label):
+        _chemistry_power_label.text = "CHEMISTRY  /  POWER RESTORED" if powered else "WING POWER  /  OFFLINE"
+        _chemistry_power_label.modulate = colour
+    if is_instance_valid(_hud) and powered:
+        _hud.show_notice("WING POWER RESTORED  /  THE CHEMISTRY LIGHTS ARE BACK")
 
 
 func _add_afterhours_chemistry_collisions() -> void:
