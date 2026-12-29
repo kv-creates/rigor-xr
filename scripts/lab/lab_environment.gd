@@ -585,45 +585,55 @@ func _change_game_parameter(control: Node) -> void:
     var current := float(_game_parameters[parameter_id])
     var delta := float(control.get_meta("rigor_delta", 0.0))
     var next_value := clampf(current + delta, minimum, maximum)
-    # Several source datasets expose a finite set of recorded conditions. The
-    # hand switches step between those exact records rather than inventing a
-    # value that the science adapter will reject.
+
+    # Source-bounded condition codes are discrete, not continuous sliders.
     if _mission.mission_id == &"openflume_piv" and parameter_id == "gate_condition_code":
         var valid_gate_codes: Array[float] = [9.0, 13.0, 17.0, 22.0, 27.0, 33.0, 40.0]
-        var gate_index := 0
-        for i in range(valid_gate_codes.size()):
-            if is_equal_approx(valid_gate_codes[i], current):
-                gate_index = i
-                break
+        var gate_index := valid_gate_codes.find(current)
         next_value = valid_gate_codes[clampi(gate_index + (1 if delta > 0.0 else -1), 0, valid_gate_codes.size() - 1)]
     elif _mission.mission_id == &"battery_ocv" and parameter_id == "soc_percent":
-        var valid_soc_values: Array[float] = [0.0, 20.0, 40.0, 50.0, 60.0, 80.0, 100.0]
-        var soc_index := 0
-        for i in range(valid_soc_values.size()):
-            if is_equal_approx(valid_soc_values[i], current):
-                soc_index = i
-                break
+        var valid_soc_values := _battery_soc_options(int(_game_parameters.get("battery_index", 1)), int(_game_parameters.get("conditioning_code", 0)))
+        var soc_index := valid_soc_values.find(current)
         next_value = valid_soc_values[clampi(soc_index + (1 if delta > 0.0 else -1), 0, valid_soc_values.size() - 1)]
     if _mission.mission_id == &"monsoon_city":
         if parameter_id == "green_infrastructure_pct":
             next_value = minf(next_value, float(_game_parameters.get("impervious_pct", maximum)))
         elif parameter_id == "impervious_pct":
             next_value = maxf(next_value, float(_game_parameters.get("green_infrastructure_pct", minimum)))
+
     if is_equal_approx(next_value, current):
         _hud.show_notice("CONTROL AT ITS LIMIT")
         return
+
     _game_parameters[parameter_id] = next_value
+    if _mission.mission_id == &"battery_ocv" and (parameter_id == "battery_index" or parameter_id == "conditioning_code"):
+        var current_soc := float(_game_parameters.get("soc_percent", 50.0))
+        var allowed_soc := _battery_soc_options(int(_game_parameters.get("battery_index", 1)), int(_game_parameters.get("conditioning_code", 0)))
+        if not allowed_soc.has(current_soc):
+            _game_parameters["soc_percent"] = allowed_soc[0]
     _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
     if is_instance_valid(_hud.get("_passport_button")):
         (_hud.get("_passport_button") as Button).disabled = true
-    _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(next_value, str(definition.get("unit", ""))) + "  /  R TO RUN")
+    _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(float(_game_parameters[parameter_id]), str(definition.get("unit", ""))) + "  /  R TO RUN")
     var button_mesh := control.get_node_or_null("PhysicalButton") as MeshInstance3D
     if is_instance_valid(button_mesh):
         button_mesh.scale = Vector3(1.0, 0.66, 1.0)
         var press_tween := create_tween()
         press_tween.tween_property(button_mesh, "scale", Vector3.ONE, 0.12)
+
+
+func _battery_soc_options(battery_index: int, conditioning_code: int) -> Array[float]:
+    if conditioning_code == 0:
+        match battery_index:
+            1: return [20.0, 40.0, 50.0, 60.0, 80.0, 100.0]
+            2: return [50.0, 60.0, 100.0]
+            _: return [100.0]
+    match battery_index:
+        1: return [0.0, 20.0, 40.0, 50.0, 60.0, 80.0]
+        2: return [0.0, 50.0, 60.0]
+        _: return [0.0]
 
 
 func _format_game_value(value: float, unit: String) -> String:
