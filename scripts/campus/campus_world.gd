@@ -82,12 +82,11 @@ func _build_campus() -> void:
     var room_order: Array[StringName] = []
     for definition: RigorMissionDefinition in _mission_definitions:
         room_order.append(definition.mission_id)
-    var row_positions := [-5.0, -15.0]
     for index in range(room_order.size()):
         var mission_id: StringName = room_order[index]
         var row := int(index / 2)
         var side := -1.0 if index % 2 == 0 else 1.0
-        var room_center := Vector3(side * 9.2, 0.0, row_positions[row])
+        var room_center := Vector3(side * 9.2, 0.0, -5.0 - float(row) * 10.0)
         var definition := CatalogScript.get_by_id(mission_id)
         if definition == null:
             continue
@@ -229,13 +228,16 @@ func _build_atrium() -> void:
 
 
 func _build_corridor() -> void:
-    _add_static_box(Vector3(10.8, 0.24, 28.0), Vector3(0.0, -0.18, -12.0), FLOOR, true)
-    _add_static_box(Vector3(0.28, 3.6, 28.0), Vector3(-13.6, 1.6, -12.0), WALL)
-    _add_static_box(Vector3(0.28, 3.6, 28.0), Vector3(13.6, 1.6, -12.0), WALL)
-    _add_box(Vector3(0.16, 0.08, 26.0), Vector3(-4.6, 3.12, -12.0), Color("#3D667A"), true, 0.65)
-    _add_box(Vector3(0.16, 0.08, 26.0), Vector3(4.6, 3.12, -12.0), Color("#3D667A"), true, 0.65)
+    var row_count := maxi(2, ceili(float(_mission_definitions.size()) / 2.0))
+    var corridor_length := 10.0 * float(row_count) + 8.0
+    var corridor_center_z := -corridor_length * 0.5
+    _add_static_box(Vector3(10.8, 0.24, corridor_length), Vector3(0.0, -0.18, corridor_center_z), FLOOR, true)
+    _add_static_box(Vector3(0.28, 3.6, corridor_length), Vector3(-13.6, 1.6, corridor_center_z), WALL)
+    _add_static_box(Vector3(0.28, 3.6, corridor_length), Vector3(13.6, 1.6, corridor_center_z), WALL)
+    _add_box(Vector3(0.16, 0.08, corridor_length - 2.0), Vector3(-4.6, 3.12, corridor_center_z), Color("#3D667A"), true, 0.65)
+    _add_box(Vector3(0.16, 0.08, corridor_length - 2.0), Vector3(4.6, 3.12, corridor_center_z), Color("#3D667A"), true, 0.65)
 
-    for row in range(2):
+    for row in range(row_count):
         var z := -5.0 - float(row) * 10.0
         _add_box(Vector3(0.12, 0.02, 8.2), Vector3(0.0, -0.025, z), Color("#304B61"))
         _add_box(Vector3(0.08, 0.012, 0.7), Vector3(0.0, -0.005, z), Color("#65D9E6"), false, 1.0)
@@ -246,8 +248,6 @@ func _build_corridor() -> void:
         light.light_energy = 0.32
         light.omni_range = 5.5
         add_child(light)
-
-
 
 
 func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: float, index: int) -> void:
