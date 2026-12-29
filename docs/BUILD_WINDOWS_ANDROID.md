@@ -33,7 +33,7 @@ Install the Android components supported by your Godot 4.8 installation. Set the
    blender --background --factory-startup --python tools/blender/build_reaction_kinetics_shell.py -- --output assets/models/reaction_kinetics/reaction_room_shell.glb
    ```
 
-   This creates the runtime `.glb` and an editable `.blend` master beside it. The `.glb` is a generated build asset, not a hand-edited file; change the Blender source script and regenerate it instead.
+   This creates the runtime `.glb`. The `.glb` is a generated build asset, not a hand-edited file; change the Blender source script and regenerate it instead. The committed Python script is the editable source of truth.
 3. Open the project root in Godot 4.8.0.
 4. Allow the first import to finish. Do not launch the main scene before asset import and global script-class registration complete.
 5. Run `scenes/app_root.tscn` from the editor.
