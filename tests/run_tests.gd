@@ -493,6 +493,13 @@ func _test_application_flow() -> void:
             _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerLiquidFill") is MeshInstance3D, "The sample-preparation beaker must have a visible liquid fill.")
             _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerBubble_00") is MeshInstance3D, "The liquid must include visible bubble markers.")
             _check(lab.get_node_or_null("ExperimentApparatus/ShockTubeReactionVessel") is MeshInstance3D, "Reaction Kinetics must preserve its physical shock-tube apparatus.")
+            var prediction_pad := lab.get_node_or_null("ExperimentApparatus/ReactionPredictionPad") as Node3D
+            var prediction_switch_count := 0
+            if prediction_pad != null:
+                for prediction_child in prediction_pad.get_children():
+                    if prediction_child is Area3D and (prediction_child as Area3D).is_in_group("rigor_interactable"):
+                        prediction_switch_count += 1
+            _check(prediction_switch_count == 3, "Chemistry must offer three physical prediction switches on the workbench.")
             _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
             _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.55 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use its bright, low-fog lab environment.")
         else:
@@ -590,8 +597,18 @@ func _test_application_flow() -> void:
         var prediction_input := hud.get("_prediction_input") as LineEdit
         hud.call("_on_lock_prediction")
         _check(prediction_input.editable, "Empty predictions must remain unlocked for " + String(mission_id))
-        hud.call("_on_run_experiment")
-        _check((lab.get("_prediction") as Dictionary).is_empty(), "The game loop must not require a text prediction before a physical model run.")
+        if is_afterhours_chemistry:
+            hud.call("_on_run_experiment")
+            _check((lab.get("_last_result") as Dictionary).is_empty(), "Chemistry must not run before the learner commits a prediction.")
+            var rise_switch := apparatus.get_node_or_null("ReactionPredictionPad/Predict_RISE") as Area3D
+            _check(rise_switch != null, "The physical RISE prediction switch must exist.")
+            if rise_switch != null:
+                lab.call("interact_with", rise_switch)
+            _check(not (lab.get("_prediction") as Dictionary).is_empty(), "A physical prediction switch must commit the learner's prediction.")
+            _check(rise_switch != null and rise_switch.collision_layer == 0, "A committed Chemistry prediction should lock the prediction switches until a new trial.")
+        else:
+            hud.call("_on_run_experiment")
+            _check((lab.get("_prediction") as Dictionary).is_empty(), "Other worlds must retain their optional prediction flow.")
         await process_frame
         _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The model must run directly from current instrument settings for " + String(mission_id))
         if is_afterhours_chemistry:
@@ -630,10 +647,13 @@ func _test_application_flow() -> void:
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
         var assessment_options := hud.get("_assessment_options") as VBoxContainer
         var assessment_questions: Array = hud.get("_assessment_questions")
-        _check(assessment_questions.size() == 3, "Each world should present three short, experience-specific questions.")
+        var expected_question_count := 4 if is_afterhours_chemistry else 3
+        _check(assessment_questions.size() == expected_question_count, "Each world should present its explanation and transfer checks.")
+        if is_afterhours_chemistry and assessment_questions.size() == 4:
+            _check(str(assessment_questions[3].get("phase", "")) == "transfer" and str(assessment_questions[3].get("question", "")).contains("1700 K"), "Chemistry's final question must be an unseen transfer case above the fitted range.")
         _check(assessment_options != null and assessment_options.get_child_count() == 3, "Each understanding check should present three answer choices.")
-        if assessment_options != null and assessment_questions.size() == 3:
-            for question_index in range(3):
+        if assessment_options != null and assessment_questions.size() == expected_question_count:
+            for question_index in range(expected_question_count):
                 var current_options := hud.get("_assessment_options") as VBoxContainer
                 var correct_answer_index := int(hud.get("_assessment_correct_index"))
                 if question_index == 0:
@@ -641,11 +661,14 @@ func _test_application_flow() -> void:
                     (current_options.get_child(wrong_answer_index) as Button).pressed.emit()
                     await process_frame
                     _check(not bool(hud.get("_assessment_complete")), "An incorrect answer should not complete the understanding check.")
+                    if is_afterhours_chemistry:
+                        var repair_button := hud.get("_assessment_repair_button") as Button
+                        _check(repair_button != null and repair_button.visible, "A Chemistry misconception should trigger a PATCH repair-trial action.")
                 current_options = hud.get("_assessment_options") as VBoxContainer
                 correct_answer_index = int(hud.get("_assessment_correct_index"))
                 (current_options.get_child(correct_answer_index) as Button).pressed.emit()
                 await process_frame
-            _check(bool(hud.get("_assessment_complete")), "Three correct answers should complete the understanding check for " + String(mission_id))
+            _check(bool(hud.get("_assessment_complete")), "Correct explanation and transfer answers should complete the understanding check for " + String(mission_id))
             _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "A completed understanding check should persist locally for " + String(mission_id))
             var saved_record: Dictionary = LearningProgressScript.get_record(mission_id)
             var saved_evidence: Dictionary = saved_record.get("evidence", {})
@@ -653,9 +676,10 @@ func _test_application_flow() -> void:
             _check(saved_evidence.has("parameters") and (saved_evidence.get("parameters", {}) as Dictionary).size() > 0, "The learning record should preserve the selected world conditions.")
             _check(saved_evidence.has("observation") and not str(saved_evidence.get("observation", "")).is_empty(), "The learning record should preserve the observed model outcome.")
             var saved_responses: Array = saved_evidence.get("responses", [])
-            _check(saved_responses.size() == 3 and int(saved_evidence.get("questions_completed", 0)) == 3, "The educator record should preserve all three correct answers.")
+            _check(saved_responses.size() == expected_question_count and int(saved_evidence.get("questions_completed", 0)) == expected_question_count, "The educator record should preserve each explanation and transfer answer.")
             var first_question_attempts := int(saved_responses[0].get("attempts", 0)) if not saved_responses.is_empty() else 0
-            _check(int(saved_evidence.get("attempts", 0)) == 4 and first_question_attempts == 2, "The educator record should preserve retries and total attempt count.")
+            var expected_attempts := expected_question_count + 1
+            _check(int(saved_evidence.get("attempts", 0)) == expected_attempts and first_question_attempts == 2, "The educator record should preserve retries and total attempt count.")
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
             var green_tiles: Array = lab.get("_monsoon_green_tiles")
