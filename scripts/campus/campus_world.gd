@@ -169,7 +169,7 @@ func _build_atrium() -> void:
     # Planters and broadleaf low-poly trees break up the side walls and give
     # the otherwise clean atrium believable human scale.
     for side in [-1.0, 1.0]:
-        var planter_x := side * 7.15
+        var planter_x: float = float(side) * 7.15
         _add_static_box(Vector3(1.55, 0.36, 2.85), Vector3(planter_x, 0.10, 2.15), Color("#34423E"))
         _add_box(Vector3(1.43, 0.08, 2.68), Vector3(planter_x, 0.31, 2.15), Color("#52634F"))
         for tree_index in range(3):
@@ -204,7 +204,7 @@ func _build_atrium() -> void:
 
         # Low utility benches and warm bollard lights sit outside the clear
         # central route so they decorate the scene without blocking movement.
-        var bench_x := side * 5.15
+        var bench_x: float = float(side) * 5.15
         _add_box(Vector3(2.2, 0.10, 0.42), Vector3(bench_x, 0.48, 5.35), Color("#6B6658"))
         _add_box(Vector3(2.2, 0.08, 0.10), Vector3(bench_x, 0.83, 5.18), Color("#46575A"))
         for leg_side in [-1.0, 1.0]:
