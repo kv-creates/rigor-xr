@@ -590,16 +590,19 @@ func _test_application_flow() -> void:
         await process_frame
         _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The model must run directly from current instrument settings for " + String(mission_id))
         if is_afterhours_chemistry:
-            var prep_beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D
+            var chemistry_beaker_for_pour := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D
             var pour_stream := apparatus.get_node_or_null("ChemistryPrepPourStream") as MeshInstance3D
+            var pour_audio := chemistry_beaker_for_pour.get_node_or_null("ChemistryPourSound") as AudioStreamPlayer3D if chemistry_beaker_for_pour != null else null
             var initial_fill := float(lab.get("_chemistry_beaker_fill_fraction"))
-            _check(float(lab.get("_reaction_rate_visual")) >= 0.0 and float(lab.get("_reaction_rate_visual")) <= 1.0, "The Chemistry visual response must stay inside the NIST fit's calibrated Arrhenius range.")
-            if prep_beaker != null and pour_stream != null:
-                prep_beaker.rotation.x = deg_to_rad(68.0)
+            var reaction_rate_visual := float(lab.get("_reaction_rate_visual"))
+            _check(reaction_rate_visual > 0.0 and reaction_rate_visual < 1.0, "The default Chemistry setting should map inside the NIST Arrhenius calibration range.")
+            _check(pour_audio != null and pour_audio.stream is AudioStreamWAV, "The sample beaker must provide a local procedural pouring sound.")
+            if chemistry_beaker_for_pour != null and pour_stream != null:
+                chemistry_beaker_for_pour.rotation.x = deg_to_rad(68.0)
                 lab.call("_update_chemistry_prep_beaker", 0.10)
                 _check(pour_stream.visible, "Tilting the grabbed sample beaker must show a visible pour stream.")
                 _check(float(lab.get("_chemistry_beaker_fill_fraction")) < initial_fill, "Pouring must reduce the source beaker's visible fill level.")
-                prep_beaker.rotation = Vector3.ZERO
+                chemistry_beaker_for_pour.rotation = Vector3.ZERO
                 lab.call("_update_chemistry_prep_beaker", 0.016)
         prediction_input.text = "Automated test prediction"
         hud.call("_on_lock_prediction")
