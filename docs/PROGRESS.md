@@ -112,5 +112,6 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - Main is now at `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`, including PR #15.
 - PR #14's initial run `52589393505` failed on the pre-hotfix base with the same duplicate-HUD parse error. The documentation branch is being synchronized to the hotfixed mainline before CI is re-run.
 - Current open PRs before this documentation refresh: PR #12 (draft empty shell) and PR #14 (Step 0 documentation). PR #15 is merged.
+- Synced the Step 0 branch to hotfixed main using merge commit `7997e37789bbe7b078911769088725ca1335c66c`; GitHub compare now reports 13 commits ahead, zero behind, and exactly five intended documentation/README/licence files changed.
 - Local Godot, export templates, Blender and Git LFS remain unavailable in this environment due to network/DNS restrictions; hosted CI is the only executed build environment.
 
