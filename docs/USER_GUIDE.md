@@ -29,11 +29,12 @@ Right-click once to switch into mouse-look mode. Right-click again or press Esc 
 1. Walk to the instrument console.
 2. Aim at a physical **+** or **−** switch and press E / left click.
 3. Watch the numeric readout on the console change. Some measured datasets have discrete source conditions; those controls step only through available records.
-4. Press the physical green **RUN** switch or press **R**.
-5. Watch the apparatus respond and read the consequence panel.
-6. Change another condition and run again to compare outcomes.
+4. In Chemistry, first commit **RISE**, **FALL** or **SAME** on the physical prediction pad. The reaction model stays locked until this physical prediction is recorded. Other worlds do not require this gate.
+5. Press the physical green **RUN** switch or press **R**.
+6. Watch the apparatus respond and read the consequence panel.
+7. Change another condition and run again to compare outcomes.
 
-There are no on-screen parameter sliders and no prediction-lock gate before a model run. The result always uses the values currently displayed on the physical instrument console.
+There are no on-screen parameter sliders. The result uses the values currently displayed on the physical instrument console. Chemistry is a deliberate exception to the optional prediction flow: its RISE / FALL / SAME bench pad must be committed before a run.
 
 ## 4. Explore and handle props
 
@@ -56,7 +57,7 @@ The first-person work gloves animate when the player reaches for an interactable
 
 ## 6. Understanding check and educator view
 
-After a successful model run, a short three-question understanding check can be completed using what you observed. A wrong answer can be retried after feedback. Progress and responses are stored locally on the device. The educator view summarises device-local completion and evidence.
+After a successful model run, a short understanding check can be completed using what you observed. Most worlds use three prompts; Chemistry uses three explanation questions plus a 1700 K transfer case outside the 1250–1650 K fit range. A wrong answer can be retried after feedback. Progress and responses are stored locally on the device. The educator view summarises device-local completion and evidence.
 
 **Not implemented:** named learner accounts, class rosters, multi-device synchronisation, cloud storage or a remote teacher portal. Progress is not automatically uploaded.
 

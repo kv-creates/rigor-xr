@@ -44,8 +44,38 @@ func _run_capture_suite() -> void:
             _capture_failures += 1
             push_error("Screenshot capture could not find HUD: " + String(mission_id))
             continue
-        # Run directly from the mission's instrument state; gameplay does not
-        # require typing or locking a prediction before the model can respond.
+        if mission_id == &"reaction_landscape":
+            # Screenshot-only framing for the Chemistry bench. This does not
+            # change the actual mission spawn used during normal gameplay.
+            var player := app.get("_player") as Node3D
+            if player == null:
+                _capture_failures += 1
+                push_error("Chemistry screenshot capture could not find the first-person player.")
+                continue
+
+            var camera_local := Vector3(-1.8, 0.0, -4.15)
+            var target_local := Vector3(0.8, 1.40, -0.30)
+            var facing_local := target_local - camera_local
+            var facing_world := (lab.global_transform.basis * Vector3(facing_local.x, 0.0, facing_local.z)).normalized()
+            player.call("place_at", lab.to_global(camera_local), facing_world)
+            var player_camera := player.call("get_camera") as Camera3D
+            if player_camera != null:
+                player_camera.fov = 76.0
+                player_camera.rotation.x = -0.10
+                player.set("_pitch", -0.10)
+            await process_frame
+            await process_frame
+
+            # Chemistry is the only world that requires an explicit physical
+            # RISE / FALL / SAME commitment before the model can run.
+            var rise_switch := lab.get_node_or_null("ExperimentApparatus/ReactionPredictionPad/Predict_RISE") as Area3D
+            if rise_switch == null:
+                _capture_failures += 1
+                push_error("Chemistry screenshot capture could not find the physical RISE switch.")
+                continue
+            lab.call("interact_with", rise_switch)
+            await process_frame
+
         hud.call("_on_run_experiment")
         await process_frame
         await process_frame

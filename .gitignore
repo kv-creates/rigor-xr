@@ -5,10 +5,11 @@
 *.translation
 export.cfg
 
-# Local screenshot and validation outputs
-/artifacts/
+# Generated Chemistry room models and manifests
+/assets/models/reaction_kinetics/*.glb
+/assets/models/reaction_kinetics/*_manifest.json
 
-# Local screenshots and validation artifacts
+# Local screenshot and validation outputs
 /artifacts/
 
 # Build outputs
