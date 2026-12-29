@@ -41,6 +41,8 @@ var _result_label: Label
 var _lock_button: Button
 var _run_button: Button
 var _passport_button: Button
+var _assessment_toggle_button: Button
+var _assessment_started := false
 var _stage_gap: Control
 var _assessment_panel: PanelContainer
 var _assessment_title: Label
@@ -228,6 +230,7 @@ func show_station_sheet(title_text: String, body_text: String) -> void:
 func show_result(result: Dictionary) -> void:
     if not is_instance_valid(_result_label):
         return
+    _reset_assessment()
     _last_result = result.duplicate(true)
     var metrics: Dictionary = result.get("metrics", {})
     var summary := str(result.get("summary", "The world has responded to your changes."))
@@ -254,9 +257,13 @@ func show_result(result: Dictionary) -> void:
             &"battery_ocv":
                 summary = "Measured OCV changed by " + String.num(float(metrics.get("total_relaxation_change_mV", 0.0)), 2) + " mV across the 24-hour relaxation trace."
     _result_label.text = "CONSEQUENCE\n" + summary
+    var result_ok := str(result.get("status", "")) == "ok"
     if is_instance_valid(_passport_button):
-        _passport_button.disabled = str(result.get("status", "")) != "ok"
-    _show_mastery_question()
+        _passport_button.disabled = not result_ok
+    if is_instance_valid(_assessment_toggle_button):
+        _assessment_questions = _get_mastery_questions(_mission.mission_id) if _mission != null else []
+        _assessment_toggle_button.disabled = not result_ok or _assessment_questions.is_empty()
+        _assessment_toggle_button.text = "FIELD CHECK"
     _notice_label.text = "MODEL UPDATED  /  EXPLORE THE RESULT"
 
 
@@ -383,7 +390,18 @@ func _build() -> void:
     _run_button.pressed.connect(_on_run_experiment)
     content.add_child(_run_button)
 
+    _assessment_toggle_button = Button.new()
+    _assessment_toggle_button.name = "FieldCheckButton"
+    _assessment_toggle_button.text = "FIELD CHECK"
+    _assessment_toggle_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    ThemeTokens.apply_secondary_button(_assessment_toggle_button, 32.0)
+    _assessment_toggle_button.add_theme_font_size_override("font_size", 8)
+    _assessment_toggle_button.disabled = true
+    _assessment_toggle_button.pressed.connect(_toggle_assessment)
+    content.add_child(_assessment_toggle_button)
+
     var tools_row := HBoxContainer.new()
+
     tools_row.add_theme_constant_override("separation", 5)
     content.add_child(tools_row)
 
@@ -416,7 +434,13 @@ func _build() -> void:
     _passport_button.add_theme_font_size_override("font_size", 8)
     _passport_button.pressed.connect(func() -> void: evidence_passport_requested.emit())
     _passport_button.disabled = true
-    tools_row.add_child(_passport_button)
+    _passport_button.text = "EXPORT REPORT"
+    _passport_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _passport_button.custom_minimum_size.y = 30
+    content.add_child(_passport_button)
+    # Save/load remain available from the physical replication station. The
+    # old utility strip is not part of the in-world game HUD.
+    tools_row.visible = false
 
     # Keep hidden legacy objects for protocol/capture compatibility. They are
     # not part of the gameplay interaction loop.
@@ -478,6 +502,13 @@ func _build_assessment_panel() -> PanelContainer:
     quiet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     header.add_child(quiet)
+    var close_check := Button.new()
+    close_check.text = "×"
+    close_check.tooltip_text = "Close field check"
+    close_check.custom_minimum_size = Vector2(28, 26)
+    ThemeTokens.apply_secondary_button(close_check, 26.0)
+    close_check.pressed.connect(_toggle_assessment)
+    header.add_child(close_check)
 
     _assessment_title = _assessment_label("Ready?", 18, TEXT_MAIN, true)
     stack.add_child(_assessment_title)
@@ -539,6 +570,35 @@ func _show_mastery_question() -> void:
     _assessment_feedback.text = "Use what you observed."
     _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
     _render_mastery_question()
+
+
+func _toggle_assessment() -> void:
+    if not is_instance_valid(_assessment_panel):
+        return
+    if _assessment_panel.visible:
+        _assessment_panel.visible = false
+        if is_instance_valid(_assessment_toggle_button):
+            _assessment_toggle_button.text = "REVIEW CHECK" if _assessment_complete else "FIELD CHECK"
+        return
+    if _last_result.is_empty() or str(_last_result.get("status", "")) != "ok":
+        return
+    if not _assessment_started:
+        _show_mastery_question()
+        _assessment_started = true
+    else:
+        _assessment_panel.visible = true
+    if is_instance_valid(_assessment_toggle_button):
+        _assessment_toggle_button.text = "CLOSE CHECK"
+
+
+func invalidate_result(message: String = "SETTINGS CHANGED  /  RUN THE MODEL AGAIN") -> void:
+    _reset_assessment()
+    if is_instance_valid(_result_label):
+        _result_label.text = message
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
+    if is_instance_valid(_notice_label):
+        _notice_label.text = "READY TO RUN"
 
 
 func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
@@ -682,12 +742,19 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     for child in _assessment_options.get_children():
         if child is Button:
             (child as Button).disabled = true
+    if is_instance_valid(_assessment_toggle_button):
+        _assessment_toggle_button.text = "REVIEW CHECK"
+        _assessment_toggle_button.disabled = false
     mastery_completed.emit(_mission.mission_id, 1.0, evidence)
 
 
 func _reset_assessment() -> void:
+    _assessment_started = false
     if is_instance_valid(_assessment_panel):
         _assessment_panel.visible = false
+    if is_instance_valid(_assessment_toggle_button):
+        _assessment_toggle_button.disabled = true
+        _assessment_toggle_button.text = "FIELD CHECK"
     _assessment_complete = false
     _assessment_correct_index = -1
     _assessment_attempts = 0
@@ -712,6 +779,7 @@ func _reset_assessment() -> void:
     if is_instance_valid(_assessment_options):
         for child in _assessment_options.get_children():
             child.queue_free()
+
 
 func _on_scenario_selected(index: int) -> void:
     if index < 0 or index >= _scenario_definitions.size():
