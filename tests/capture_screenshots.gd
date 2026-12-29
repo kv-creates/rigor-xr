@@ -65,7 +65,7 @@ func _run_capture_suite() -> void:
         push_error("RIGOR XR screenshot capture failed: " + str(_capture_failures) + " image(s) were not created.")
         quit(1)
         return
-    print("RIGOR XR screenshot capture: PASS (spatial learning dashboard, immersive campus and four guided learning worlds).")
+    print("RIGOR XR screenshot capture: PASS (spatial learning dashboard, immersive campus and ten first-person science worlds).")
     quit(0)
 
 
