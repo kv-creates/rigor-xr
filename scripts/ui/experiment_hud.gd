@@ -696,6 +696,7 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
                     "answer":0,
                     "feedback":"The Arrhenius fit predicts a larger rate constant at higher temperature.",
                     "misconception_hints":[
+                        "",
                         "A warmer sample does not make the fitted rate constant vanish. Compare the two displayed rate values after changing temperature.",
                         "Temperature is the independent variable in this fit. Try the same model at a higher setting and inspect the change."
                     ]
@@ -707,6 +708,7 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
                     "answer":0,
                     "feedback":"The rate constant is a kinetic parameter that describes reaction speed under the model's stated conditions.",
                     "misconception_hints":[
+                        "",
                         "The rate constant belongs to the reaction kinetics, not the size of the room or glassware.",
                         "A vessel's mass is not the kinetic parameter. Look at the units and the model's output label."
                     ]
@@ -718,6 +720,7 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
                     "answer":0,
                     "feedback":"In the Arrhenius picture, a larger fraction of molecules can access the activated state as temperature rises.",
                     "misconception_hints":[
+                        "",
                         "Temperature changes the energy distribution. The fit does not say the activation energy vanishes.",
                         "The experiment changes temperature, not the number of reactant molecules. Separate the rate effect from concentration."
                     ]
@@ -729,6 +732,7 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
                     "answer":0,
                     "feedback":"Transfer: recognise the boundary of the evidence. A value outside the fitted temperature range is an extrapolation and needs new supporting data.",
                     "misconception_hints":[
+                        "",
                         "Do not silently extend a fitted model beyond its documented range. Mark 1700 K as extrapolation and request new data.",
                         "The upper limit is not a physical switch-off. It is the edge of the evidence used to fit this model."
                     ]
@@ -826,7 +830,9 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
         if _mission.mission_id == &"reaction_landscape":
             var question: Dictionary = _assessment_questions[_assessment_question_index]
             var hints: Array = question.get("misconception_hints", [])
-            var hint := str(hints[index]) if index >= 0 and index < hints.size() else "Recheck the instrument setting and evidence before trying again."
+            var hint := str(hints[index]) if index >= 0 and index < hints.size() else ""
+            if hint.is_empty():
+                hint = "Recheck the instrument setting and evidence before trying again."
             _last_patch_hint = hint
             _assessment_feedback.text = "PATCH  /  " + hint
         else:
