@@ -774,7 +774,11 @@ func _prediction_choices() -> Array[Dictionary]:
                 {"label":"Fast spread","statement":"A higher diffusion rate will spread the field farther."},
                 {"label":"Slow spread","statement":"A lower diffusion rate will keep the field more concentrated."}
             ]
-    return []
+    return [
+        {"label": "Lower setting", "statement": "Reducing the selected setting will change the measured or modelled outcome."},
+        {"label": "Raise setting", "statement": "Increasing the selected setting will change the measured or modelled outcome."},
+        {"label": "Compare", "statement": "A different source-bounded condition will produce a different result."}
+    ]
 
 
 func _select_prediction(statement: String) -> void:
