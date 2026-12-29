@@ -137,3 +137,10 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Manifest: 31 unique model builders, 94 placed prop instances, 190 exported room/prop mesh objects, 12 × 10 × 4 m room envelope.
 - Initial offscreen geometry review identified two visual defects; the generator was changed to narrow the entry portal and move wall-mounted safety/periodic-table panels to the inward-facing wall.
 - The corrected revision's CI run is `52598500441`; check the new manifest/captures and all five job outcomes before proceeding.
+
+## Godot camera-capture regression and correction
+
+- PR #17 run `52598500441` generated the revised GLB, imported it into Godot, and all three image writes passed nonblank/luminance checks. The job nevertheless failed because the capture script called `Camera3D.look_at()` before adding each camera to the scene tree, which generated three Godot `Node not inside tree` errors.
+- Corrected the order in commit `4ae176ae8672190ac5683cdbde90f70169a74c09`: add each camera to the stage first, then orient it, then render.
+- The saved images from the failed run are not considered accepted visual evidence; the updated run must produce the captures with no Godot errors.
+- The live mission integration has been added on the same branch: Reaction Kinetics now loads the generated furnished GLB, adds room/furniture collision shapes and Chemistry-specific lighting, moves the breakable bottle to a bench and compacts the one-parameter instrument console onto the wet bench. These changes are still pending CI validation.
