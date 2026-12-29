@@ -109,12 +109,14 @@ def _tile_field_material() -> bpy.types.Material:
 
 def _add_floor_tile_field():
     mesh = bpy.data.meshes.new("TerracottaTileFieldMesh")
-    verts = [
+    godot_space_verts = [
         (-2.5, 0.002, -3.0),
         (-2.5, 0.002, 3.0),
         (2.5, 0.002, 3.0),
         (2.5, 0.002, -3.0),
     ]
+    # Keep the floor a true XZ plane after Blender's Z-up -> glTF Y-up export.
+    verts = [(x, -z, y) for x, y, z in godot_space_verts]
     mesh.from_pydata(verts, [], [(0, 1, 2, 3)])
     mesh.update()
     uv_layer = mesh.uv_layers.new(name="RoomTileRepeatUV")
@@ -138,8 +140,12 @@ class GeometryGroup:
     def add_bevelled_box(self, center, size, bevel: float):
         created = bmesh.ops.create_cube(self.bm, size=1.0)
         verts = created["verts"]
-        c = Vector(center)
-        dims = Vector(size)
+        # The layout is authored in Godot's Y-up convention for readable
+        # dimensions. Blender is Z-up, so convert each point to Blender space:
+        # (x, y_up, z_depth) -> (x, -z_depth, y_up). The glTF exporter then
+        # converts Blender Z-up into glTF/Godot Y-up.
+        c = Vector((center[0], -center[2], center[1]))
+        dims = Vector((size[0], size[2], size[1]))
         for vert in verts:
             vert.co = c + Vector((
                 vert.co.x * dims.x,
