@@ -252,8 +252,8 @@ func _build_lab() -> void:
     for side in [-1.0, 1.0]:
         _add_stage_box(Vector3(0.06, 0.035, 6.0), Vector3(side * 4.05, 0.11, 0.0), _material(Color("#697774"), 0.56), "PlinthSideTrim_%s" % str(side))
         for bolt_index in range(5):
-            var bolt_x := side * 3.85
-            var bolt_z := -2.3 + float(bolt_index) * 1.15
+            var bolt_x: float = side * 3.85
+            var bolt_z: float = -2.3 + float(bolt_index) * 1.15
             var bolt := MeshInstance3D.new()
             var bolt_mesh := CylinderMesh.new()
             bolt_mesh.top_radius = 0.035
