@@ -6,12 +6,12 @@ The `Validate and build RIGOR XR` workflow runs on pushes to `main`, pull reques
 
 | Job | What it verifies |
 |---|---|
-| `godot-smoke-tests` | Godot 4.8.0 project import, headless startup, science/model regression checks, four-world catalogue, interaction and assessment logic |
+| `godot-smoke-tests` | Godot 4.8.0 project import, headless startup, science/model regression checks, ten-world catalogue, first-person controller and physical instrument-console logic, interaction and assessment logic |
 | `windows-desktop-export` | Windows x86_64 export, executable presence and SHA-256 manifest |
 | `android-openxr-debug-export` | Generic Android ARM64 OpenXR debug export, APK signature, package ID, native library and action-map payload |
-| `application-screenshot-capture` | Software-rendered desktop screenshots of the dashboard, learning hub, directory and four worlds |
+| `application-screenshot-capture` | Software-rendered desktop screenshots of the dashboard, learning hub, directory and ten worlds |
 
-The screenshot-publishing workflow copies the successful main-branch screenshot artifact into `docs/screenshots/`. These images are repeatable software-rendered desktop captures, not headset photographs.
+The screenshot job uploads a repeatable software-rendered screenshot artifact for each successful run. These images are desktop captures, not headset photographs; the workflow does not claim physical-headset evidence.
 
 ## Reproduce locally
 
@@ -24,7 +24,7 @@ Windows and Android exports require matching Godot 4.8.0 templates and their res
 
 ## Evidence available in the repository
 
-- The [README gallery](../README.md#explore-the-worlds) shows the most recent main-branch software-rendered screenshots.
+- The [README world-art gallery](../README.md#ten-playable-science-rooms) uses original world illustrations. Fresh gameplay captures are available from the screenshot artifact of a successful Actions run.
 - [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) contains job logs and downloadable build artifacts.
 - Windows packages include executable/PCK checksums.
 - Android packages include an APK checksum; CI verifies the debug APK signature and expected OpenXR/ARM64 payload.
@@ -33,9 +33,9 @@ Windows and Android exports require matching Godot 4.8.0 templates and their res
 
 - [ ] Install and cold-launch on the intended headset.
 - [ ] Verify head and both controller tracking.
-- [ ] Test controller pointing, selection, teleport and snap turn.
+- [ ] Test controller pointing, selection, teleport, snap turn, specimen pickup and throwing.
 - [ ] Review text readability, panel reach and interaction comfort.
-- [ ] Complete all four worlds and all understanding checks in headset mode.
+- [ ] Complete all ten worlds, use the physical lab controls and complete the understanding checks in headset mode.
 - [ ] Verify passthrough only on runtimes that expose the required support.
 - [ ] Profile frame rate and thermal behaviour during a sustained session.
 - [ ] Record headset model, runtime version, build checksum, test date and findings.
@@ -46,4 +46,5 @@ Windows and Android exports require matching Godot 4.8.0 templates and their res
 - No physical headset session or headset-specific performance result is claimed by CI.
 - Passthrough may need a vendor-specific OpenXR extension, plugin and permission.
 - The educator view is device-local; there are no named accounts, class rosters or cloud synchronisation.
-- The four worlds use educational models and schematic geometry, not calibrated engineering or environmental digital twins.
+- The ten worlds use educational models and schematic apparatus, not calibrated engineering or environmental digital twins.
+- CI can validate the desktop player and physics object logic, but does not prove real controller comfort, tracked hand poses or headset interaction quality.
