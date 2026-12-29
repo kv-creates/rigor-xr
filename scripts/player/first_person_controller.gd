@@ -26,6 +26,10 @@ var _right_hand: Node3D
 var _hand_tween: Tween
 var _head_bob_time := 0.0
 var _camera_rest_position := Vector3(0.0, 1.68, 0.0)
+var _held_body: RigidBody3D
+var _held_body_parent: Node
+var _held_collision_layer := 0
+var _held_collision_mask := 0
 
 
 func _ready() -> void:
@@ -162,6 +166,11 @@ func _physics_process(delta: float) -> void:
         mission_library_requested.emit()
     if not typing and Input.is_action_just_pressed("rigor_field_guide"):
         field_guide_requested.emit()
+    if not typing and Input.is_action_just_pressed("rigor_grab"):
+        if is_instance_valid(_held_body):
+            _release_held_body(true)
+        elif target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
+            _grab_body(target as RigidBody3D)
     if not typing and Input.is_action_just_pressed("rigor_run_model"):
         run_requested.emit()
 
@@ -199,8 +208,54 @@ func _input(event: InputEvent) -> void:
 func _use_hand(target: Object, right_hand: bool) -> void:
     if target == null:
         return
+    if target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
+        _grab_body(target as RigidBody3D)
+        _animate_hand(right_hand)
+        return
     interact_requested.emit(target)
     _animate_hand(right_hand)
+
+
+func _grab_body(body: RigidBody3D) -> void:
+    if not is_instance_valid(body) or is_instance_valid(_held_body):
+        return
+    _held_body = body
+    _held_body_parent = body.get_parent()
+    _held_collision_layer = body.collision_layer
+    _held_collision_mask = body.collision_mask
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    body.freeze = true
+    body.collision_layer = 0
+    body.collision_mask = 0
+    body.reparent(_camera, true)
+    body.position = Vector3(0.28, -0.26, -0.92)
+    body.rotation = Vector3.ZERO
+    _animate_hand(true)
+
+
+func _release_held_body(throw: bool) -> void:
+    if not is_instance_valid(_held_body):
+        _held_body = null
+        _held_body_parent = null
+        return
+    var body := _held_body
+    var parent := _held_body_parent
+    _held_body = null
+    _held_body_parent = null
+    if is_instance_valid(parent):
+        body.reparent(parent, true)
+    else:
+        body.reparent(get_tree().current_scene, true)
+    body.collision_layer = _held_collision_layer
+    body.collision_mask = _held_collision_mask
+    body.freeze = false
+    body.sleeping = false
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    if throw:
+        var launch_direction := -_camera.global_basis.z
+        body.apply_central_impulse(launch_direction * 6.5 + Vector3.UP * 1.6)
 
 
 func _set_interaction_target(target: Object) -> void:
@@ -299,6 +354,7 @@ func _ensure_input_actions() -> void:
     _add_key_action("rigor_mission_library", KEY_TAB)
     _add_key_action("rigor_field_guide", KEY_F1)
     _add_key_action("rigor_run_model", KEY_R)
+    _add_key_action("rigor_grab", KEY_F)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
