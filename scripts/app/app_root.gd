@@ -13,7 +13,7 @@ const XRTeleportScript = preload("res://scripts/xr/xr_teleport_controller.gd")
 
 const XR_SCREEN_SIZE := Vector2(1.6, 1.0)
 const XR_VIEWPORT_SIZE := Vector2i(1440, 900)
-const CAMPUS_START := Vector3(0.0, 0.12, 1.0)
+const CAMPUS_START := Vector3(0.0, 0.12, 3.5)
 
 var _dashboard: RigorDashboard
 var _campus: RigorCampusWorld
@@ -48,7 +48,7 @@ func _ready() -> void:
     _dashboard.show()
     _directory_open = true
     _player.set_control_enabled(false)
-    _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, 1.0))
+    _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, -1.0))
     _campus_hud.hide()
     _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  4 GUIDED WORLDS")
     _campus_hud.set_visited_count(_campus.get_visited_count())

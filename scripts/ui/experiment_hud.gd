@@ -7,6 +7,12 @@ const TEXT_MUTED := Color("#A4B5C4")
 const ACCENT := Color("#73D8E3")
 const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 const ThemeTokens = preload("res://scripts/ui/rigor_theme.gd")
+const WORLD_PROMPTS := {
+    &"monsoon_city": "Shape the block. Test the storm.",
+    &"beam": "Change the load. Watch the span.",
+    &"pendulum": "Set the swing. Find its period.",
+    &"diffusion": "Release particles. Watch them spread."
+}
 
 signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
@@ -230,11 +236,11 @@ func show_result(result: Dictionary) -> void:
                 summary = "One complete swing takes " + String.num(float(metrics.get("finite_amplitude_period_s", 0.0)), 2) + " seconds with these settings."
             &"diffusion":
                 summary = "The particles have spread across a distance of about " + String.num(float(metrics.get("diffusion_length_mm", 0.0)), 3) + " mm in the model."
-    _result_label.text = "WHAT HAPPENED\n" + summary
+    _result_label.text = "RESULT\n" + summary
     if is_instance_valid(_passport_button):
         _passport_button.disabled = str(result.get("status", "")) != "ok"
     _show_mastery_question()
-    _notice_label.text = "WORLD UPDATED  /  NOW SHOW WHAT YOU UNDERSTOOD"
+    _notice_label.text = "MODEL UPDATED  /  YOUR TURN"
 
 
 func _format_metric_value(value: Variant) -> String:
@@ -268,7 +274,7 @@ func _build() -> void:
 
     _control_panel = PanelContainer.new()
     _control_panel.name = "ExperimentControlGlass"
-    _control_panel.custom_minimum_size = Vector2(340, 0)
+    _control_panel.custom_minimum_size = Vector2(300, 0)
     _control_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _control_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#38545C"), 18, 1, 14, 12))
     row.add_child(_control_panel)
@@ -317,7 +323,7 @@ func _build() -> void:
     content.add_child(title)
 
     var goal := Label.new()
-    var goal_text := _mission.learning_outcome if _mission != null else ""
+    var goal_text := str(WORLD_PROMPTS.get(_mission.mission_id, _mission.learning_outcome)) if _mission != null else ""
     if goal_text.length() > 96:
         goal_text = goal_text.substr(0, 93) + "…"
     goal.text = goal_text
@@ -488,14 +494,15 @@ func _build() -> void:
 func _build_assessment_panel() -> PanelContainer:
     var panel := PanelContainer.new()
     panel.name = "LearningAssessmentPanel"
-    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.size_flags_horizontal = Control.SIZE_SHRINK_END
     panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    panel.custom_minimum_size = Vector2(292, 430)
-    panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.91), Color("#38545C"), 18, 1, 16, 14))
+    panel.custom_minimum_size = Vector2(260, 0)
+    panel.visible = false
+    panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#4A6265"), 16, 1, 11, 9))
 
     var stack := VBoxContainer.new()
     stack.alignment = BoxContainer.ALIGNMENT_CENTER
-    stack.add_theme_constant_override("separation", 10)
+    stack.add_theme_constant_override("separation", 6)
     panel.add_child(stack)
 
     var header := HBoxContainer.new()
@@ -510,9 +517,9 @@ func _build_assessment_panel() -> PanelContainer:
     quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     header.add_child(quiet)
 
-    _assessment_title = _assessment_label("Ready?", 21, TEXT_MAIN, true)
+    _assessment_title = _assessment_label("Ready?", 18, TEXT_MAIN, true)
     stack.add_child(_assessment_title)
-    _assessment_copy = _assessment_label("Run the model to unlock your check.", 10, TEXT_MUTED)
+    _assessment_copy = _assessment_label("Run the model to unlock your check.", 9, TEXT_MUTED)
     _assessment_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _assessment_copy.max_lines_visible = 2
     stack.add_child(_assessment_copy)
@@ -535,7 +542,7 @@ func _build_assessment_panel() -> PanelContainer:
     _assessment_options = VBoxContainer.new()
     _assessment_options.add_theme_constant_override("separation", 7)
     stack.add_child(_assessment_options)
-    _assessment_feedback = _assessment_label("Your answers are saved on this device.", 9, TEXT_MUTED)
+    _assessment_feedback = _assessment_label("Saved on this device.", 8, TEXT_MUTED)
     _assessment_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _assessment_feedback.max_lines_visible = 3
     stack.add_child(_assessment_feedback)
@@ -564,9 +571,10 @@ func _show_mastery_question() -> void:
     if _assessment_questions.is_empty():
         return
     _assessment_steps.visible = false
-    _assessment_title.text = "Show what you know."
-    _assessment_progress.text = "UNDERSTANDING CHECK  /  3 QUICK QUESTIONS"
-    _assessment_feedback.text = "Answer using what you observed in the world. You can retry and learn from feedback."
+    _assessment_panel.visible = true
+    _assessment_title.text = "Your turn."
+    _assessment_progress.text = "QUESTION  /  03"
+    _assessment_feedback.text = "Use what you observed."
     _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
     _render_mastery_question()
 
@@ -614,11 +622,11 @@ func _render_mastery_question() -> void:
     for index in range(choices.size()):
         var option := Button.new()
         option.text = str(choices[index])
-        option.custom_minimum_size.y = 42
+        option.custom_minimum_size.y = 36
         option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         option.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        ThemeTokens.apply_secondary_button(option, 42.0)
-        option.add_theme_font_size_override("font_size", 9)
+        ThemeTokens.apply_secondary_button(option, 36.0)
+        option.add_theme_font_size_override("font_size", 8)
         option.add_theme_color_override("font_disabled_color", Color("#D2D9D5"))
         option.add_theme_stylebox_override("disabled", ThemeTokens.make_box(Color("#26373B"), Color("#61716F"), 9, 1, 12, 7))
         option.pressed.connect(_on_mastery_answer.bind(index, str(question.get("feedback", ""))))
@@ -630,7 +638,7 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     _assessment_attempts += 1
     _assessment_question_attempts += 1
     if index != _assessment_correct_index:
-        _assessment_feedback.text = "Not quite. Look at the model's response and try again."
+        _assessment_feedback.text = "Not quite. Look again and retry."
         _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
         return
 
@@ -654,9 +662,9 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
         return
 
     _assessment_complete = true
-    _assessment_feedback.text = "LEARNING CHECK COMPLETE  /  ALL THREE ANSWERS CORRECT"
+    _assessment_feedback.text = "Mastery complete. Evidence saved locally."
     _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
-    _assessment_progress.text = "COMPLETE  /  %d OF %d QUESTIONS" % [_assessment_correct_count, _assessment_questions.size()]
+    _assessment_progress.text = "COMPLETE  /  %d OF %d" % [_assessment_correct_count, _assessment_questions.size()]
     var selected_answers: Array[String] = []
     for response: Dictionary in _assessment_responses:
         selected_answers.append(str(response.get("selected_answer", "")))
@@ -680,6 +688,8 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
 
 
 func _reset_assessment() -> void:
+    if is_instance_valid(_assessment_panel):
+        _assessment_panel.visible = false
     _assessment_complete = false
     _assessment_correct_index = -1
     _assessment_attempts = 0
