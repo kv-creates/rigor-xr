@@ -266,6 +266,29 @@ jobs:
           name: RIGOR-XR-Reaction-Kinetics-Stage-1-Assets
           path: assets/models/reaction_kinetics/reaction_room_shell.glb
           if-no-files-found: error
+      - name: Generate furnished Chemistry wing asset and manifest
+        run: |
+          mkdir -p artifacts/reaction-kinetics-lab-preview
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb \
+            --manifest artifacts/reaction-kinetics-lab-preview/manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("artifacts/reaction-kinetics-lab-preview/manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          assert manifest["unique_model_count"] >= 25, manifest
+          assert manifest["placed_prop_count"] >= 60, manifest
+          assert Path("artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb").stat().st_size > 1000
+          print("Chemistry asset gate PASS:", manifest["unique_model_count"], "models /", manifest["placed_prop_count"], "placed props")
+          PY
+      - name: Upload furnished Chemistry wing asset preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Preview
+          path: artifacts/reaction-kinetics-lab-preview/
+          if-no-files-found: error
       - name: Upload Stage 1 runtime screenshots
         uses: actions/upload-artifact@v4
         with:
