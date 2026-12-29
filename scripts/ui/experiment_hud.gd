@@ -49,6 +49,7 @@ var _assessment_title: Label
 var _assessment_copy: Label
 var _assessment_feedback: Label
 var _assessment_progress: Label
+var _assessment_repair_button: Button
 var _assessment_options: VBoxContainer
 var _assessment_steps: VBoxContainer
 var _assessment_complete := false
@@ -554,7 +555,7 @@ func _build_assessment_panel() -> PanelContainer:
     stack.add_child(header)
     header.add_child(ThemeTokens.make_badge("FIELD CHECK", _discipline_accent, true))
     var quiet := Label.new()
-    quiet.text = "3 QUESTIONS"
+    quiet.text = "3 QUESTIONS" if _mission == null or _mission.mission_id != &"reaction_landscape" else "EXPLAIN  /  TRANSFER"
     quiet.add_theme_color_override("font_color", Color("#7E919A"))
     quiet.add_theme_font_size_override("font_size", 8)
     quiet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -597,6 +598,17 @@ func _build_assessment_panel() -> PanelContainer:
     _assessment_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _assessment_feedback.max_lines_visible = 3
     stack.add_child(_assessment_feedback)
+
+    _assessment_repair_button = Button.new()
+    _assessment_repair_button.name = "RepairTrialButton"
+    _assessment_repair_button.text = "SET UP A NEW TEMPERATURE TRIAL"
+    _assessment_repair_button.custom_minimum_size.y = 34
+    _assessment_repair_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    ThemeTokens.apply_secondary_button(_assessment_repair_button, 34.0)
+    _assessment_repair_button.add_theme_font_size_override("font_size", 8)
+    _assessment_repair_button.visible = false
+    _assessment_repair_button.pressed.connect(_on_repair_trial_requested)
+    stack.add_child(_assessment_repair_button)
     return panel
 
 func _assessment_label(value: String, size: int, color: Color, strong: bool = false) -> Label:
@@ -624,7 +636,7 @@ func _show_mastery_question() -> void:
     _assessment_steps.visible = false
     _assessment_panel.visible = true
     _assessment_title.text = "Your turn."
-    _assessment_progress.text = "QUESTION  /  03"
+    _assessment_progress.text = "QUESTION  /  %02d" % _assessment_questions.size()
     _assessment_feedback.text = "Use what you observed."
     _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
     _render_mastery_question()
@@ -663,9 +675,50 @@ func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
     match mission_id:
         &"reaction_landscape":
             return [
-                {"question":"What happens to the reaction rate when temperature rises?","choices":["The rate constant increases","The rate constant becomes zero","Temperature has no effect"],"answer":0,"feedback":"The Arrhenius relationship predicts a larger rate constant at higher temperature for this fitted model."},
-                {"question":"What does the rate constant describe?","choices":["How quickly the modelled reaction proceeds","The laboratory volume","The vessel mass"],"answer":0,"feedback":"The rate constant is a kinetic parameter describing reaction speed under the model's stated conditions."},
-                {"question":"What should happen after changing a setting?","choices":["Run the model again","Assume the old result still applies","Ignore the new setting"],"answer":0,"feedback":"A new setting needs a new model run so the displayed consequence matches the chosen condition."}
+                {
+                    "phase":"explain",
+                    "question":"When temperature rises, what happens to the rate constant in this fitted reaction?",
+                    "choices":["The rate constant increases","The rate constant becomes zero","Temperature has no effect"],
+                    "answer":0,
+                    "feedback":"The Arrhenius fit predicts a larger rate constant at higher temperature.",
+                    "misconception_hints":[
+                        "A warmer sample does not make the fitted rate constant vanish. Compare the two displayed rate values after changing temperature.",
+                        "Temperature is the independent variable in this fit. Try the same model at a higher setting and inspect the change."
+                    ]
+                },
+                {
+                    "phase":"explain",
+                    "question":"What does the rate constant tell you?",
+                    "choices":["How quickly the modelled reaction proceeds under the stated conditions","The laboratory volume","The mass of the glass vessel"],
+                    "answer":0,
+                    "feedback":"The rate constant is a kinetic parameter that describes reaction speed under the model's stated conditions.",
+                    "misconception_hints":[
+                        "The rate constant belongs to the reaction kinetics, not the size of the room or glassware.",
+                        "A vessel's mass is not the kinetic parameter. Look at the units and the model's output label."
+                    ]
+                },
+                {
+                    "phase":"explain",
+                    "question":"Why does the fitted rate constant rise as temperature increases?",
+                    "choices":["A larger fraction of molecules can overcome the activation-energy barrier","The activation energy is automatically zero","The reaction gains extra reactant molecules"],
+                    "answer":0,
+                    "feedback":"In the Arrhenius picture, a larger fraction of molecules can access the activated state as temperature rises.",
+                    "misconception_hints":[
+                        "Temperature changes the energy distribution. The fit does not say the activation energy vanishes.",
+                        "The experiment changes temperature, not the number of reactant molecules. Separate the rate effect from concentration."
+                    ]
+                },
+                {
+                    "phase":"transfer",
+                    "question":"A new trial is proposed at 1700 K. The supplied fit covers 1250–1650 K. What is the scientifically careful conclusion?",
+                    "choices":["1700 K is outside the fitted range, so treat the result as an extrapolation rather than a validated prediction","The fit is guaranteed to remain accurate at any temperature","The rate constant must become zero above 1650 K"],
+                    "answer":0,
+                    "feedback":"Transfer: recognise the boundary of the evidence. A value outside the fitted temperature range is an extrapolation and needs new supporting data.",
+                    "misconception_hints":[
+                        "Do not silently extend a fitted model beyond its documented range. Mark 1700 K as extrapolation and request new data.",
+                        "The upper limit is not a physical switch-off. It is the edge of the evidence used to fit this model."
+                    ]
+                }
             ]
         &"climate_co2":
             return [
@@ -728,7 +781,7 @@ func _render_mastery_question() -> void:
     if _assessment_question_index < 0 or _assessment_question_index >= _assessment_questions.size():
         return
     var question: Dictionary = _assessment_questions[_assessment_question_index]
-    _assessment_title.text = "Question %d" % (_assessment_question_index + 1)
+    _assessment_title.text = "TRANSFER TEST" if str(question.get("phase", "")) == "transfer" else "EXPLAIN  /  %02d" % (_assessment_question_index + 1)
     _assessment_copy.text = str(question.get("question", "What did you discover?"))
     _assessment_progress.text = "%02d  /  %02d" % [_assessment_question_index + 1, _assessment_questions.size()]
     _assessment_correct_index = int(question.get("answer", -1))
@@ -754,9 +807,19 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     _assessment_attempts += 1
     _assessment_question_attempts += 1
     if index != _assessment_correct_index:
-        _assessment_feedback.text = "Not quite. Look again and retry."
+        if is_instance_valid(_assessment_repair_button):
+            _assessment_repair_button.visible = _mission.mission_id == &"reaction_landscape"
+        if _mission.mission_id == &"reaction_landscape":
+            var question: Dictionary = _assessment_questions[_assessment_question_index]
+            var hints: Array = question.get("misconception_hints", [])
+            var hint := str(hints[index]) if index >= 0 and index < hints.size() else "Recheck the instrument setting and evidence before trying again."
+            _assessment_feedback.text = "PATCH  /  " + hint
+        else:
+            _assessment_feedback.text = "Not quite. Look again and retry."
         _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
         return
+    if is_instance_valid(_assessment_repair_button):
+        _assessment_repair_button.visible = false
 
     var selected_option := _assessment_options.get_child(index) as Button
     var selected_answer := selected_option.text if selected_option != null else ""
@@ -804,6 +867,36 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
         _assessment_toggle_button.text = "REVIEW CHECK"
         _assessment_toggle_button.disabled = false
     mastery_completed.emit(_mission.mission_id, 1.0, evidence)
+
+
+func _on_repair_trial_requested() -> void:
+    if _mission == null or _mission.mission_id != &"reaction_landscape":
+        return
+    var current_temperature := float(_parameter_values.get("temperature_k", 1450.0))
+    var next_temperature := current_temperature + 50.0
+    if next_temperature > 1650.0:
+        next_temperature = maxf(1250.0, current_temperature - 50.0)
+    _parameter_values["temperature_k"] = next_temperature
+    instrument_configuration_changed.emit(_parameter_values.duplicate(true))
+    _reset_assessment()
+    _prediction_input.text = ""
+    _prediction_input.editable = true
+    if is_instance_valid(_lock_button):
+        _lock_button.disabled = false
+    if is_instance_valid(_run_button):
+        _run_button.disabled = false
+    prediction_cleared.emit()
+    show_notice("PATCH  /  NEW TRIAL READY AT %.0f K  ·  MAKE A NEW PREDICTION AND RUN AGAIN" % next_temperature)
+
+
+func commit_prediction_statement(statement: String) -> bool:
+    if _mission == null or not is_instance_valid(_prediction_input):
+        return false
+    if not _prediction_input.editable or statement.strip_edges().is_empty():
+        return false
+    _prediction_input.text = statement.strip_edges()
+    _on_lock_prediction()
+    return not _prediction_input.editable
 
 
 func _reset_assessment() -> void:
@@ -934,6 +1027,9 @@ func _on_lock_prediction() -> void:
 
 func _on_run_experiment() -> void:
     if _mission == null:
+        return
+    if _mission.mission_id == &"reaction_landscape" and _last_prediction_statement.is_empty():
+        show_notice("PREDICT FIRST  /  SELECT RISE, FALL OR NO CHANGE ON THE BENCH PAD")
         return
     _run_button.disabled = true
     show_notice("RUNNING  /  THE MODEL IS RESPONDING")
