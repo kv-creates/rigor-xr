@@ -48,3 +48,15 @@ Windows and Android exports require matching Godot 4.8.0 templates and their res
 - The educator view is device-local; there are no named accounts, class rosters or cloud synchronisation.
 - The ten worlds use educational models and schematic apparatus, not calibrated engineering or environmental digital twins.
 - CI can validate the desktop player and physics object logic, but does not prove real controller comfort, tracked hand poses or headset interaction quality.
+
+## Latest Afterhours Chemistry validation
+
+- **Date:** 30 December 2026
+- **Pull request:** [#17 — Chemistry Stage 1](https://github.com/kv-creates/rigor-xr/pull/17)
+- **Validated source commit:** `f7209daa4c22969e77bcc72ac43a3308b3be1506`
+- **Actions run:** [`52608989664`](https://github.com/kv-creates/rigor-xr/actions/runs/52608989664) — all five jobs passed.
+- **Furnished-room manifest:** 32 unique model builders, 95 placed props, 193 mesh objects, room envelope 12 × 10 × 4 m.
+- **Artifacts:** live Chemistry fixed-camera captures `18182136424`; application screenshots `18180878601`; Windows x86_64 package `18182003458`; Android OpenXR ARM64 debug APK `18180464557`; furnished GLB and manifest preview `18182910182`.
+- The live mission screenshot shows the side-on acetaldehyde shock tube with PATCH moved to the right of the apparatus. The latest application screenshot pack includes dashboard, campus and all ten mission scenes.
+- This is automated CI/build evidence only. Do not claim a physical Android headset session, controller comfort, tracked-hand interaction, headset performance or thermal testing until the checklist above is completed.
+

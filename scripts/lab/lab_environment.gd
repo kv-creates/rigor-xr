@@ -32,6 +32,20 @@ var _pendulum_period := 2.0
 var _pendulum_amplitude := 0.35
 var _visual_elapsed := 0.0
 var _reaction_light: OmniLight3D
+var _reaction_particles: Array[MeshInstance3D] = []
+var _reaction_rate_visual := 0.0
+var _reaction_animation_time := 0.0
+var _chemistry_beaker: RigidBody3D
+var _chemistry_beaker_liquid: MeshInstance3D
+var _chemistry_beaker_liquid_material: StandardMaterial3D
+var _chemistry_beaker_bubbles: Array[MeshInstance3D] = []
+var _chemistry_beaker_fill_fraction := 0.62
+var _chemistry_pour_stream: MeshInstance3D
+var _chemistry_pour_audio: AudioStreamPlayer3D
+var _chemistry_was_pouring := false
+var _chemistry_power_led: MeshInstance3D
+var _chemistry_power_label: Label3D
+var _chemistry_powered := false
 var _beam_segments: Array[Node3D] = []
 var _diffusion_particles: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
@@ -92,11 +106,206 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         _hud.configure(_mission)
     if _file_dialog == null:
         _build_file_dialog()
+    if _mission.mission_id == &"reaction_landscape":
+        _build_afterhours_chemistry_room()
     _build_mission_apparatus()
     _build_gameplay_console()
     _build_physics_props()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
+
+
+func _build_afterhours_chemistry_room() -> void:
+    if _room_shell == null:
+        push_error("Afterhours Chemistry room could not replace a missing room shell.")
+        return
+    const model_path := "res://assets/models/reaction_kinetics/reaction_kinetics_lab.glb"
+    if not FileAccess.file_exists(model_path):
+        push_error("Furnished Chemistry GLB is missing. Run tools/blender/build_reaction_kinetics_lab.py before launching the project.")
+        return
+    var packed := load(model_path) as PackedScene
+    if packed == null:
+        push_error("Furnished Chemistry GLB could not be imported as a PackedScene.")
+        return
+
+    for child in _room_shell.get_children():
+        _room_shell.remove_child(child)
+        child.free()
+
+    var room_model := packed.instantiate() as Node3D
+    if room_model == null:
+        push_error("Furnished Chemistry GLB root is not a Node3D.")
+        return
+    room_model.name = "AfterhoursFurnishedChemistryRoom"
+    _room_shell.add_child(room_model)
+
+    # Remove the old industrial-bay key/fill lights. The Chemistry room gets
+    # broad, pale softbox lighting matched to its ceiling panel layout.
+    for light_name in ["LargeSoftboxKey", "CoolSoftboxFill", "StageRimLight", "AmberPracticalLight", "ApparatusFrontFill"]:
+        var old_light := get_node_or_null(NodePath(light_name))
+        if old_light != null:
+            old_light.queue_free()
+
+    _add_afterhours_chemistry_collisions()
+    _add_afterhours_chemistry_lights()
+    _build_chemistry_power_relay()
+    set_wing_powered(_mission.mission_id, false)
+    _room_shell.set_meta("rigor_room_theme", "afterhours_chemistry")
+    print("Afterhours Chemistry room loaded from ", model_path)
+
+
+func _build_chemistry_power_relay() -> void:
+    var relay := Node3D.new()
+    relay.name = "ChemistryPowerRelay"
+    _room_shell.add_child(relay)
+
+    var housing := MeshInstance3D.new()
+    housing.name = "RelayHousing"
+    var housing_mesh := BoxMesh.new()
+    housing_mesh.size = Vector3(0.12, 0.88, 0.78)
+    housing.mesh = housing_mesh
+    housing.position = Vector3(-5.58, 2.08, 1.65)
+    housing.material_override = _material(Color("#24425D"), 0.34, 0.04)
+    relay.add_child(housing)
+
+    var face := MeshInstance3D.new()
+    face.name = "RelayFace"
+    var face_mesh := BoxMesh.new()
+    face_mesh.size = Vector3(0.035, 0.68, 0.58)
+    face.mesh = face_mesh
+    face.position = Vector3(-5.50, 2.08, 1.65)
+    face.material_override = _material(Color("#132C44"), 0.28, 0.02)
+    relay.add_child(face)
+
+    var led := MeshInstance3D.new()
+    led.name = "PowerIndicator"
+    var led_mesh := SphereMesh.new()
+    led_mesh.radius = 0.095
+    led_mesh.height = 0.19
+    led.mesh = led_mesh
+    led.position = Vector3(-5.46, 2.28, 1.65)
+    var led_material := StandardMaterial3D.new()
+    led_material.albedo_color = Color("#E4A85F")
+    led_material.roughness = 0.22
+    led_material.emission_enabled = true
+    led_material.emission = Color("#E4A85F")
+    led_material.emission_energy_multiplier = 0.15
+    led.material_override = led_material
+    relay.add_child(led)
+    _chemistry_power_led = led
+
+    var label := Label3D.new()
+    label.name = "PowerStatusLabel"
+    label.text = "WING POWER  /  OFFLINE"
+    label.font_size = 12
+    label.pixel_size = 0.0048
+    label.modulate = Color("#E4A85F")
+    label.position = Vector3(-5.47, 1.90, 1.65)
+    label.rotation.y = PI * 0.5
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    relay.add_child(label)
+    _chemistry_power_label = label
+
+    var sublabel := Label3D.new()
+    sublabel.name = "RelaySubLabel"
+    sublabel.text = "PATCH  /  LOCAL RESTORE UNIT"
+    sublabel.font_size = 8
+    sublabel.pixel_size = 0.0045
+    sublabel.modulate = Color("#B7D2DF")
+    sublabel.position = Vector3(-5.47, 1.70, 1.65)
+    sublabel.rotation.y = PI * 0.5
+    sublabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    relay.add_child(sublabel)
+
+
+func set_wing_powered(mission_id: StringName, powered: bool) -> void:
+    if mission_id != &"reaction_landscape":
+        return
+    _chemistry_powered = powered
+    var colour := Color("#55D6A2") if powered else Color("#E4A85F")
+    if is_instance_valid(_chemistry_power_led):
+        var material := _chemistry_power_led.material_override as StandardMaterial3D
+        if material != null:
+            material.albedo_color = colour
+            material.emission = colour
+            material.emission_energy_multiplier = 1.1 if powered else 0.15
+    if is_instance_valid(_chemistry_power_label):
+        _chemistry_power_label.text = "CHEMISTRY  /  POWER RESTORED" if powered else "WING POWER  /  OFFLINE"
+        _chemistry_power_label.modulate = colour
+    if is_instance_valid(_hud) and powered:
+        _hud.show_notice("WING POWER RESTORED  /  THE CHEMISTRY LIGHTS ARE BACK")
+
+
+func _add_afterhours_chemistry_collisions() -> void:
+    var body := StaticBody3D.new()
+    body.name = "WalkableLearningFloor"
+    body.collision_layer = 1
+    body.collision_mask = 1
+    body.add_to_group("rigor_teleportable")
+    _room_shell.add_child(body)
+
+    _add_chemistry_collision_box(body, "FloorCollision", Vector3(12.0, 0.26, 10.0), Vector3(0.0, -0.13, 0.0))
+    _add_chemistry_collision_box(body, "LabBackWall", Vector3(12.0, 4.0, 0.18), Vector3(0.0, 2.0, 4.94))
+    _add_chemistry_collision_box(body, "LabLeftWall", Vector3(0.18, 4.0, 10.0), Vector3(-5.94, 2.0, 0.0))
+    _add_chemistry_collision_box(body, "LabRightWall", Vector3(0.18, 4.0, 10.0), Vector3(5.94, 2.0, 0.0))
+    _add_chemistry_collision_box(body, "LabEntryLeftWall", Vector3(4.7, 4.0, 0.18), Vector3(-3.55, 2.0, -4.94))
+    _add_chemistry_collision_box(body, "LabEntryRightWall", Vector3(4.7, 4.0, 0.18), Vector3(3.55, 2.0, -4.94))
+    _add_chemistry_collision_box(body, "LabEntryHeader", Vector3(2.4, 1.16, 0.18), Vector3(0.0, 3.42, -4.94))
+    _add_chemistry_collision_box(body, "LabCeiling", Vector3(12.0, 0.12, 10.0), Vector3(0.0, 4.04, 0.0))
+
+    # Solid collision surfaces track the real Blender worktops, not visual
+    # filler boxes. Glassware rests on these surfaces without tunnelling.
+    _add_chemistry_collision_box(body, "RearBenchLeftTop", Vector3(2.4, 0.12, 0.82), Vector3(-2.95, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "RearBenchCentreTop", Vector3(2.4, 0.12, 0.82), Vector3(0.0, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "RearBenchRightTop", Vector3(2.4, 0.12, 0.82), Vector3(2.95, 0.92, 3.05))
+    _add_chemistry_collision_box(body, "CentralIslandTop", Vector3(2.4, 0.12, 0.82), Vector3(0.0, 0.92, -0.30))
+    _add_chemistry_collision_box(body, "WetBenchTop", Vector3(0.82, 0.12, 2.4), Vector3(4.75, 0.92, 0.0))
+    _add_chemistry_collision_box(body, "FumeHoodWorktop", Vector3(1.0, 0.12, 1.8), Vector3(-4.55, 1.03, -1.95))
+    _add_chemistry_collision_box(body, "SinkWorktop", Vector3(0.82, 0.12, 1.12), Vector3(4.75, 0.88, -3.10))
+
+
+func _add_chemistry_collision_box(parent: StaticBody3D, node_name: String, size: Vector3, position: Vector3) -> void:
+    var collision := CollisionShape3D.new()
+    collision.name = node_name
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    collision.position = position
+    parent.add_child(collision)
+
+
+func _add_afterhours_chemistry_lights() -> void:
+    var key := DirectionalLight3D.new()
+    key.name = "AfterhoursChemistryKey"
+    key.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+    key.light_color = Color("#FFF3DF")
+    key.light_energy = 0.78
+    key.shadow_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
+    _room_shell.add_child(key)
+
+    var fill := DirectionalLight3D.new()
+    fill.name = "AfterhoursChemistryFill"
+    fill.rotation_degrees = Vector3(-32.0, 145.0, 0.0)
+    fill.light_color = Color("#D8F0FF")
+    fill.light_energy = 0.28
+    fill.shadow_enabled = false
+    _room_shell.add_child(fill)
+
+    var positions: Array[Vector3] = [
+        Vector3(-3.6, 3.25, -2.6),
+        Vector3(3.6, 3.25, -2.6),
+        Vector3(-3.6, 3.25, 2.6),
+        Vector3(3.6, 3.25, 2.6)
+    ]
+    for index in range(positions.size()):
+        var light := OmniLight3D.new()
+        light.name = "ChemistryBenchSoftFill_%02d" % index
+        light.position = positions[index]
+        light.light_color = Color("#E7F5FF") if index % 2 == 0 else Color("#FFE9D2")
+        light.light_energy = 0.58
+        light.omni_range = 7.0
+        light.shadow_enabled = false
+        _room_shell.add_child(light)
 
 
 func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
@@ -143,6 +352,15 @@ func interact_with(target: Object) -> void:
         return
     var station := target as Node
     var action := str(station.get_meta("rigor_station_action", ""))
+    if action == "prediction_choice":
+        var prediction_statement := str(station.get_meta("rigor_prediction_statement", ""))
+        if _hud.commit_prediction_statement(prediction_statement):
+            _set_reaction_prediction_pad_locked(true)
+            _hud.show_notice("PREDICTION LOCKED  /  NOW RUN THE REACTION MODEL")
+        return
+    if action == "patch_hint":
+        _hud.show_station_sheet("PATCH  /  REPAIR UNIT", _hud.get_patch_hint_summary())
+        return
     if action == "parameter_change":
         _change_game_parameter(station)
         return
@@ -422,7 +640,7 @@ func _build_physics_props() -> void:
     bottle.mass = 0.34
     bottle.collision_layer = 2
     bottle.collision_mask = 1
-    bottle.position = Vector3(-3.05, 0.30, -1.25)
+    bottle.position = Vector3(-3.05, 1.14, 3.05) if _mission != null and _mission.mission_id == &"reaction_landscape" else Vector3(-3.05, 0.30, -1.25)
     bottle.add_to_group("rigor_interactable")
     bottle.add_to_group("rigor_grabbable")
     bottle.set_meta("rigor_prompt", "E / CLICK  ·  PICK UP  /  F TO THROW")
@@ -489,7 +707,13 @@ func _build_gameplay_console() -> void:
     _console_value_labels.clear()
     var console := Node3D.new()
     console.name = "HandsOnInstrumentConsole"
-    console.position = Vector3(4.85, 0.0, -0.25)
+    if _mission.mission_id == &"reaction_landscape":
+        # A compact one-parameter console fits on the blue wet bench rather
+        # than occupying a large footprint as a separate industrial kiosk.
+        console.position = Vector3(4.75, 0.97, 0.0)
+        console.scale = Vector3(0.24, 0.42, 0.32)
+    else:
+        console.position = Vector3(4.85, 0.0, -0.25)
     _apparatus_root.add_child(console)
 
     var housing := MeshInstance3D.new()
@@ -634,7 +858,7 @@ func _create_console_button(parent: Node3D, position: Vector3, caption: String, 
 
     var hit_shape := CollisionShape3D.new()
     var sphere := SphereShape3D.new()
-    sphere.radius = 0.24
+    sphere.radius = 0.56 if _mission != null and _mission.mission_id == &"reaction_landscape" else 0.24
     hit_shape.shape = sphere
     area.add_child(hit_shape)
 
@@ -1441,88 +1665,499 @@ func _build_beam_apparatus() -> void:
 
 
 func _build_reaction_apparatus() -> void:
-    var reactor_base := MeshInstance3D.new()
-    var base_mesh := CylinderMesh.new()
-    base_mesh.top_radius = 0.46
-    base_mesh.bottom_radius = 0.52
-    base_mesh.height = 0.16
-    reactor_base.mesh = base_mesh
-    reactor_base.material_override = _material(Color("#536D83"), 0.42, 0.12)
-    reactor_base.position = Vector3(1.42, 0.94, -0.3)
-    _apparatus_root.add_child(reactor_base)
+    _reaction_particles.clear()
+    _chemistry_beaker_bubbles.clear()
+    _chemistry_beaker = null
+    _chemistry_beaker_liquid = null
+    _chemistry_beaker_liquid_material = null
+    _chemistry_pour_stream = null
+    _reaction_rate_visual = 0.0
 
-    var reactor_vessel := MeshInstance3D.new()
-    reactor_vessel.name = "ShockTubeReactionVessel"
-    var vessel_mesh := CylinderMesh.new()
-    vessel_mesh.top_radius = 0.34
-    vessel_mesh.bottom_radius = 0.34
-    vessel_mesh.height = 1.02
-    vessel_mesh.radial_segments = 32
-    reactor_vessel.mesh = vessel_mesh
-    var vessel_glass := _material(Color(0.28, 0.66, 0.78, 0.16), 0.2, 0.12)
-    vessel_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    vessel_glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-    vessel_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-    reactor_vessel.material_override = vessel_glass
-    reactor_vessel.position = Vector3(1.42, 1.53, -0.3)
-    _apparatus_root.add_child(reactor_vessel)
+    # The reference-backed experiment is an acetaldehyde shock-tube Arrhenius
+    # model. Keep the hero apparatus visibly a horizontal, sealed shock tube
+    # rather than dressing the measurement as a liquid flask experiment.
+    var heating_deck := MeshInstance3D.new()
+    heating_deck.name = "ShockTubeHeaterDeck"
+    var deck_mesh := BoxMesh.new()
+    deck_mesh.size = Vector3(1.78, 0.12, 0.62)
+    heating_deck.mesh = deck_mesh
+    heating_deck.material_override = _material(Color("#164C91"), 0.34, 0.04)
+    heating_deck.position = Vector3(0.0, 1.06, -0.30)
+    _apparatus_root.add_child(heating_deck)
 
-    var tube_top := MeshInstance3D.new()
+    var heater_top := MeshInstance3D.new()
+    heater_top.name = "ShockTubeCeramicTop"
+    var heater_mesh := BoxMesh.new()
+    heater_mesh.size = Vector3(1.66, 0.025, 0.54)
+    heater_top.mesh = heater_mesh
+    heater_top.material_override = _material(Color("#D7E0E2"), 0.28, 0.02)
+    heater_top.position = Vector3(0.0, 1.135, -0.30)
+    _apparatus_root.add_child(heater_top)
+
+    # Horizontal quartz reaction tube, metal end couplers and two clamp stands.
+    var tube := MeshInstance3D.new()
+    tube.name = "ShockTubeReactionVessel"
     var tube_mesh := CylinderMesh.new()
-    tube_mesh.top_radius = 0.16
-    tube_mesh.bottom_radius = 0.16
-    tube_mesh.height = 0.16
-    tube_top.mesh = tube_mesh
-    tube_top.material_override = _material(Color("#D1A66E"), 0.32, 0.24)
-    tube_top.position = Vector3(1.42, 2.12, -0.3)
-    _apparatus_root.add_child(tube_top)
+    tube_mesh.top_radius = 0.135
+    tube_mesh.bottom_radius = 0.135
+    tube_mesh.height = 1.48
+    tube_mesh.radial_segments = 40
+    tube.mesh = tube_mesh
+    var glass := _material(Color(0.60, 0.82, 0.90, 0.48), 0.18, 0.0)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    tube.material_override = glass
+    tube.rotation_degrees.z = 90.0
+    tube.position = Vector3(0.0, 1.43, -0.30)
+    _apparatus_root.add_child(tube)
 
-    for index in range(7):
-        var molecule := MeshInstance3D.new()
-        molecule.name = "SchematicReactantMarker_%02d" % index
-        var molecule_mesh := SphereMesh.new()
-        molecule_mesh.radius = 0.055
-        molecule_mesh.height = 0.11
-        molecule.mesh = molecule_mesh
-        var molecule_color := Color("#E7A56E") if index % 2 == 0 else Color("#67D6E4")
-        molecule.material_override = _material(molecule_color, 0.3, 0.16)
-        molecule.position = Vector3(1.22 + float(index % 3) * 0.18, 1.28 + float(index / 3) * 0.2, -0.3 + float(index % 2) * 0.08)
-        _apparatus_root.add_child(molecule)
+    for end_index in range(2):
+        var side := -1.0 if end_index == 0 else 1.0
+        var x := side * 0.735
+        var coupler := MeshInstance3D.new()
+        coupler.name = "ShockTubeEndCoupler_%d" % end_index
+        var coupler_mesh := CylinderMesh.new()
+        coupler_mesh.top_radius = 0.17
+        coupler_mesh.bottom_radius = 0.17
+        coupler_mesh.height = 0.12
+        coupler_mesh.radial_segments = 32
+        coupler.mesh = coupler_mesh
+        coupler.rotation_degrees.z = 90.0
+        coupler.position = Vector3(x, 1.43, -0.30)
+        coupler.material_override = _material(Color("#8A9BA2"), 0.28, 0.03)
+        _apparatus_root.add_child(coupler)
 
-    var reactor_label := Label3D.new()
-    reactor_label.text = "ACETALDEHYDE SHOCK TUBE  /  SCHEMATIC"
-    reactor_label.font_size = 11
-    reactor_label.pixel_size = 0.0045
-    reactor_label.modulate = Color("#E7B985")
-    reactor_label.position = Vector3(1.42, 2.42, -0.3)
-    _apparatus_root.add_child(reactor_label)
+        var cap := MeshInstance3D.new()
+        cap.name = "ShockTubeEndCap_%d" % end_index
+        var cap_mesh := CylinderMesh.new()
+        cap_mesh.top_radius = 0.12
+        cap_mesh.bottom_radius = 0.12
+        cap_mesh.height = 0.07
+        cap.mesh = cap_mesh
+        cap.rotation_degrees.z = 90.0
+        cap.position = Vector3(x + side * 0.085, 1.43, -0.30)
+        cap.material_override = _material(Color("#365B78"), 0.28, 0.02)
+        _apparatus_root.add_child(cap)
 
-    var graph_z := -0.13
-    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
-    _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
-    const A := 2.8e14
-    const EA := 309049.0
-    const R := 8.314462618
-    var min_log_rate := log(A * exp(-EA / (R * 1250.0))) / log(10.0)
-    var max_log_rate := log(A * exp(-EA / (R * 1650.0))) / log(10.0)
-    var previous := Vector3(-1.0, 1.12, graph_z)
-    for index in range(1, 25):
-        var progress := float(index) / 24.0
-        var temperature := 1250.0 + progress * 400.0
-        var rate := A * exp(-EA / (R * temperature))
-        var log_rate := log(rate) / log(10.0)
-        var normalised := (log_rate - min_log_rate) / (max_log_rate - min_log_rate)
-        var point := Vector3(-1.0 + 2.0 * progress, 1.2 + normalised * 0.72, graph_z)
-        _add_segment(previous, point, 0.026, Color("#66D9E8"))
-        previous = point
+        var collar := MeshInstance3D.new()
+        collar.name = "ShockTubeSensorCollar_%d" % end_index
+        var collar_mesh := TorusMesh.new()
+        collar_mesh.inner_radius = 0.145
+        collar_mesh.outer_radius = 0.17
+        collar_mesh.rings = 24
+        collar_mesh.ring_segments = 12
+        collar.mesh = collar_mesh
+        collar.position = Vector3(side * 0.49, 1.43, -0.30)
+        collar.rotation_degrees.z = 90.0
+        collar.material_override = _material(Color("#D6A45F"), 0.32, 0.05)
+        _apparatus_root.add_child(collar)
+
+    for stand_index in range(2):
+        var stand_x := -0.43 if stand_index == 0 else 0.43
+        var foot := MeshInstance3D.new()
+        foot.name = "ShockTubeStandFoot_%d" % stand_index
+        var foot_mesh := BoxMesh.new()
+        foot_mesh.size = Vector3(0.42, 0.055, 0.20)
+        foot.mesh = foot_mesh
+        foot.material_override = _material(Color("#263B4E"), 0.48)
+        foot.position = Vector3(stand_x, 1.22, -0.30)
+        _apparatus_root.add_child(foot)
+
+        var stem := MeshInstance3D.new()
+        stem.name = "ShockTubeStandStem_%d" % stand_index
+        var stem_mesh := CylinderMesh.new()
+        stem_mesh.top_radius = 0.018
+        stem_mesh.bottom_radius = 0.018
+        stem_mesh.height = 0.30
+        stem.mesh = stem_mesh
+        stem.material_override = _material(Color("#84949B"), 0.28, 0.0)
+        stem.position = Vector3(stand_x, 1.385, -0.30)
+        _apparatus_root.add_child(stem)
+
+        var clamp := MeshInstance3D.new()
+        clamp.name = "ShockTubeClamp_%d" % stand_index
+        var clamp_mesh := TorusMesh.new()
+        clamp_mesh.inner_radius = 0.135
+        clamp_mesh.outer_radius = 0.155
+        clamp_mesh.rings = 20
+        clamp_mesh.ring_segments = 12
+        clamp.mesh = clamp_mesh
+        clamp.position = Vector3(stand_x, 1.43, -0.30)
+        clamp.rotation_degrees.z = 90.0
+        clamp.material_override = _material(Color("#B6C2C4"), 0.24)
+        _apparatus_root.add_child(clamp)
+
+    # Coloured tracer markers are an explanatory visual, not individually
+    # tracked molecules. Their motion/brightness follows the fitted rate.
+    var reactant_material := _material(Color("#E9A15D"), 0.28, 0.25)
+    var product_material := _material(Color("#57C5DB"), 0.24, 0.32)
+    for index in range(10):
+        var marker := MeshInstance3D.new()
+        marker.name = "ShockTubeGasTracer_%02d" % index
+        var marker_mesh := SphereMesh.new()
+        marker_mesh.radius = 0.035
+        marker_mesh.height = 0.07
+        marker_mesh.radial_segments = 16
+        marker.mesh = marker_mesh
+        marker.material_override = reactant_material if index % 2 == 0 else product_material
+        marker.position = Vector3(
+            -0.48 + float(index) * 0.105,
+            1.43 + 0.045 * cos(float(index) * 2.2),
+            -0.30 + 0.035 * sin(float(index) * 1.7)
+        )
+        _apparatus_root.add_child(marker)
+        _reaction_particles.append(marker)
+
+    var tube_label := Label3D.new()
+    tube_label.name = "ShockTubeLabel"
+    tube_label.text = "ACETALDEHYDE  /  SHOCK-TUBE REACTION"
+    tube_label.font_size = 14
+    tube_label.pixel_size = 0.0036
+    tube_label.modulate = Color("#27465C")
+    tube_label.position = Vector3(0.0, 2.14, -0.30)
+    _apparatus_root.add_child(tube_label)
+
+    var temperature_label := Label3D.new()
+    temperature_label.name = "ShockTubeTemperatureNote"
+    temperature_label.text = "ARRHENIUS FIT  ·  NIST SOURCE DATA"
+    temperature_label.font_size = 9
+    temperature_label.pixel_size = 0.0038
+    temperature_label.modulate = Color("#526B7A")
+    temperature_label.position = Vector3(-0.82, 1.06, -0.30)
+    _apparatus_root.add_child(temperature_label)
 
     _reaction_light = OmniLight3D.new()
     _reaction_light.name = "ReactionHeatIndicator"
-    _reaction_light.position = Vector3(0.0, 1.75, 0.0)
+    _reaction_light.position = Vector3(0.0, 1.52, -0.30)
     _reaction_light.light_color = Color("#F2A36D")
-    _reaction_light.light_energy = 0.4
-    _reaction_light.omni_range = 3.6
+    _reaction_light.light_energy = 0.12
+    _reaction_light.omni_range = 1.8
+    _reaction_light.shadow_enabled = false
     _apparatus_root.add_child(_reaction_light)
+
+    _build_reaction_prediction_pad()
+    _build_chemistry_prep_beaker()
+    _build_patch_robot_station()
+
+
+func _build_reaction_prediction_pad() -> void:
+    var pad := Node3D.new()
+    pad.name = "ReactionPredictionPad"
+    pad.position = Vector3(-0.02, 0.99, -0.50)
+    _apparatus_root.add_child(pad)
+
+    var heading := Label3D.new()
+    heading.name = "PredictionPrompt"
+    heading.text = "PREDICT  /  TEMPERATURE RISES"
+    heading.font_size = 10
+    heading.pixel_size = 0.004
+    heading.modulate = Color("#23465F")
+    heading.position = Vector3(0.0, 0.20, -0.18)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pad.add_child(heading)
+
+    var choices: Array[Dictionary] = [
+        {
+            "label": "RISE",
+            "position": Vector3(-0.25, 0.06, 0.0),
+            "statement": "Raising temperature will increase the fitted reaction-rate constant.",
+            "color": Color("#1A8F78")
+        },
+        {
+            "label": "FALL",
+            "position": Vector3(0.0, 0.06, 0.0),
+            "statement": "Raising temperature will decrease the fitted reaction-rate constant.",
+            "color": Color("#B65E58")
+        },
+        {
+            "label": "SAME",
+            "position": Vector3(0.25, 0.06, 0.0),
+            "statement": "Raising temperature will not change the fitted reaction-rate constant.",
+            "color": Color("#3A709E")
+        }
+    ]
+    for choice: Dictionary in choices:
+        var area := Area3D.new()
+        area.name = "Predict_" + str(choice["label"])
+        area.position = choice["position"]
+        area.collision_layer = 2
+        area.collision_mask = 1
+        area.add_to_group("rigor_interactable")
+        area.set_meta("rigor_station_action", "prediction_choice")
+        area.set_meta("rigor_prediction_statement", str(choice["statement"]))
+        area.set_meta("rigor_prompt", "E / COMMIT PREDICTION  ·  " + str(choice["label"]))
+        var collision := CollisionShape3D.new()
+        var shape := SphereShape3D.new()
+        shape.radius = 0.13
+        collision.shape = shape
+        area.add_child(collision)
+
+        var button := MeshInstance3D.new()
+        button.name = "PredictionSwitch"
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 0.105
+        mesh.bottom_radius = 0.12
+        mesh.height = 0.055
+        mesh.radial_segments = 24
+        button.mesh = mesh
+        var material := StandardMaterial3D.new()
+        material.albedo_color = choice["color"]
+        material.roughness = 0.32
+        material.metallic = 0.12
+        material.emission_enabled = true
+        material.emission = choice["color"]
+        material.emission_energy_multiplier = 0.10
+        button.material_override = material
+        area.add_child(button)
+
+        var label := Label3D.new()
+        label.name = "PredictionLabel"
+        label.text = str(choice["label"])
+        label.font_size = 12
+        label.pixel_size = 0.0038
+        label.modulate = Color("#F4F7F5")
+        label.position = Vector3(0.0, 0.035, -0.015)
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        area.add_child(label)
+        pad.add_child(area)
+
+
+func _set_reaction_prediction_pad_locked(locked: bool) -> void:
+    var pad := _apparatus_root.get_node_or_null("ReactionPredictionPad") as Node3D if is_instance_valid(_apparatus_root) else null
+    if pad == null:
+        return
+    for child in pad.get_children():
+        if child is Area3D:
+            var area := child as Area3D
+            area.collision_layer = 0 if locked else 2
+            var switch := area.get_node_or_null("PredictionSwitch") as MeshInstance3D
+            if switch != null and switch.material_override is StandardMaterial3D:
+                var material := switch.material_override as StandardMaterial3D
+                material.albedo_color = Color("#6D7C84") if locked else material.albedo_color
+
+
+func _build_patch_robot_station() -> void:
+    # PATCH's original mesh is authored in the Blender room GLB. This area
+    # connects the visible robot to its offline misconception-repair guidance.
+    var area := Area3D.new()
+    area.name = "PatchRobotInteraction"
+    area.position = Vector3(1.0, 1.16, -0.30)
+    area.collision_layer = 2
+    area.collision_mask = 1
+    area.add_to_group("rigor_interactable")
+    area.set_meta("rigor_station_action", "patch_hint")
+    area.set_meta("rigor_prompt", "E / ASK PATCH  ·  REVIEW YOUR LAST MISCONCEPTION")
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = 0.34
+    collision.shape = shape
+    area.add_child(collision)
+    _apparatus_root.add_child(area)
+
+    var label := Label3D.new()
+    label.name = "PatchRobotPrompt"
+    label.text = "PATCH  /  ASK FOR A HINT"
+    label.font_size = 9
+    label.pixel_size = 0.004
+    label.modulate = Color("#245A91")
+    label.position = Vector3(1.0, 1.52, -0.30)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _apparatus_root.add_child(label)
+
+
+func _build_chemistry_prep_beaker() -> void:
+    # A separate illustrative preparation beaker sits on the same bench. Its
+    # fill/tilt/pour behaviour is an interaction exercise, not a measurement
+    # from the shock-tube dataset.
+    var beaker := RigidBody3D.new()
+    beaker.name = "ChemistryPrepBeaker"
+    beaker.mass = 0.26
+    beaker.collision_layer = 2
+    beaker.collision_mask = 1
+    beaker.position = Vector3(-0.92, 1.245, -0.30)
+    beaker.add_to_group("rigor_interactable")
+    beaker.add_to_group("rigor_grabbable")
+    beaker.set_meta("rigor_prompt", "F GRAB  ·  HOLD N + MOVE MOUSE TO TILT / POUR")
+    beaker.set_meta("rigor_interaction_role", "illustrative_sample_prep")
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 0.135
+    shape.height = 0.48
+    collision.shape = shape
+    beaker.add_child(collision)
+
+    var glass_mesh := MeshInstance3D.new()
+    glass_mesh.name = "PrepBeakerGlass"
+    var beaker_mesh := CylinderMesh.new()
+    beaker_mesh.top_radius = 0.135
+    beaker_mesh.bottom_radius = 0.135
+    beaker_mesh.height = 0.48
+    beaker_mesh.radial_segments = 36
+    glass_mesh.mesh = beaker_mesh
+    var glass_material := _material(Color(0.72, 0.88, 0.94, 0.22), 0.08, 0.0)
+    glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    glass_mesh.material_override = glass_material
+    beaker.add_child(glass_mesh)
+
+    var rim := MeshInstance3D.new()
+    rim.name = "PrepBeakerRim"
+    var rim_mesh := TorusMesh.new()
+    rim_mesh.inner_radius = 0.118
+    rim_mesh.outer_radius = 0.137
+    rim_mesh.rings = 24
+    rim_mesh.ring_segments = 12
+    rim.mesh = rim_mesh
+    rim.position.y = 0.235
+    rim.material_override = _material(Color("#B8D9E3"), 0.18, 0.02)
+    beaker.add_child(rim)
+
+    var liquid := MeshInstance3D.new()
+    liquid.name = "PrepBeakerLiquidFill"
+    _chemistry_beaker_fill_fraction = 0.62
+    var liquid_mesh := CylinderMesh.new()
+    liquid_mesh.top_radius = 0.104
+    liquid_mesh.bottom_radius = 0.104
+    liquid_mesh.height = 0.36
+    liquid_mesh.radial_segments = 32
+    liquid.mesh = liquid_mesh
+    _chemistry_beaker_liquid_material = _material(Color(0.56, 0.22, 0.79, 0.78), 0.16, 0.04)
+    _chemistry_beaker_liquid_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    liquid.material_override = _chemistry_beaker_liquid_material
+    liquid.position.y = -0.24 + 0.18 * _chemistry_beaker_fill_fraction
+    beaker.add_child(liquid)
+    _chemistry_beaker_liquid = liquid
+
+    for index in range(4):
+        var bubble := MeshInstance3D.new()
+        bubble.name = "PrepBeakerBubble_%02d" % index
+        var bubble_mesh := SphereMesh.new()
+        bubble_mesh.radius = 0.014 + float(index % 2) * 0.005
+        bubble_mesh.height = bubble_mesh.radius * 2.0
+        bubble.mesh = bubble_mesh
+        bubble.material_override = _material(Color("#F5E6FF", 0.62), 0.1, 0.18)
+        bubble.position = Vector3(-0.035 + float(index % 2) * 0.07, -0.14 + float(index) * 0.035, -0.025 + float(index % 3) * 0.025)
+        beaker.add_child(bubble)
+        _chemistry_beaker_bubbles.append(bubble)
+
+    _apparatus_root.add_child(beaker)
+    _chemistry_beaker = beaker
+
+    var stream := MeshInstance3D.new()
+    stream.name = "ChemistryPrepPourStream"
+    var stream_mesh := CylinderMesh.new()
+    stream_mesh.top_radius = 0.012
+    stream_mesh.bottom_radius = 0.018
+    stream_mesh.height = 1.0
+    stream.mesh = stream_mesh
+    stream.material_override = _chemistry_beaker_liquid_material
+    stream.visible = false
+    _apparatus_root.add_child(stream)
+    _chemistry_pour_stream = stream
+
+    _chemistry_pour_audio = AudioStreamPlayer3D.new()
+    _chemistry_pour_audio.name = "ChemistryPourSound"
+    _chemistry_pour_audio.stream = _make_chemistry_pour_audio()
+    _chemistry_pour_audio.volume_db = -20.0
+    _chemistry_pour_audio.unit_size = 3.0
+    _chemistry_pour_audio.max_distance = 7.0
+    _chemistry_pour_audio.autoplay = false
+    beaker.add_child(_chemistry_pour_audio)
+
+
+func _make_chemistry_pour_audio() -> AudioStreamWAV:
+    const sample_rate := 22050
+    const duration_seconds := 0.72
+    var sample_count := int(sample_rate * duration_seconds)
+    var pcm := PackedByteArray()
+    pcm.resize(sample_count * 2)
+    for index in range(sample_count):
+        var time := float(index) / float(sample_rate)
+        var modulation := 0.5 + 0.5 * sin(TAU * 3.1 * time)
+        var low_rumble := sin(TAU * (68.0 + 11.0 * modulation) * time) * 0.14
+        var liquid_burble := sin(TAU * (205.0 + 58.0 * modulation) * time) * 0.09
+        var fine_texture := sin(float(index) * 12.9898) * sin(float(index) * 0.017) * 0.045
+        var fade := 0.86 - 0.20 * time / duration_seconds
+        var sample := clampf((low_rumble + liquid_burble + fine_texture) * fade, -0.85, 0.85)
+        pcm.encode_s16(index * 2, int(round(sample * 32767.0)))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = pcm
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = sample_count
+    return stream
+
+
+func _update_chemistry_prep_beaker(delta: float) -> void:
+    if not is_instance_valid(_chemistry_beaker):
+        return
+    _reaction_animation_time += delta
+    var body := _chemistry_beaker
+    var body_up := body.global_basis.y.normalized()
+    var tilt_angle := rad_to_deg(acos(clampf(body_up.dot(Vector3.UP), -1.0, 1.0)))
+    var is_pouring := tilt_angle > 52.0 and _chemistry_beaker_fill_fraction > 0.015
+
+    if is_pouring:
+        var spill_rate := clampf((tilt_angle - 52.0) / 42.0, 0.0, 1.0) * 0.16
+        _chemistry_beaker_fill_fraction = maxf(0.0, _chemistry_beaker_fill_fraction - delta * spill_rate)
+
+    if is_instance_valid(_chemistry_pour_audio):
+        if is_pouring and not _chemistry_was_pouring:
+            _chemistry_pour_audio.play()
+        elif not is_pouring and _chemistry_was_pouring:
+            _chemistry_pour_audio.stop()
+    _chemistry_was_pouring = is_pouring
+
+    if is_instance_valid(_chemistry_beaker_liquid):
+        var liquid := _chemistry_beaker_liquid
+        var fill_scale := maxf(0.035, _chemistry_beaker_fill_fraction)
+        var gravity_in_plane := Vector3.DOWN - body_up * Vector3.DOWN.dot(body_up)
+        var slosh := Vector3.ZERO
+        if gravity_in_plane.length_squared() > 0.0001:
+            slosh = gravity_in_plane.normalized() * clampf((tilt_angle - 8.0) / 80.0, 0.0, 1.0) * 0.055
+        var free_surface_height := -0.24 + _chemistry_beaker_fill_fraction * 0.36 * 0.5
+        liquid.global_position = body.global_position + Vector3(slosh.x, free_surface_height, slosh.z)
+        # Keep the liquid surface level with world gravity, not fixed to the
+        # rotating glass body; horizontal slosh follows the vessel tilt.
+        liquid.global_rotation = Vector3.ZERO
+        liquid.scale = Vector3(1.0, fill_scale, 1.0)
+        liquid.visible = _chemistry_beaker_fill_fraction > 0.015
+
+    if is_instance_valid(_chemistry_pour_stream):
+        _chemistry_pour_stream.visible = is_pouring
+        if is_pouring:
+            var gravity_in_plane := Vector3.DOWN - body_up * Vector3.DOWN.dot(body_up)
+            if gravity_in_plane.length_squared() < 0.0001:
+                gravity_in_plane = Vector3.FORWARD
+            gravity_in_plane = gravity_in_plane.normalized()
+            var lip := body.global_position + body_up * 0.20 + gravity_in_plane * 0.105
+            var stream_end := lip + Vector3.DOWN * 0.34 + gravity_in_plane * 0.08
+            var segment := stream_end - lip
+            var stream := _chemistry_pour_stream
+            stream.global_position = (lip + stream_end) * 0.5
+            stream.global_basis = Basis(Quaternion(Vector3.UP, segment.normalized()))
+            stream.scale = Vector3.ONE
+            var mesh := stream.mesh as CylinderMesh
+            if mesh != null:
+                mesh.height = segment.length()
+
+    for index in range(_chemistry_beaker_bubbles.size()):
+        var bubble := _chemistry_beaker_bubbles[index]
+        if not is_instance_valid(bubble):
+            continue
+        if tilt_angle < 34.0 and _chemistry_beaker_fill_fraction > 0.04:
+            bubble.visible = true
+            bubble.position.y += delta * (0.10 + _reaction_rate_visual * 0.09)
+            if bubble.position.y > -0.015:
+                bubble.position.y = -0.16 - float(index % 2) * 0.015
+        else:
+            bubble.visible = false
+
 
 
 func _build_diffusion_apparatus() -> void:
@@ -1610,9 +2245,23 @@ func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> vo
         _visual_elapsed = 0.0
     elif _mission.mission_id == &"reaction_landscape":
         var rate := float(result.metrics.get("rate_constant_s_1", result.metrics.get("rate_constant_cm3_molecule_s", 0.0)))
-        var normalised := clampf((log(maxf(rate, 1e-30)) / log(10.0) + 30.0) / 30.0, 0.0, 1.0)
+        const pre_exponential_factor := 2.8e14
+        const activation_energy_j_mol := 309049.0
+        const gas_constant := 8.314462618
+        var minimum_log_rate := log(pre_exponential_factor * exp(-activation_energy_j_mol / (gas_constant * 1250.0))) / log(10.0)
+        var maximum_log_rate := log(pre_exponential_factor * exp(-activation_energy_j_mol / (gas_constant * 1650.0))) / log(10.0)
+        var log_rate := log(maxf(rate, 1e-30)) / log(10.0)
+        var normalised := clampf(inverse_lerp(minimum_log_rate, maximum_log_rate, log_rate), 0.0, 1.0)
+        _reaction_rate_visual = normalised
         if is_instance_valid(_reaction_light):
-            _reaction_light.light_energy = 0.25 + normalised * 1.8
+            _reaction_light.light_energy = 0.10 + normalised * 0.42
+        if is_instance_valid(_chemistry_beaker_liquid_material):
+            var mixture_colour := Color("#8062C8").lerp(Color("#E24F91"), normalised)
+            _chemistry_beaker_liquid_material.albedo_color = Color(mixture_colour.r, mixture_colour.g, mixture_colour.b, 0.78)
+        for index in range(_reaction_particles.size()):
+            var marker := _reaction_particles[index]
+            if is_instance_valid(marker):
+                marker.scale = Vector3.ONE * (0.78 + normalised * 0.34)
     elif _mission.mission_id == &"beam":
         _update_beam_deflection(float(result.metrics.get("midspan_deflection_mm", 0.0)))
     elif _mission.mission_id == &"diffusion":
@@ -1625,6 +2274,13 @@ func _process(delta: float) -> void:
     if is_instance_valid(_pendulum_rig) and _pendulum_period > 0.0:
         _visual_elapsed += delta
         _pendulum_rig.rotation.z = _pendulum_amplitude * cos(TAU * _visual_elapsed / _pendulum_period)
+    if _mission != null and _mission.mission_id == &"reaction_landscape":
+        _update_chemistry_prep_beaker(delta)
+        for index in range(_reaction_particles.size()):
+            var marker := _reaction_particles[index]
+            if not is_instance_valid(marker):
+                continue
+            marker.position.x = -0.48 + float(index) * 0.105 + sin(_reaction_animation_time * (0.8 + _reaction_rate_visual * 2.6) + float(index)) * 0.035
     if _mission != null and _mission.mission_id == &"monsoon_city":
         for index in range(_monsoon_rain_drops.size()):
             var drop := _monsoon_rain_drops[index]
@@ -1738,18 +2394,19 @@ func _get_cinematic_environment() -> Environment:
         return _cinematic_environment
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color("#1A2528")
+    var afterhours_chemistry := _mission != null and _mission.mission_id == &"reaction_landscape"
+    environment.background_color = Color("#DCEAF1") if afterhours_chemistry else Color("#1A2528")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color("#AEB8AC")
-    environment.ambient_light_energy = 0.46
+    environment.ambient_light_color = Color("#D5E4E9") if afterhours_chemistry else Color("#AEB8AC")
+    environment.ambient_light_energy = 0.58 if afterhours_chemistry else 0.46
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.adjustment_enabled = true
-    environment.adjustment_brightness = 1.04
+    environment.adjustment_brightness = 1.02 if afterhours_chemistry else 1.04
     environment.adjustment_contrast = 1.04
-    environment.adjustment_saturation = 0.94
+    environment.adjustment_saturation = 1.03 if afterhours_chemistry else 0.94
     environment.glow_enabled = true
-    environment.glow_intensity = 0.12
-    environment.fog_enabled = true
+    environment.glow_intensity = 0.045 if afterhours_chemistry else 0.12
+    environment.fog_enabled = not afterhours_chemistry
     environment.fog_light_color = Color("#354447")
     environment.fog_density = 0.0035
     if str(RenderingServer.get_current_rendering_method()) == "forward_plus":
@@ -1868,9 +2525,13 @@ func _on_prediction_locked(mission_id: StringName, prediction: Dictionary) -> vo
 
 func _on_prediction_cleared() -> void:
     _prediction.clear()
+    _set_reaction_prediction_pad_locked(false)
 
 
 func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
+    if mission_id == &"reaction_landscape" and _prediction.is_empty():
+        _hud.show_notice("PREDICT FIRST  /  CHOOSE A BENCH SWITCH BEFORE RUNNING")
+        return
     if _science_adapter == null:
         _hud.show_notice("SCIENCE ENGINE FAILED TO INITIALISE.")
         return

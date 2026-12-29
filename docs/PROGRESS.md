@@ -116,3 +116,71 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Live Reaction Kinetics remains a dark bay with one schematic shock-tube vessel, minimal supporting props, large HUD panel and pale unrigged first-person hands. The visual mismatch against the furnished references remains substantial.
 - Merged shell CAM A is bright and correctly establishes pale wall panels, terracotta tile grid and a ceiling-light layout, but has no benches, storage, apparatus, instruments or lab props.
 - The next chemistry iteration must connect this shell to the real mission and furnish it; do not create a separate disconnected showcase scene.
+
+## Step 1 — Chemistry asset foundation (in progress)
+
+- Created `tools/blender/build_reaction_kinetics_lab.py` on branch `chemistry/stage-1-furnished-live-lab`.
+- The generator defines an original 12 × 10 × 4 m bright lab interior, tiled floor, pale walls, ceiling grid and recessed panel lighting, service ducts, a door and organised work zones.
+- It defines 31 distinct model builders, including benches, red drawer units, shelves, stools, sink, fume hood, blue hotplate/stirrers, balances, glassware, reagent bottles, test-tube racks, retort stands, pipettes, burettes, microscope, fire extinguisher and eyewash.
+- Placement declarations are verified by the first Blender run at **94 placed props** across **31 unique model types**; the manifest includes each model's individual placement count.
+- First generator CI run `52597395692` passed all five repository jobs and uploaded a 3.4 MB GLB plus JSON manifest as furnished-lab preview artifact `18176967103`. The manifest reports 190 exported mesh objects, 31 unique prop models and 94 placements.
+- Opened the generated GLB using a local off-screen 3D renderer to inspect the geometry before live integration. The first render showed the room structure and instrument clusters, but highlighted an oversized black opening at the entry wall and poorly positioned wall posters. The generator was revised to use a normal-width framed entrance and moved the wall educational/safety graphics onto the room-facing wall.
+- Added `tests/capture_reaction_kinetics_furnished_lab.gd` for three fixed Godot runtime camera captures with manifest threshold and nonblank-frame assertions. Updated CI so the generated GLB is also imported into the main project before export, included in Windows/APK builds, and captured in the screenshot job.
+- New validation run `52598500441` is in progress on the corrected generator and Godot capture; the exact camera images and all current-run job results must be inspected before the asset is accepted.
+- **Still not integrated into live gameplay:** this is a generated asset preview. The live `reaction_landscape` mission still builds its old procedural shock-tube room until the next integration change. No dynamic liquid, pour, glass break, learning-loop or headset result is claimed.
+- Local Blender remains unavailable in this environment; the first executable test is the branch's GitHub Actions run.
+
+## First Blender asset build — verified results
+
+- Run `52597395692` completed successfully across all five jobs (Godot smoke, isolated shell capture, Windows export, screenshot capture, Android APK export).
+- Furnished Chemistry preview artifact `18176967103` contains `reaction_kinetics_lab.glb` (3,398,324 bytes) and `manifest.json`.
+- Manifest: 31 unique model builders, 94 placed prop instances, 190 exported room/prop mesh objects, 12 × 10 × 4 m room envelope.
+- Initial offscreen geometry review identified two visual defects; the generator was changed to narrow the entry portal and move wall-mounted safety/periodic-table panels to the inward-facing wall.
+- The corrected revision's CI run is `52598500441`; check the new manifest/captures and all five job outcomes before proceeding.
+
+## Godot camera-capture regression and correction
+
+- PR #17 run `52598500441` generated the revised GLB, imported it into Godot, and all three image writes passed nonblank/luminance checks. The job nevertheless failed because the capture script called `Camera3D.look_at()` before adding each camera to the scene tree, which generated three Godot `Node not inside tree` errors.
+- Corrected the order in commit `4ae176ae8672190ac5683cdbde90f70169a74c09`: add each camera to the stage first, then orient it, then render.
+- The saved images from the failed run are not considered accepted visual evidence; the updated run must produce the captures with no Godot errors.
+- The live mission integration has been added on the same branch: Reaction Kinetics now loads the generated furnished GLB, adds room/furniture collision shapes and Chemistry-specific lighting, moves the breakable bottle to a bench and compacts the one-parameter instrument console onto the wet bench. These changes are still pending CI validation.
+
+## Latest Afterhours Chemistry implementation — 30 December 2026
+
+**Active branch:** `chemistry/stage-1-furnished-live-lab`  
+**Draft PR:** [#17](https://github.com/kv-creates/rigor-xr/pull/17)  
+**Current source commit at this log update:** `9975d1330e6bde651ea30ceb886aaffc8e7d4e0c` (newer than the completed validation runs below).  
+**Most recent combined-head CI at this point:** run `52604414422` was still running; it targets the previous source commit `9975d13`. Check the latest branch-head run after the subsequent PATCH/power changes.
+
+### Implemented in source
+
+- The generated furnished Chemistry GLB is loaded into the live Reaction Kinetics mission, replacing the old empty industrial-bay placeholder. Static collision shapes exist for the floor, enclosing walls, benches, fume hood and sink; the floor is registered as an XR teleport surface.
+- Original Blender asset source first verified 31 model builders, 94 placements and 190 exported mesh objects. The model now includes an additional original PATCH repair robot on the wet bench; the post-PATCH builder count and final placement count await a fresh CI-generated manifest.
+- The hero apparatus is a horizontal quartz acetaldehyde shock tube with clamps, end fittings, heater deck and explanatory gas tracers. The reference-backed NIST-derived Arrhenius kinetics remain the scientific model.
+- A separate illustrative sample-preparation beaker is grabbable and interactable. It has a visible liquid fill, bubbles, gravity-level free surface/slosh, tilt-triggered stream, fill drainage, and procedurally synthesised local pour audio. This is a handling exercise, not a claim that the NIST shock-tube experiment is a liquid-beaker reaction.
+- The player’s procedural hands have been rebuilt as blue lab gloves with separate finger and thumb pivots and a reach/grip flex animation. Desktop hold-N + mouse rotation tilts a held object. Hardware hand tracking is not claimed.
+- The Chemistry loop now requires a physical RISE / FALL / SAME prediction switch before a model run. The Field Check includes three explanation steps and an unseen 1700 K transfer case outside the 1250–1650 K fitted range. Wrong choices produce a rule-based PATCH hint and a new-trial action; the reaction-rate visual is normalised against the actual fitted Arrhenius range.
+- PATCH is now an original small robot mesh with an interactable station that displays the currently detected misconception hint (or a general offline guidance message). No API key, network or learner data transmission is required.
+- Mastery completion writes the existing local learning record and sets the wing’s campus relay green. Previously completed records restore powered relays when the campus is built or a wing is reopened. Chemistry also changes its in-room PATCH relay from amber offline to green restored. This is a visible power-state implementation; the other wing learning content remains as currently implemented.
+
+### Validation history and known fixes
+
+- `52597395692`: all five original validation jobs passed for the first authored room build; Blender manifest = 31 models / 94 placed props.
+- `52599516657`: all five jobs passed after integrating the furnished GLB into the live Chemistry mission. This produced the first successful Godot runtime captures of the furnished room.
+- `52602007852`: Godot smoke and shell capture passed with the procedural pour audio, fill-drain and pouring-stream assertions; the run later completed successfully.
+- `52602262102`: blue glove and articulated finger-pivot smoke checks passed.
+- `52603414359`: smoke failed because the test committed a physical prediction but forgot to submit a second RUN after first verifying that RUN-before-prediction was blocked. The test was corrected to run again after prediction.
+- `52604067122` and related runs are validation of intermediate power-state commits; do not use them as proof of the latest branch head.
+- The current source includes campus power relays, persistence restoration, Chemistry wall relay, PATCH robot, PATCH hint routing, and updated tests. These last additions still require a clean latest-head five-job CI run.
+
+### Acceptance boundary after latest build
+
+- Automated implementation and packaging are green on **30 December 2026**, workflow run [`52608989664`](https://github.com/kv-creates/rigor-xr/actions/runs/52608989664), source commit `f7209daa4c22969e77bcc72ac43a3308b3be1506`.
+- All five jobs passed: Godot smoke tests, Blender furnished-room generation/capture, Windows x86_64 export, Android OpenXR ARM64 debug export, and application screenshot capture.
+- Latest generated manifest: **32 unique models / 95 placed props / 193 exported mesh objects**, 12 × 10 × 4 m room envelope. The original `PatchRepairRobot` builder is present exactly once.
+- Downloaded and inspected the final live captures: CAM A entry-wide, CAM B hero-bench, CAM C opposite-corner, and the live `mission-reaction_landscape.png` application screenshot. The central island now aligns with the side-on shock tube; the PATCH helper sits to the right of the hero apparatus and no longer blocks the central tube.
+- The latest Chemistry loop remains: physical RISE / FALL / SAME prediction → NIST-bounded reaction model → three explanation checks → 1700 K transfer case → local mastery save → green campus/in-room power relay. Wrong answers show answer-specific offline PATCH guidance and a repair-trial action.
+- The build artifacts from this run are `18182136424` (live Chemistry CAM captures), `18180878601` (12 desktop screenshots), `18182003458` (Windows x86_64), `18180464557` (Android ARM64 debug APK), and `18182910182` (furnished GLB + manifest preview).
+- **Not claimed:** physical Quest/Android headset testing, headset controller comfort, tracked hands, headset frame rate or thermal performance. The Android output is a generic OpenXR ARM64 debug APK; device testing remains the only major acceptance gate for claiming headset readiness.
+- The remaining desktop acceptance pass is a hands-on run of grabbing/releasing/throwing, beaker tilt/pour/reset, and the full Chemistry restoration loop in the exported Windows build. Godot automated smoke covers the scripted logic but is not a substitute for a human interaction pass.
+

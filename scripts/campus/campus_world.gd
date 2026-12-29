@@ -15,6 +15,10 @@ var _mission_spawns: Dictionary = {}
 var _mission_room_transforms: Dictionary = {}
 var _return_spawns: Dictionary = {}
 var _door_areas: Dictionary = {}
+var _door_power_rings: Dictionary = {}
+var _door_power_labels: Dictionary = {}
+var _door_power_lights: Dictionary = {}
+var _powered_missions: Dictionary = {}
 var _visited: Dictionary = {}
 var _mission_definitions: Array = []
 
@@ -54,6 +58,41 @@ func set_facility_enabled(enabled: bool) -> void:
 
 func get_visited_count() -> int:
     return _visited.size()
+
+
+func set_mission_powered(mission_id: StringName, powered: bool) -> void:
+    _powered_missions[mission_id] = powered
+    var ring := _door_power_rings.get(mission_id) as MeshInstance3D
+    var label := _door_power_labels.get(mission_id) as Label3D
+    var light := _door_power_lights.get(mission_id) as OmniLight3D
+    var door := _door_areas.get(mission_id) as Area3D
+    var colour := Color("#55D6A2") if powered else Color("#E4A85F")
+    if is_instance_valid(ring):
+        var material := ring.material_override as StandardMaterial3D
+        if material != null:
+            material.albedo_color = colour
+            material.emission = colour
+            material.emission_energy_multiplier = 0.72 if powered else 0.12
+    if is_instance_valid(label):
+        label.text = "POWER RESTORED" if powered else "POWER OFFLINE"
+        label.modulate = colour
+    if is_instance_valid(light):
+        light.light_color = colour
+        light.light_energy = 0.72 if powered else 0.12
+    if is_instance_valid(door):
+        door.set_meta("rigor_powered", powered)
+
+
+func is_mission_powered(mission_id: StringName) -> bool:
+    return bool(_powered_missions.get(mission_id, false))
+
+
+func get_powered_count() -> int:
+    var count := 0
+    for value: Variant in _powered_missions.values():
+        if bool(value):
+            count += 1
+    return count
 
 
 func get_mission_for_interactable(target: Object) -> StringName:
@@ -284,6 +323,55 @@ func _build_lab_module(mission: RigorMissionDefinition, center: Vector3, side: f
     door.add_child(door_shape)
     add_child(door)
     _door_areas[mission.mission_id] = door
+
+    # A visible circular power relay makes wing state legible from the hub.
+    # Amber means the room has not yet been mastered; green means its learning
+    # check has been completed and the local record has been saved.
+    var relay := MeshInstance3D.new()
+    relay.name = "PowerIndicator_" + String(mission.mission_id)
+    var relay_mesh := TorusMesh.new()
+    relay_mesh.inner_radius = 0.34
+    relay_mesh.outer_radius = 0.43
+    relay_mesh.rings = 32
+    relay_mesh.ring_segments = 12
+    relay.mesh = relay_mesh
+    var relay_material := StandardMaterial3D.new()
+    relay_material.albedo_color = Color("#E4A85F")
+    relay_material.metallic = 0.12
+    relay_material.roughness = 0.28
+    relay_material.emission_enabled = true
+    relay_material.emission = Color("#E4A85F")
+    relay_material.emission_energy_multiplier = 0.12
+    relay.material_override = relay_material
+    relay.position = Vector3(entrance_x - side * 0.06, 2.12, center.z)
+    relay.rotation.y = PI * 0.5
+    add_child(relay)
+    _door_power_rings[mission.mission_id] = relay
+
+    var power_label := Label3D.new()
+    power_label.name = "PowerLabel_" + String(mission.mission_id)
+    power_label.text = "POWER OFFLINE"
+    power_label.position = Vector3(entrance_x - side * 0.08, 2.82, center.z)
+    power_label.rotation.y = -PI * 0.5 if side > 0.0 else PI * 0.5
+    power_label.font_size = 13
+    power_label.pixel_size = 0.009
+    power_label.modulate = Color("#E4A85F")
+    power_label.outline_size = 3
+    power_label.outline_modulate = Color("#07121D")
+    power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    add_child(power_label)
+    _door_power_labels[mission.mission_id] = power_label
+
+    var power_light := OmniLight3D.new()
+    power_light.name = "PowerRelayLight_" + String(mission.mission_id)
+    power_light.position = Vector3(entrance_x - side * 0.22, 2.12, center.z)
+    power_light.light_color = Color("#E4A85F")
+    power_light.light_energy = 0.12
+    power_light.omni_range = 2.8
+    power_light.shadow_enabled = false
+    add_child(power_light)
+    _door_power_lights[mission.mission_id] = power_light
+    _powered_missions[mission.mission_id] = false
 
     _add_door_sign(mission, entrance_x, center.z, side, accent, index)
 

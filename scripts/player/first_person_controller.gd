@@ -204,9 +204,15 @@ func _input(event: InputEvent) -> void:
 
     if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
         var motion := event as InputEventMouseMotion
-        rotation.y -= motion.relative.x * mouse_sensitivity
-        _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-82.0), deg_to_rad(78.0))
-        _camera.rotation.x = _pitch
+        if is_instance_valid(_held_body) and Input.is_key_pressed(KEY_N):
+            # Hold N while moving the mouse to tilt a grabbed beaker or rotate
+            # an instrument. Camera look is intentionally paused during tilt.
+            _held_body.rotate_object_local(Vector3.UP, -motion.relative.x * mouse_sensitivity)
+            _held_body.rotate_object_local(Vector3.RIGHT, -motion.relative.y * mouse_sensitivity)
+        else:
+            rotation.y -= motion.relative.x * mouse_sensitivity
+            _pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, deg_to_rad(-82.0), deg_to_rad(78.0))
+            _camera.rotation.x = _pitch
 
 
 func _use_hand(target: Object, right_hand: bool) -> void:
@@ -282,48 +288,97 @@ func _make_hand(hand_name: String, side: float) -> Node3D:
     _camera.add_child(hand)
 
     var sleeve_material := StandardMaterial3D.new()
-    sleeve_material.albedo_color = Color("#29383A")
-    sleeve_material.roughness = 0.92
+    sleeve_material.albedo_color = Color("#142B47")
+    sleeve_material.roughness = 0.78
+    var cuff_material := StandardMaterial3D.new()
+    cuff_material.albedo_color = Color("#0B3D78")
+    cuff_material.roughness = 0.58
     var glove_material := StandardMaterial3D.new()
-    glove_material.albedo_color = Color("#8F9A86")
-    glove_material.roughness = 0.94
+    glove_material.albedo_color = Color("#155FC0")
+    glove_material.roughness = 0.62
+    var glove_highlight := StandardMaterial3D.new()
+    glove_highlight.albedo_color = Color("#4B9BEB")
+    glove_highlight.roughness = 0.48
 
-    # Rounded workwear cuffs replace the old rectangular forearm blocks.
+    # Navy sleeve and blue reinforced cuff create a distinct laboratory glove
+    # silhouette, rather than the old olive workwear hand.
     var sleeve := MeshInstance3D.new()
     sleeve.name = "WorkwearSleeve"
     var sleeve_mesh := CylinderMesh.new()
     sleeve_mesh.top_radius = 0.050
     sleeve_mesh.bottom_radius = 0.067
     sleeve_mesh.height = 0.30
-    sleeve_mesh.radial_segments = 12
+    sleeve_mesh.radial_segments = 16
     sleeve.mesh = sleeve_mesh
     sleeve.material_override = sleeve_material
     sleeve.rotation_degrees.x = 90.0
     sleeve.position = Vector3(0.0, 0.0, 0.075)
     hand.add_child(sleeve)
 
-    # A compact palm sits just beyond the cuff, with distinct fingers and a thumb.
+    var cuff := MeshInstance3D.new()
+    cuff.name = "ReinforcedBlueCuff"
+    var cuff_mesh := CylinderMesh.new()
+    cuff_mesh.top_radius = 0.068
+    cuff_mesh.bottom_radius = 0.070
+    cuff_mesh.height = 0.085
+    cuff_mesh.radial_segments = 20
+    cuff.mesh = cuff_mesh
+    cuff.material_override = cuff_material
+    cuff.rotation_degrees.x = 90.0
+    cuff.position = Vector3(0.0, 0.0, -0.052)
+    hand.add_child(cuff)
+
     var palm := MeshInstance3D.new()
     palm.name = "GripGlove"
     var palm_mesh := SphereMesh.new()
-    palm_mesh.radius = 0.070
-    palm_mesh.height = 0.125
+    palm_mesh.radius = 0.071
+    palm_mesh.height = 0.128
     palm.mesh = palm_mesh
     palm.material_override = glove_material
     palm.position = Vector3(0.0, -0.005, -0.115)
     hand.add_child(palm)
 
+    var dorsal_guard := MeshInstance3D.new()
+    dorsal_guard.name = "GloveDorsalGuard"
+    var guard_mesh := BoxMesh.new()
+    guard_mesh.size = Vector3(0.12, 0.026, 0.095)
+    dorsal_guard.mesh = guard_mesh
+    dorsal_guard.material_override = cuff_material
+    dorsal_guard.position = Vector3(0.0, 0.033, -0.14)
+    hand.add_child(dorsal_guard)
+
+    # Each finger is an independent pivot with a proximal capsule and a
+    # highlighted knuckle. The pivots can flex together during reach/grab.
     for finger_index in range(4):
+        var finger_rig := Node3D.new()
+        finger_rig.name = "GloveFingerRig_%02d" % finger_index
+        finger_rig.position = Vector3(-0.043 + float(finger_index) * 0.029, -0.035, -0.175)
+        hand.add_child(finger_rig)
+
         var finger := MeshInstance3D.new()
-        finger.name = "GloveFinger_%02d" % finger_index
+        finger.name = "GloveFinger"
         var finger_mesh := CapsuleMesh.new()
         finger_mesh.radius = 0.015
-        finger_mesh.height = 0.072
+        finger_mesh.height = 0.075
         finger.mesh = finger_mesh
         finger.material_override = glove_material
-        finger.position = Vector3(-0.043 + float(finger_index) * 0.029, -0.060, -0.177)
-        finger.rotation_degrees.x = -7.0
-        hand.add_child(finger)
+        finger.position = Vector3(0.0, -0.030, 0.0)
+        finger_rig.add_child(finger)
+
+        var knuckle := MeshInstance3D.new()
+        knuckle.name = "GloveKnuckle"
+        var knuckle_mesh := SphereMesh.new()
+        knuckle_mesh.radius = 0.016
+        knuckle_mesh.height = 0.026
+        knuckle.mesh = knuckle_mesh
+        knuckle.material_override = glove_highlight
+        knuckle.position = Vector3(0.0, -0.005, -0.003)
+        finger_rig.add_child(knuckle)
+
+    var thumb_rig := Node3D.new()
+    thumb_rig.name = "GloveThumbRig"
+    thumb_rig.position = Vector3(side * -0.073, -0.035, -0.145)
+    hand.add_child(thumb_rig)
 
     var thumb := MeshInstance3D.new()
     thumb.name = "GloveThumb"
@@ -332,9 +387,9 @@ func _make_hand(hand_name: String, side: float) -> Node3D:
     thumb_mesh.height = 0.077
     thumb.mesh = thumb_mesh
     thumb.material_override = glove_material
-    thumb.position = Vector3(side * -0.073, -0.037, -0.145)
     thumb.rotation_degrees = Vector3(12.0, 0.0, side * -42.0)
-    hand.add_child(thumb)
+    thumb.position = Vector3(0.0, -0.005, 0.0)
+    thumb_rig.add_child(thumb)
     return hand
 
 
@@ -348,8 +403,21 @@ func _animate_hand(right_hand: bool) -> void:
     var reach := Vector3(0.22 if right_hand else -0.22, -0.42, -1.02)
     _hand_tween = create_tween()
     _hand_tween.tween_property(hand, "position", reach, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    for finger_index in range(4):
+        var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
+        if finger_rig != null:
+            _hand_tween.parallel().tween_property(finger_rig, "rotation:x", -0.48, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    var thumb_rig := hand.get_node_or_null("GloveThumbRig") as Node3D
+    if thumb_rig != null:
+        _hand_tween.parallel().tween_property(thumb_rig, "rotation:z", -0.35 if right_hand else 0.35, 0.12)
     _hand_tween.tween_interval(0.05)
     _hand_tween.tween_property(hand, "position", rest, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    for finger_index in range(4):
+        var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
+        if finger_rig != null:
+            _hand_tween.parallel().tween_property(finger_rig, "rotation", Vector3.ZERO, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    if thumb_rig != null:
+        _hand_tween.parallel().tween_property(thumb_rig, "rotation", Vector3.ZERO, 0.16)
 
 
 func _update_head_bob(delta: float, input_vector: Vector2) -> void:

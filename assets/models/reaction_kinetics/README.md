@@ -9,3 +9,27 @@ blender --background --factory-startup --python tools/blender/build_reaction_kin
 The generated GLB contains the original 5 × 6 × 3 m room shell, PBR materials and the repeated terracotta floor finish. The committed Blender Python script is the editable source of truth. Edit the script rather than hand-editing the generated GLB. The build intentionally does not leave a `.blend` inside `res://`, because Godot would attempt to import it as a Blender source file.
 
 No third-party models, materials, textures or audio are included in this Stage 1 shell.
+
+
+## Furnished Chemistry wing generator (Stage 1)
+
+The first furnished-room build is authored by `tools/blender/build_reaction_kinetics_lab.py` and produces:
+
+- `reaction_kinetics_lab.glb` — room interior and placed props.
+- `reaction_kinetics_lab_manifest.json` — model names, placement counts and room dimensions.
+
+Run it with Blender 4.x:
+
+```bash
+blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+  --python tools/blender/build_reaction_kinetics_lab.py -- \
+  --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+  --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+```
+
+The generator asserts at least 25 unique model types and 60 deliberate prop placements and emits an individual placement manifest. The current verified manifest contains 32 unique model builders and 95 placed props (193 exported mesh objects). It currently includes the PATCH repair robot as an additional original prop model. The generated GLB is loaded by the live `reaction_landscape` Chemistry mission; final post-PATCH manifest verification, visual comparison and full interaction QA remain open gates.
+
+
+## PATCH repair robot
+
+`PatchRepairRobot` is an original maintenance helper built entirely by the Blender source. It is placed on the Chemistry wet bench; its in-game interaction area opens the offline rule-based repair guidance stored in the Chemistry Field Check. No third-party character or audio assets are used.

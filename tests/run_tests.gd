@@ -479,16 +479,41 @@ func _test_application_flow() -> void:
         _check(configured_mission != null and configured_mission.mission_id == mission_id, "The active learning world should expose its configured title and identity.")
         var room_shell := lab.get_node_or_null("SpatialLearningStage") as Node3D
         _check(room_shell != null and room_shell.visible, "Every world should use the open, lit spatial learning stage.")
-        _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
-        _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
+        var is_afterhours_chemistry := mission_id == &"reaction_landscape"
         var cinematic_test_camera := player.get_camera() if player != null else null
         _check(cinematic_test_camera != null and cinematic_test_camera.environment != null, "Learning worlds should use the dedicated cinematic camera environment.")
-        _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.40, "The industrial stage must keep the apparatus readable instead of crushing the scene into black.")
         var floor_body := room_shell.get_node_or_null("WalkableLearningFloor") as StaticBody3D if room_shell != null else null
         _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every world needs a walkable collision-backed XR floor: " + String(mission_id))
-        _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
-        _check(room_shell != null and room_shell.get_node_or_null("PlinthAccentRing") is MeshInstance3D, "The stage should include its subtle perimeter light ring.")
-        _check(lab.get_node_or_null("LargeSoftboxKey") is SpotLight3D and lab.get_node_or_null("CoolSoftboxFill") is SpotLight3D, "The world should have a soft key/fill lighting rig.")
+        if is_afterhours_chemistry:
+            _check(room_shell != null and room_shell.get_node_or_null("AfterhoursFurnishedChemistryRoom") is Node3D, "Reaction Kinetics must load the furnished Afterhours Chemistry room model.")
+            _check(floor_body != null and floor_body.is_in_group("rigor_teleportable"), "Afterhours Chemistry floor must be a valid XR teleport surface.")
+            _check(floor_body != null and floor_body.get_node_or_null("CentralIslandTop") is CollisionShape3D, "The Chemistry hero bench must have a stable collision-backed work surface.")
+            var prep_beaker := lab.get_node_or_null("ExperimentApparatus/ChemistryPrepBeaker") as RigidBody3D
+            _check(prep_beaker != null and prep_beaker.is_in_group("rigor_grabbable") and prep_beaker.is_in_group("rigor_interactable"), "Chemistry needs a physics-backed, grabbable sample-preparation beaker.")
+            _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerLiquidFill") is MeshInstance3D, "The sample-preparation beaker must have a visible liquid fill.")
+            _check(prep_beaker != null and prep_beaker.get_node_or_null("PrepBeakerBubble_00") is MeshInstance3D, "The liquid must include visible bubble markers.")
+            var chemistry_shock_tube := lab.get_node_or_null("ExperimentApparatus/ShockTubeReactionVessel") as MeshInstance3D
+            _check(chemistry_shock_tube != null, "Reaction Kinetics must preserve its physical shock-tube apparatus.")
+            _check(chemistry_shock_tube != null and is_equal_approx(chemistry_shock_tube.rotation_degrees.z, 90.0), "The shock tube must be presented side-on across the central island, not aimed at the entry camera.")
+            var prediction_pad := lab.get_node_or_null("ExperimentApparatus/ReactionPredictionPad") as Node3D
+            var prediction_switch_count := 0
+            if prediction_pad != null:
+                for prediction_child in prediction_pad.get_children():
+                    if prediction_child is Area3D and (prediction_child as Area3D).is_in_group("rigor_interactable"):
+                        prediction_switch_count += 1
+            _check(prediction_switch_count == 3, "Chemistry must offer three physical prediction switches on the workbench.")
+            var patch_robot_area := lab.get_node_or_null("ExperimentApparatus/PatchRobotInteraction") as Area3D
+            _check(patch_robot_area != null and patch_robot_area.is_in_group("rigor_interactable") and str(patch_robot_area.get_meta("rigor_station_action", "")) == "patch_hint", "The PATCH repair robot must expose an interactable offline hint station.")
+            _check(patch_robot_area != null and patch_robot_area.position.x >= 0.9, "PATCH must sit to the right of the shock tube instead of obscuring the hero apparatus.")
+            _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
+            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.55 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use its bright, low-fog lab environment.")
+        else:
+            _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
+            _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
+            _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.40, "The industrial stage must keep the apparatus readable instead of crushing the scene into black.")
+            _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
+            _check(room_shell != null and room_shell.get_node_or_null("PlinthAccentRing") is MeshInstance3D, "The stage should include its subtle perimeter light ring.")
+            _check(lab.get_node_or_null("LargeSoftboxKey") is SpotLight3D and lab.get_node_or_null("CoolSoftboxFill") is SpotLight3D, "The world should have a soft key/fill lighting rig.")
         if floor_body != null:
             _check(floor_body.is_in_group("rigor_teleportable"), "Lab floor must be a valid XR teleport surface.")
         var apparatus := lab.get_node_or_null("ExperimentApparatus") as Node3D
@@ -548,6 +573,11 @@ func _test_application_flow() -> void:
         _check(crate != null and crate.is_in_group("rigor_grabbable"), "Every lab should include a movable physics prop.")
         _check(breakable != null and breakable.is_in_group("rigor_grabbable"), "Every lab should include a breakable, hand-grabbable sample.")
         _check(player.get("_left_hand") is Node3D and player.get("_right_hand") is Node3D, "The first-person body should render animated glove hands.")
+        var left_glove_hand := player.get("_left_hand") as Node3D
+        var glove_palm := left_glove_hand.get_node_or_null("GripGlove") as MeshInstance3D if left_glove_hand != null else null
+        var glove_material := glove_palm.material_override as StandardMaterial3D if glove_palm != null else null
+        _check(glove_material != null and glove_material.albedo_color.b > glove_material.albedo_color.r * 2.0, "First-person lab gloves must use the blue protective-glove material.")
+        _check(left_glove_hand != null and left_glove_hand.get_node_or_null("GloveFingerRig_00") is Node3D and left_glove_hand.get_node_or_null("GloveThumbRig") is Node3D, "First-person gloves must have independently articulated finger and thumb pivots.")
         var hud := lab.get("_hud") as RigorExperimentHUD
         _check((hud.get("_parameter_controls") as Dictionary).is_empty(), "The gameplay HUD must not create parameter sliders.")
         _check(hud != null, "Experiment HUD missing for " + String(mission_id))
@@ -572,10 +602,36 @@ func _test_application_flow() -> void:
         var prediction_input := hud.get("_prediction_input") as LineEdit
         hud.call("_on_lock_prediction")
         _check(prediction_input.editable, "Empty predictions must remain unlocked for " + String(mission_id))
-        hud.call("_on_run_experiment")
-        _check((lab.get("_prediction") as Dictionary).is_empty(), "The game loop must not require a text prediction before a physical model run.")
+        if is_afterhours_chemistry:
+            hud.call("_on_run_experiment")
+            _check((lab.get("_last_result") as Dictionary).is_empty(), "Chemistry must not run before the learner commits a prediction.")
+            var rise_switch := apparatus.get_node_or_null("ReactionPredictionPad/Predict_RISE") as Area3D
+            _check(rise_switch != null, "The physical RISE prediction switch must exist.")
+            if rise_switch != null:
+                lab.call("interact_with", rise_switch)
+            _check(not (lab.get("_prediction") as Dictionary).is_empty(), "A physical prediction switch must commit the learner's prediction.")
+            _check(rise_switch != null and rise_switch.collision_layer == 0, "A committed Chemistry prediction should lock the prediction switches until a new trial.")
+            hud.call("_on_run_experiment")
+        else:
+            hud.call("_on_run_experiment")
+            _check((lab.get("_prediction") as Dictionary).is_empty(), "Other worlds must retain their optional prediction flow.")
         await process_frame
         _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The model must run directly from current instrument settings for " + String(mission_id))
+        if is_afterhours_chemistry:
+            var chemistry_beaker_for_pour := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D
+            var pour_stream := apparatus.get_node_or_null("ChemistryPrepPourStream") as MeshInstance3D
+            var pour_audio := chemistry_beaker_for_pour.get_node_or_null("ChemistryPourSound") as AudioStreamPlayer3D if chemistry_beaker_for_pour != null else null
+            var initial_fill := float(lab.get("_chemistry_beaker_fill_fraction"))
+            var reaction_rate_visual := float(lab.get("_reaction_rate_visual"))
+            _check(reaction_rate_visual > 0.0 and reaction_rate_visual < 1.0, "The default Chemistry setting should map inside the NIST Arrhenius calibration range.")
+            _check(pour_audio != null and pour_audio.stream is AudioStreamWAV, "The sample beaker must provide a local procedural pouring sound.")
+            if chemistry_beaker_for_pour != null and pour_stream != null:
+                chemistry_beaker_for_pour.rotation.x = deg_to_rad(68.0)
+                lab.call("_update_chemistry_prep_beaker", 0.10)
+                _check(pour_stream.visible, "Tilting the grabbed sample beaker must show a visible pour stream.")
+                _check(float(lab.get("_chemistry_beaker_fill_fraction")) < initial_fill, "Pouring must reduce the source beaker's visible fill level.")
+                chemistry_beaker_for_pour.rotation = Vector3.ZERO
+                lab.call("_update_chemistry_prep_beaker", 0.016)
         prediction_input.text = "Automated test prediction"
         hud.call("_on_lock_prediction")
         _check(not prediction_input.editable, "Prediction must lock for " + String(mission_id))
@@ -597,10 +653,13 @@ func _test_application_flow() -> void:
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
         var assessment_options := hud.get("_assessment_options") as VBoxContainer
         var assessment_questions: Array = hud.get("_assessment_questions")
-        _check(assessment_questions.size() == 3, "Each world should present three short, experience-specific questions.")
+        var expected_question_count := 4 if is_afterhours_chemistry else 3
+        _check(assessment_questions.size() == expected_question_count, "Each world should present its explanation and transfer checks.")
+        if is_afterhours_chemistry and assessment_questions.size() == 4:
+            _check(str(assessment_questions[3].get("phase", "")) == "transfer" and str(assessment_questions[3].get("question", "")).contains("1700 K"), "Chemistry's final question must be an unseen transfer case above the fitted range.")
         _check(assessment_options != null and assessment_options.get_child_count() == 3, "Each understanding check should present three answer choices.")
-        if assessment_options != null and assessment_questions.size() == 3:
-            for question_index in range(3):
+        if assessment_options != null and assessment_questions.size() == expected_question_count:
+            for question_index in range(expected_question_count):
                 var current_options := hud.get("_assessment_options") as VBoxContainer
                 var correct_answer_index := int(hud.get("_assessment_correct_index"))
                 if question_index == 0:
@@ -608,21 +667,32 @@ func _test_application_flow() -> void:
                     (current_options.get_child(wrong_answer_index) as Button).pressed.emit()
                     await process_frame
                     _check(not bool(hud.get("_assessment_complete")), "An incorrect answer should not complete the understanding check.")
+                    if is_afterhours_chemistry:
+                        var repair_button := hud.get("_assessment_repair_button") as Button
+                        _check(repair_button != null and repair_button.visible, "A Chemistry misconception should trigger a PATCH repair-trial action.")
+                        _check(str(hud.call("get_patch_hint_summary")).contains("MISCONCEPTION DETECTED"), "PATCH must provide a targeted, offline rule-based misconception hint.")
                 current_options = hud.get("_assessment_options") as VBoxContainer
                 correct_answer_index = int(hud.get("_assessment_correct_index"))
                 (current_options.get_child(correct_answer_index) as Button).pressed.emit()
                 await process_frame
-            _check(bool(hud.get("_assessment_complete")), "Three correct answers should complete the understanding check for " + String(mission_id))
+            _check(bool(hud.get("_assessment_complete")), "Correct explanation and transfer answers should complete the understanding check for " + String(mission_id))
             _check(bool(LearningProgressScript.get_record(mission_id).get("completed", false)), "A completed understanding check should persist locally for " + String(mission_id))
+            _check(campus.call("is_mission_powered", mission_id), "A completed mastery check should restore power to its campus wing.")
+            var campus_power_label := campus.get_node_or_null("PowerLabel_" + String(mission_id)) as Label3D
+            _check(campus_power_label != null and campus_power_label.text == "POWER RESTORED", "The campus door should show its restored power state.")
+            if is_afterhours_chemistry:
+                var chemistry_power_label := room_shell.get_node_or_null("ChemistryPowerRelay/PowerStatusLabel") as Label3D
+                _check(chemistry_power_label != null and chemistry_power_label.text == "CHEMISTRY  /  POWER RESTORED", "The Chemistry wall relay should visibly light up after mastery.")
             var saved_record: Dictionary = LearningProgressScript.get_record(mission_id)
             var saved_evidence: Dictionary = saved_record.get("evidence", {})
             _check(saved_evidence.has("prediction") and not str(saved_evidence.get("prediction", "")).is_empty(), "The learning record should preserve the learner's prediction.")
             _check(saved_evidence.has("parameters") and (saved_evidence.get("parameters", {}) as Dictionary).size() > 0, "The learning record should preserve the selected world conditions.")
             _check(saved_evidence.has("observation") and not str(saved_evidence.get("observation", "")).is_empty(), "The learning record should preserve the observed model outcome.")
             var saved_responses: Array = saved_evidence.get("responses", [])
-            _check(saved_responses.size() == 3 and int(saved_evidence.get("questions_completed", 0)) == 3, "The educator record should preserve all three correct answers.")
+            _check(saved_responses.size() == expected_question_count and int(saved_evidence.get("questions_completed", 0)) == expected_question_count, "The educator record should preserve each explanation and transfer answer.")
             var first_question_attempts := int(saved_responses[0].get("attempts", 0)) if not saved_responses.is_empty() else 0
-            _check(int(saved_evidence.get("attempts", 0)) == 4 and first_question_attempts == 2, "The educator record should preserve retries and total attempt count.")
+            var expected_attempts := expected_question_count + 1
+            _check(int(saved_evidence.get("attempts", 0)) == expected_attempts and first_question_attempts == 2, "The educator record should preserve retries and total attempt count.")
         _check(not (hud.get("_passport_button") as Button).disabled, "A successful result should enable evidence passport export for " + String(mission_id))
         if mission_id == &"monsoon_city":
             var green_tiles: Array = lab.get("_monsoon_green_tiles")
@@ -701,9 +771,16 @@ func _test_application_flow() -> void:
             _check(absf(after_value - before_value) > maxf(1e-15, absf(before_value) * 0.000001), "Using a physical instrument switch should change the selected model condition.")
             _check((lab.get("_last_result") as Dictionary).is_empty(), "Changing an instrument should invalidate the previous consequence result.")
             _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
-            lab.call("run_current_experiment")
+            if is_afterhours_chemistry:
+                var retry_prediction := apparatus.get_node_or_null("ReactionPredictionPad/Predict_RISE") as Area3D
+                _check(retry_prediction != null and retry_prediction.collision_layer == 2, "Changing the instrument should reopen the physical prediction switches.")
+                if retry_prediction != null:
+                    lab.call("interact_with", retry_prediction)
+                hud.call("_on_run_experiment")
+            else:
+                lab.call("run_current_experiment")
             await process_frame
-            _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The changed condition must be executable without typing or locking a prediction.")
+            _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The changed condition must be executable with the mission's required prediction flow.")
         var imported := CapsuleManagerScript.build_blind_protocol(mission_id, defaults)
         hud.apply_blind_protocol(imported)
         _check((hud.get("_parameter_values") as Dictionary) == defaults, "Import must restore protocol parameters.")

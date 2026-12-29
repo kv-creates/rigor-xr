@@ -24,6 +24,14 @@ jobs:
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
+      - name: Generate furnished Reaction Kinetics laboratory
+        run: |
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install pinned Godot engine
         uses: chickensoft-games/setup-godot@v1
         with:
@@ -58,6 +66,14 @@ jobs:
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
+      - name: Generate furnished Reaction Kinetics laboratory
+        run: |
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install Godot 4.8.0 and export templates
         uses: chickensoft-games/setup-godot@v1
         with:
@@ -98,6 +114,14 @@ jobs:
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
+      - name: Generate furnished Reaction Kinetics laboratory
+        run: |
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install Java 17
         uses: actions/setup-java@v4
         with:
@@ -165,6 +189,14 @@ jobs:
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
+      - name: Generate furnished Reaction Kinetics laboratory
+        run: |
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
+            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
+          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install virtual display and software OpenGL
         run: |
           sudo apt-get update
@@ -177,6 +209,14 @@ jobs:
           include-templates: false
       - name: Import project and register global script classes
         run: godot --headless --xr-mode off --editor --path . --quit
+      - name: Capture furnished Chemistry lab from three fixed cameras
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --resolution 1600x1000 --rendering-method gl_compatibility --audio-driver Dummy --xr-mode off --script res://tests/capture_reaction_kinetics_furnished_lab.gd 2>&1 | tee chemistry-lab-capture.log
+          if grep -E "SCRIPT ERROR:|ERROR:" chemistry-lab-capture.log; then
+            echo "::error::Furnished Chemistry lab runtime capture emitted an error."
+            exit 1
+          fi
       - name: Capture learning dashboard, immersive campus and ten first-person science worlds
         run: |
           mkdir -p artifacts/app-screenshots
@@ -186,6 +226,12 @@ jobs:
         with:
           name: RIGOR-XR-Desktop-App-Screenshots
           path: artifacts/app-screenshots/
+          if-no-files-found: error
+      - name: Upload furnished Chemistry lab runtime captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Captures
+          path: artifacts/reaction-kinetics-furnished-lab/
           if-no-files-found: error
 
   reaction-kinetics-stage1-capture:
@@ -265,6 +311,29 @@ jobs:
         with:
           name: RIGOR-XR-Reaction-Kinetics-Stage-1-Assets
           path: assets/models/reaction_kinetics/reaction_room_shell.glb
+          if-no-files-found: error
+      - name: Generate furnished Chemistry wing asset and manifest
+        run: |
+          mkdir -p artifacts/reaction-kinetics-lab-preview
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
+            --python tools/blender/build_reaction_kinetics_lab.py -- \
+            --output artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb \
+            --manifest artifacts/reaction-kinetics-lab-preview/manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("artifacts/reaction-kinetics-lab-preview/manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          assert manifest["unique_model_count"] >= 25, manifest
+          assert manifest["placed_prop_count"] >= 60, manifest
+          assert Path("artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb").stat().st_size > 1000
+          print("Chemistry asset gate PASS:", manifest["unique_model_count"], "models /", manifest["placed_prop_count"], "placed props")
+          PY
+      - name: Upload furnished Chemistry wing asset preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Preview
+          path: artifacts/reaction-kinetics-lab-preview/
           if-no-files-found: error
       - name: Upload Stage 1 runtime screenshots
         uses: actions/upload-artifact@v4

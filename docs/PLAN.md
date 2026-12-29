@@ -2,7 +2,7 @@
 
 **Audit date:** 30 December 2026 (Asia/Kolkata)  
 **Main baseline:** `main` @ `6625280c738774f10c7d2c9b56f4000c7742b60f`  
-**Current status:** Step 0 audit and delivery plan. Chemistry is not yet a completed wing.
+**Current status:** Step 0 audit is merged. Step 1 Chemistry source, live integration and automated Windows/Android export all pass on draft PR #17 (workflow run `52608989664`). The wing is not yet accepted as fully device-ready: exported-Windows hands-on QA and a real OpenXR headset session remain open.
 
 ## Product direction
 
@@ -113,11 +113,11 @@ The merged shell supplies a 5 × 6 × 3 m room envelope, tiled floor, pale wall 
 Target approximately five minutes from entering the dark room to restoring power. The full learning loop must be playable without external instructions.
 
 - Use the PR #12 shell as a starting point, but furnish and improve it before connecting it to the live Reaction Kinetics mission.
-- Place at least **60 props from at least 25 unique models**. Every model must be authored or licence-verified, with believable dimensions, bevels, UVs, PBR materials, collision and plausible support/contact.
+- Place at least **60 props from at least 25 unique models**. The latest CI-generated manifest verifies 32 models / 95 placements, including one original PATCH repair robot. Every model must be authored or licence-verified, with believable dimensions, bevels, UVs, PBR materials, collision and plausible support/contact.
 - Create deliberate zones: workbench, hotplate/stirrer, analytical balance, reaction vessel, glassware, reagent storage, shelves/cabinets, retort stands, connected tubing, in-world display, safety equipment and circulation space.
-- Glass must remain readable against light and dark backgrounds. Liquid volume controls fill height; the liquid surface responds to vessel tilt. Add restrained bubbles, reaction particles, colour transitions and audio tied to the existing model result. Visual colour/effects are cues, not extra experimental measurements.
+- Glass must remain readable against light and dark backgrounds. A separate illustrative sample-preparation beaker now has a fill level, bubbles, tilt-responsive horizontal free surface, visible pour stream, draining and procedural pour audio. The preserved NIST shock-tube model drives tracer scale/colour and a small reaction indicator. Visual colour/effects are cues, not extra experimental measurements. Final visual QA is still pending.
 - Preserve the NIST-derived model, source values, units and evidence boundaries.
-- Capture CAM A/B/C from the running Godot scene, inspect the images, log the three largest visual gaps and iterate before calling the gate complete.
+- Capture CAM A/B/C from the running Godot scene, inspect the images, log the three largest visual gaps and iterate before calling the gate complete. The first fully integrated room/camera run passed all five CI jobs before later interaction and power-state changes; those later changes require a new complete green run and fresh capture review.
 
 ### Step 2 — Interaction and physics
 
