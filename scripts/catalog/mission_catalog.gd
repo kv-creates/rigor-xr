@@ -51,6 +51,54 @@ static func get_all() -> Array[RigorMissionDefinition]:
             {"id":"elapsed_s","label":"Time passing","unit":"s","min":0.1,"max":120.0,"step":0.1,"default":10.0}
         ], "PARTICLE MOVEMENT CHALLENGE", "Educational diffusion model; the 3D field is calculated, not a live microscopic recording.", "8 MIN CHALLENGE"))
 
+    missions.append(_create_mission(&"reaction_landscape", "Tune a chemical reaction", "CHEMISTRY",
+        "Work inside a reaction-analysis bay. Raise or lower the chamber temperature, run the reaction model and watch the reaction-rate indicator respond.",
+        "Explore how temperature changes the rate constant in an Arrhenius-style reaction model.",
+        [
+            {"id":"temperature_k","label":"Reaction temperature","unit":"K","min":1250.0,"max":1650.0,"step":50.0,"default":1450.0}
+        ], "REACTION KINETICS CHALLENGE", "Educational Arrhenius fit to a sourced kinetics table; the chamber is a schematic visualisation, not a live chemical experiment.", "8 MIN CHALLENGE"))
+
+    missions.append(_create_mission(&"climate_co2", "Read the rising CO₂ record", "CLIMATE SCIENCE",
+        "Explore real NOAA monthly atmospheric carbon-dioxide measurements. Pick a baseline year, run the comparison and inspect how the station and global records differ.",
+        "Compare measured carbon-dioxide concentrations across time without mistaking an observation record for a future climate forecast.",
+        [
+            {"id":"baseline_year","label":"Baseline year","unit":"year","min":1958.0,"max":2024.0,"step":1.0,"default":2000.0}
+        ], "OBSERVATION CHALLENGE", "NOAA Global Monitoring Laboratory / Mauna Loa and global marine-surface monthly mean CO₂ measurements.", "8 MIN CHALLENGE"))
+
+    missions.append(_create_mission(&"earthquake_catalog", "Explore the earthquake record", "GEOSCIENCE",
+        "Filter a real USGS-ComCat-derived catalogue by starting year and minimum magnitude. Explore event locations and annual counts on the physical globe.",
+        "Read historical earthquake catalogue patterns and understand why an observed catalogue is not an earthquake prediction.",
+        [
+            {"id":"start_year","label":"Start year","unit":"year","min":1900.0,"max":2026.0,"step":1.0,"default":2000.0},
+            {"id":"minimum_magnitude","label":"Minimum magnitude","unit":"M","min":6.0,"max":9.0,"step":0.1,"default":6.5}
+        ], "CATALOGUE EXPLORATION", "USGS-ComCat-derived worldwide preferred-magnitude M6+ event snapshot dated 2026-10-29 / CC BY 4.0 attribution.", "8 MIN CHALLENGE"))
+
+    missions.append(_create_mission(&"openflume_piv", "Inspect measured water flow", "FLUID MECHANICS",
+        "Choose one of the measured OpenFlume gate conditions. Run the model to inspect the source PIV velocity profile, sample variation and uncertainty.",
+        "Interpret a measured fluid velocity profile and distinguish source-reported standard deviation from a confidence interval.",
+        [
+            {"id":"gate_condition_code","label":"Measured gate condition","unit":"source code","min":9.0,"max":40.0,"step":1.0,"default":22.0,"options":[9,13,17,22,27,33,40]}
+        ], "MEASURED PIV CHALLENGE", "Brown University Harris Lab OpenFlume repository / Experimental Validation / PIV speed sweep / CC BY-SA 4.0.", "8 MIN CHALLENGE"))
+
+    missions.append(_create_mission(&"exoplanet_population", "Explore the exoplanet archive", "ASTRONOMY",
+        "Filter confirmed planets in a fixed NASA Exoplanet Archive snapshot by discovery year, method, size and orbital period. Explore real catalogue records in the 3D atlas.",
+        "Discover how selection filters shape a planet population and why a catalogue snapshot is not an unbiased census of planetary systems.",
+        [
+            {"id":"minimum_discovery_year","label":"Minimum discovery year","unit":"year","min":1992.0,"max":2026.0,"step":1.0,"default":2010.0},
+            {"id":"discovery_method_code","label":"Discovery method","unit":"code","min":0.0,"max":7.0,"step":1.0,"default":0.0,"options":[0,1,2,3,4,5,6,7]},
+            {"id":"maximum_radius_earth","label":"Maximum planet radius","unit":"Earth radii","min":0.2,"max":50.0,"step":0.1,"default":10.0},
+            {"id":"maximum_orbital_period_days","label":"Maximum orbital period","unit":"days","min":1.0,"max":36500.0,"step":1.0,"default":3650.0}
+        ], "ARCHIVE EXPLORATION", "NASA Exoplanet Archive / Planetary Systems Composite Parameters / snapshot 2026-11-03.", "10 MIN CHALLENGE"))
+
+    missions.append(_create_mission(&"battery_ocv", "Investigate battery recovery", "ELECTROCHEMISTRY",
+        "Choose a measured cell, conditioning direction and state-of-charge record. Compare real open-circuit-voltage relaxation traces over 24 hours.",
+        "Interpret measured battery relaxation data and understand what OCV records can and cannot tell you about cell state.",
+        [
+            {"id":"battery_index","label":"Measured cell","unit":"cell","min":1.0,"max":8.0,"step":1.0,"default":1.0,"options":[1,2,3,4,5,6,7,8]},
+            {"id":"conditioning_code","label":"Conditioning","unit":"code","min":0.0,"max":1.0,"step":1.0,"default":0.0,"options":[0,1]},
+            {"id":"soc_percent","label":"State of charge","unit":"%","min":0.0,"max":100.0,"step":1.0,"default":50.0,"options":[0,20,40,50,60,80,100]}
+        ], "ELECTROCHEMISTRY CHALLENGE", "Voicila et al. / IEEE DataPort DOI 10.21227/651q-8v82 / CC BY 4.0.", "10 MIN CHALLENGE"))
+
     return missions
 
 

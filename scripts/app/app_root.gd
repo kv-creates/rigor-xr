@@ -50,7 +50,7 @@ func _ready() -> void:
     _player.set_control_enabled(false)
     _player.place_at(CAMPUS_START, Vector3(0.0, 0.0, -1.0))
     _campus_hud.hide()
-    _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  4 GUIDED WORLDS")
+    _campus_hud.set_status("SPATIAL LEARNING STUDIO  ·  %02d SCIENCE LABS" % MissionCatalogScript.get_all().size())
     _campus_hud.set_visited_count(_campus.get_visited_count())
 
 
@@ -121,6 +121,7 @@ func _build_desktop_researcher() -> void:
     _player.field_guide_requested.connect(_show_field_guide)
     _player.interact_target_changed.connect(_on_interaction_target_changed)
     _player.interact_requested.connect(_on_world_interaction)
+    _player.run_requested.connect(_on_run_model_requested)
 
 
 func _build_persistent_xr_rig() -> void:
@@ -256,24 +257,24 @@ func _open_mission(mission_id: StringName) -> void:
     var room_transform := _campus.get_room_transform(mission_id)
     _active_lab.global_transform = room_transform
     add_child(_active_lab)
-    var active_camera: Camera3D = _xr_camera if _xr_enabled else null
+    var active_camera: Camera3D = _xr_camera if _xr_enabled else _player.get_camera()
     _active_lab.configure(mission, _xr_enabled, _xr_viewport, active_camera)
     _active_lab.exit_requested.connect(_return_to_campus)
     _active_lab.ar_requested.connect(_toggle_passthrough)
     _active_lab.mastery_completed.connect(_on_mastery_completed)
 
-    _player.set_control_enabled(not _xr_enabled)
-    _player.visible = not _xr_enabled
-    if not _xr_enabled:
+    if _xr_enabled:
         _player.set_control_enabled(false)
         _player.visible = false
-    if _xr_enabled:
         _xr_origin.global_transform = _campus.get_mission_spawn(mission_id)
         _xr_camera.current = true
         _xr_screen.visible = true
     else:
         var spawn := _campus.get_mission_spawn(mission_id)
+        _player.visible = true
         _player.place_at(spawn.origin, spawn.basis * Vector3(0.0, 0.0, -1.0))
+        _player.begin_first_person()
+    
     _campus_hud.hide()
     _dashboard.hide()
     _directory_open = false
@@ -309,6 +310,7 @@ func _return_to_campus() -> void:
         _campus.visible = true
     else:
         _player.visible = true
+        _player.end_first_person()
         _player.set_control_enabled(true)
         _player.place_at(return_transform.origin, return_transform.basis * Vector3(0.0, 0.0, -1.0))
         _player.get_camera().current = true
@@ -357,6 +359,11 @@ func _on_world_interaction(target: Object) -> void:
     elif _campus != null:
         _campus.enter_interactable(target)
         _campus_hud.set_visited_count(_campus.get_visited_count())
+
+
+func _on_run_model_requested() -> void:
+    if is_instance_valid(_active_lab):
+        _active_lab.run_current_experiment()
 
 
 func _toggle_passthrough() -> void:
@@ -462,6 +469,7 @@ func _enter_desktop_mode() -> void:
             _active_lab.set_ar_visual_mode(false)
         var desktop_spawn := _campus.get_mission_spawn(_active_mission_id)
         _player.place_at(desktop_spawn.origin, desktop_spawn.basis * Vector3(0.0, 0.0, -1.0))
+        _player.begin_first_person()
     _ar_enabled = false
     _campus.visible = not is_instance_valid(_active_lab)
     _directory_open = false

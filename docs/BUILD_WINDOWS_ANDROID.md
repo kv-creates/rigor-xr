@@ -1,71 +1,118 @@
 # Build guide — Windows and Android OpenXR
 
+This guide covers importing the project, running its local checks and exporting both supported targets from the Godot editor or command line.
+
 ## Toolchain
 
-- Godot **4.8.0 Standard** and matching export templates.
-- Windows Desktop export preset.
-- Android: JDK 17, Android SDK / NDK and the generic Android OpenXR export preset.
-- CI currently installs Godot 4.8.0 and uses Ubuntu-hosted runners.
+| Component | Requirement |
+|---|---|
+| Engine | Godot **4.8.0 Standard** |
+| Export templates | Matching Godot 4.8.0 templates |
+| Desktop target | Windows x86_64 |
+| Android Java | JDK 17 |
+| Android SDK | SDK platform 36 and platform tools |
+| Android build tools | 36.1.0 |
+| Android NDK | 29.0.14206865 |
+| XR target | Generic Android ARM64 OpenXR runtime |
 
-## Run from the editor
+Install the Android components supported by your Godot 4.8 installation. Set the Java SDK and Android SDK paths in **Editor → Editor Settings → Export → Android** before exporting.
 
-1. Clone the repository.
-2. Open the repository root in Godot 4.8.0.
-3. Allow project resources and global script classes to import.
-4. Run `scenes/app_root.tscn`.
+## Open and run the project
 
-## Run project checks
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/kv-creates/rigor-xr.git
+   cd rigor-xr
+   ```
+
+2. Open the project root in Godot 4.8.0.
+3. Allow the first import to finish. Do not launch the main scene before asset import and global script-class registration complete.
+4. Run `scenes/app_root.tscn` from the editor.
+
+The application opens in the learning hub. Select a world from the directory or enter a marked portal.
+
+## Run the local checks
+
+Use a desktop/headless execution mode so the automated suite does not require an OpenXR headset:
 
 ```bash
 godot --headless --xr-mode off --editor --path . --quit
 godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 ```
 
-## Windows desktop export
+The suite covers the ten-world catalogue, scenario definitions, science-adapter execution, first-person player/camera setup, physical console interactions, physics props, learning flow and room navigation.
 
-The committed `Windows Desktop` preset exports an x86_64 executable and its companion PCK.
+## Export a Windows build
 
-1. Install the Godot 4.8.0 export templates.
-2. Open **Project → Export** and select **Windows Desktop**.
-3. Export to a new directory.
-4. Keep `RIGOR-XR.exe` and `RIGOR-XR.pck` together.
-5. Run `RIGOR-XR.exe`.
+Install the matching Godot export templates. The committed **Windows Desktop** preset targets 64-bit Windows.
 
-The CI artifact includes a `SHA256SUMS.txt` file for integrity checking.
+### Command line
 
-## Android generic OpenXR export
+```bash
+mkdir -p dist/windows
+godot --headless --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
+```
 
-The committed `Android OpenXR Generic` preset targets ARM64 and produces a debug-signed APK.
+The output directory must retain both files:
 
-1. Install JDK 17 and the Android SDK / NDK versions supported by Godot 4.8.
-2. Configure the Android SDK and Java paths in Godot Editor Settings.
-3. Install the matching Godot Android export templates.
-4. Select **Android OpenXR Generic** in Project → Export.
-5. Export the APK and verify its signature/package before distribution.
+- `RIGOR-XR.exe` — application executable.
+- `RIGOR-XR.pck` — game data package loaded by the executable.
 
-The CI workflow additionally checks the package ID, ARM64 native library, OpenXR action map and APK signature. The CI artifact includes the APK SHA-256 file.
+Distribute the pair together. Do not move or rename the PCK independently of the executable.
 
-## Download CI builds
+### Godot editor
 
-Open [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml), select the latest successful main-branch run, and download:
+Open **Project → Export**, select **Windows Desktop**, choose an output path and export the release build.
 
-- `RIGOR-XR-Windows-x86_64`
-- `RIGOR-XR-Android-OpenXR-ARM64-debug`
-- `RIGOR-XR-Desktop-App-Screenshots`
+## Export an Android OpenXR build
 
-Actions artifacts expire according to the repository retention policy. These are CI artifacts, not permanent release packages.
+The **Android OpenXR Generic** preset targets ARM64 and produces a debug-signed APK for development and headset evaluation.
+
+1. Install JDK 17, Android SDK platform tools, the Android SDK platform and NDK versions compatible with the Godot export template.
+2. In Godot Editor Settings, configure the Java SDK and Android SDK locations.
+3. Install the matching Godot 4.8.0 export templates.
+4. Confirm that the selected export preset is **Android OpenXR Generic**.
+
+### Command line
+
+```bash
+mkdir -p dist/android
+godot --headless --path . --export-debug "Android OpenXR Generic" "dist/android/RIGOR-XR.apk"
+```
+
+### Install on a connected device
+
+Enable developer options and USB debugging on the Android headset, connect it, confirm that `adb devices` lists it, and install:
+
+```bash
+adb install -r dist/android/RIGOR-XR.apk
+```
+
+The APK uses the package identifier `org.rigorxr.lab`. It is a generic development package, not a store-ready release. For public distribution, use an appropriate production signing process and validate the target device/runtime.
 
 ## Headset acceptance checklist
 
-- [ ] APK installs and launches on the selected Android OpenXR headset.
-- [ ] Head pose and both controller poses track.
-- [ ] Controller ray / trigger can operate the learning interface.
-- [ ] Teleport and snap turning work and feel comfortable.
-- [ ] Text is legible at normal headset resolution.
-- [ ] All four learning worlds can be entered and exited.
-- [ ] Controls, apparatus responses and understanding checks work in headset mode.
-- [ ] Passthrough is shown only when the runtime explicitly reports support.
-- [ ] Ten-minute sustained run has no unacceptable thermal or performance issue.
-- [ ] Record headset model, runtime version, APK checksum, test date and observed issues.
+Complete these checks on the actual headset and runtime intended for use:
 
-**Important:** a successful CI export is not a physical headset test. The generic APK is debug-signed and is not a store-ready release. No device-specific performance or comfort claim should be made until the checklist is completed on the target hardware.
+- [ ] APK installs and launches successfully.
+- [ ] Head pose and both controller poses track correctly.
+- [ ] Controller rays can select the directory, physical controls and interactable props.
+- [ ] Teleport targeting and movement are comfortable and reliable.
+- [ ] Text, labels and consequence panels are legible at the device's normal render resolution.
+- [ ] All ten science worlds can be entered, operated and exited.
+- [ ] Instrument changes update the science model after a run.
+- [ ] Grabbing, releasing and throwing physics props behave as expected.
+- [ ] Optional Field Check and local progress work in headset mode.
+- [ ] A sustained session has no unacceptable frame-time, thermal or stability issues.
+
+Record the headset model, OS/runtime version, build checksum, test date and any observed issues.
+
+**Export validation is not the same as physical device validation.** A successful Android package build confirms that the APK was produced; it does not certify headset comfort, tracking, thermal performance, frame rate, passthrough or controller ergonomics. The generic package does not include a vendor-specific passthrough implementation.
+
+## Related documentation
+
+- [Player Quick Start](USER_GUIDE.md)
+- [System Architecture](ARCHITECTURE.md)
+- [Scientific Models](SCIENTIFIC_MODELS.md)
+- [Open Data Sources](OPEN_DATA_SOURCES.md)

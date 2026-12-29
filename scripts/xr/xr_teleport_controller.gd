@@ -17,6 +17,10 @@ var _interactable: Object
 var _last_interactable: Object
 var _turn_cooldown := 0.0
 var _hand_is_right := false
+var _held_body: RigidBody3D
+var _held_body_parent: Node
+var _held_collision_layer := 0
+var _held_collision_mask := 0
 
 
 func _ready() -> void:
@@ -122,14 +126,67 @@ func _draw_laser(end_point: Vector3) -> void:
 
 
 func _on_button_pressed(action_name: String) -> void:
-    if action_name != "trigger_click" and action_name != "trigger":
+    if action_name != "trigger_click" and action_name != "trigger" and action_name != "grip_click":
+        return
+    if action_name == "grip_click":
+        if is_instance_valid(_held_body):
+            _release_held_body(true)
+        elif _interactable is RigidBody3D and (_interactable as Node).is_in_group("rigor_grabbable"):
+            _grab_body(_interactable as RigidBody3D)
         return
     if _interactable != null:
-        interact_requested.emit(_interactable)
+        if _interactable is RigidBody3D and (_interactable as Node).is_in_group("rigor_grabbable"):
+            if is_instance_valid(_held_body):
+                _release_held_body(true)
+            else:
+                _grab_body(_interactable as RigidBody3D)
+        else:
+            interact_requested.emit(_interactable)
     elif _has_teleport_point and _origin != null:
         var target := _teleport_point
         target.y = _origin.global_position.y
         _origin.global_position = target
+
+
+func _grab_body(body: RigidBody3D) -> void:
+    if not is_instance_valid(body) or is_instance_valid(_held_body):
+        return
+    _held_body = body
+    _held_body_parent = body.get_parent()
+    _held_collision_layer = body.collision_layer
+    _held_collision_mask = body.collision_mask
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    body.freeze = true
+    body.collision_layer = 0
+    body.collision_mask = 0
+    body.reparent(_controller, true)
+    body.position = Vector3(0.0, -0.025, -0.22)
+    body.rotation = Vector3.ZERO
+
+
+func _release_held_body(throw: bool) -> void:
+    if not is_instance_valid(_held_body):
+        _held_body = null
+        _held_body_parent = null
+        return
+    var body := _held_body
+    var parent := _held_body_parent
+    _held_body = null
+    _held_body_parent = null
+    if is_instance_valid(parent):
+        body.reparent(parent, true)
+    else:
+        body.reparent(get_tree().current_scene, true)
+    body.collision_layer = _held_collision_layer
+    body.collision_mask = _held_collision_mask
+    body.freeze = false
+    body.sleeping = false
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    if throw:
+        var launch_direction := -_controller.global_basis.z
+        body.apply_central_impulse(launch_direction * 5.5 + Vector3.UP * 1.2)
 
 
 func _exit_tree() -> void:

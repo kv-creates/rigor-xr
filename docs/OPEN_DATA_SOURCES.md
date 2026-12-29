@@ -1,6 +1,6 @@
 # Research archive — open data sources and provenance
 
-> **Scope note:** This register documents the preserved research-data archive under `data/experimental/`. These datasets and historical science engines are not additional selectable lessons in the current student-facing product. The active learning catalogue consists of City Under Rain, Bridge Builder, The Moving Swing and Particle Playground. The archived material is retained for traceability and regression tests.
+> **Scope note:** This register documents the preserved research-data archive under `data/experimental/`. Several of these datasets and science engines now power selectable lessons in the ten-room student catalogue: the pendulum, diffusion, reaction kinetics, NOAA CO₂, earthquake, OpenFlume PIV, NASA exoplanet and battery OCV worlds. Other preserved files remain as reference or regression material. The archive is retained for traceability and regression tests.
 
 Only sources with identifiable origin and reusable terms are bundled. Every observation file has an adjacent README and applicable licence notice. Measured values are never blended into calculated model series without a clear label.
 
