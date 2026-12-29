@@ -18,13 +18,13 @@ import bpy
 from mathutils import Vector
 
 PALETTE = {
-    "WallIce": ((0.72, 0.82, 0.87, 1.0), 0.0, 0.83, 0.0),
-    "WallHighlight": ((0.91, 0.94, 0.95, 1.0), 0.0, 0.78, 0.0),
-    "WallShadow": ((0.40, 0.52, 0.58, 1.0), 0.0, 0.86, 0.0),
+    "WallIce": ((0.62, 0.74, 0.80, 1.0), 0.0, 0.86, 0.0),
+    "WallHighlight": ((0.73, 0.82, 0.86, 1.0), 0.0, 0.80, 0.0),
+    "WallShadow": ((0.26, 0.38, 0.45, 1.0), 0.0, 0.88, 0.0),
     "Grout": ((0.065, 0.034, 0.029, 1.0), 0.0, 0.97, 0.0),
     "Steel": ((0.235, 0.284, 0.318, 1.0), 0.72, 0.34, 0.0),
     "Graphite": ((0.034, 0.048, 0.064, 1.0), 0.18, 0.48, 0.0),
-    "Ceiling": ((0.91, 0.94, 0.95, 1.0), 0.0, 0.68, 0.0),
+    "Ceiling": ((0.76, 0.83, 0.86, 1.0), 0.0, 0.72, 0.0),
     "LightLens": ((0.96, 0.985, 1.0, 1.0), 0.0, 0.18, 2.0),
     "DarkInset": ((0.027, 0.045, 0.060, 1.0), 0.12, 0.64, 0.0),
 }
@@ -75,14 +75,14 @@ def _tile_field_material() -> bpy.types.Material:
     for y in range(128):
         for x in range(128):
             if x < 5 or x > 122 or y < 5 or y > 122:
-                color = (75, 52, 48)
+                color = (58, 39, 35)
             elif x < 7 or x > 120 or y < 7 or y > 120:
-                color = (119, 58, 47)
+                color = (98, 45, 35)
             elif x < 9 or x > 118 or y < 9 or y > 118:
-                color = (197, 118, 91)
+                color = (141, 69, 52)
             else:
                 noise = ((x * 17 + y * 31 + (x * y) % 19) % 13) - 6
-                color = (174 + noise, 83 + noise // 2, 65 + noise // 3)
+                color = (145 + noise, 65 + noise // 2, 48 + noise // 3)
             pixels.extend((
                 max(0, min(255, color[0])) / 255.0,
                 max(0, min(255, color[1])) / 255.0,
