@@ -41,6 +41,8 @@ var _chemistry_beaker_liquid_material: StandardMaterial3D
 var _chemistry_beaker_bubbles: Array[MeshInstance3D] = []
 var _chemistry_beaker_fill_fraction := 0.62
 var _chemistry_pour_stream: MeshInstance3D
+var _chemistry_pour_audio: AudioStreamPlayer3D
+var _chemistry_was_pouring := false
 var _beam_segments: Array[Node3D] = []
 var _diffusion_particles: Array[MeshInstance3D] = []
 var _last_result: Dictionary = {}
@@ -1789,16 +1791,17 @@ func _build_chemistry_prep_beaker() -> void:
 
     var liquid := MeshInstance3D.new()
     liquid.name = "PrepBeakerLiquidFill"
+    _chemistry_beaker_fill_fraction = 0.62
     var liquid_mesh := CylinderMesh.new()
     liquid_mesh.top_radius = 0.104
     liquid_mesh.bottom_radius = 0.104
-    liquid_mesh.height = 0.20
+    liquid_mesh.height = 0.36
     liquid_mesh.radial_segments = 32
     liquid.mesh = liquid_mesh
     _chemistry_beaker_liquid_material = _material(Color(0.56, 0.22, 0.79, 0.78), 0.16, 0.04)
     _chemistry_beaker_liquid_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     liquid.material_override = _chemistry_beaker_liquid_material
-    liquid.position.y = -0.095
+    liquid.position.y = -0.24 + 0.18 * _chemistry_beaker_fill_fraction
     beaker.add_child(liquid)
     _chemistry_beaker_liquid = liquid
 
@@ -1829,6 +1832,41 @@ func _build_chemistry_prep_beaker() -> void:
     _apparatus_root.add_child(stream)
     _chemistry_pour_stream = stream
 
+    _chemistry_pour_audio = AudioStreamPlayer3D.new()
+    _chemistry_pour_audio.name = "ChemistryPourSound"
+    _chemistry_pour_audio.stream = _make_chemistry_pour_audio()
+    _chemistry_pour_audio.volume_db = -20.0
+    _chemistry_pour_audio.unit_size = 3.0
+    _chemistry_pour_audio.max_distance = 7.0
+    _chemistry_pour_audio.autoplay = false
+    beaker.add_child(_chemistry_pour_audio)
+
+
+func _make_chemistry_pour_audio() -> AudioStreamWAV:
+    const sample_rate := 22050
+    const duration_seconds := 0.72
+    var sample_count := int(sample_rate * duration_seconds)
+    var pcm := PackedByteArray()
+    pcm.resize(sample_count * 2)
+    for index in range(sample_count):
+        var time := float(index) / float(sample_rate)
+        var modulation := 0.5 + 0.5 * sin(TAU * 3.1 * time)
+        var low_rumble := sin(TAU * (68.0 + 11.0 * modulation) * time) * 0.14
+        var liquid_burble := sin(TAU * (205.0 + 58.0 * modulation) * time) * 0.09
+        var fine_texture := sin(float(index) * 12.9898) * sin(float(index) * 0.017) * 0.045
+        var fade := 0.86 - 0.20 * time / duration_seconds
+        var sample := clampf((low_rumble + liquid_burble + fine_texture) * fade, -0.85, 0.85)
+        pcm.encode_s16(index * 2, int(round(sample * 32767.0)))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = pcm
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = sample_count
+    return stream
+
 
 func _update_chemistry_prep_beaker(delta: float) -> void:
     if not is_instance_valid(_chemistry_beaker):
@@ -1843,12 +1881,24 @@ func _update_chemistry_prep_beaker(delta: float) -> void:
         var spill_rate := clampf((tilt_angle - 52.0) / 42.0, 0.0, 1.0) * 0.16
         _chemistry_beaker_fill_fraction = maxf(0.0, _chemistry_beaker_fill_fraction - delta * spill_rate)
 
+    if is_instance_valid(_chemistry_pour_audio):
+        if is_pouring and not _chemistry_was_pouring:
+            _chemistry_pour_audio.play()
+        elif not is_pouring and _chemistry_was_pouring:
+            _chemistry_pour_audio.stop()
+    _chemistry_was_pouring = is_pouring
+
     if is_instance_valid(_chemistry_beaker_liquid):
         var liquid := _chemistry_beaker_liquid
         var fill_scale := maxf(0.035, _chemistry_beaker_fill_fraction)
-        var local_down := body.global_basis.inverse() * Vector3.DOWN
-        var slosh := Vector3(local_down.x, 0.0, local_down.z) * clampf((tilt_angle - 8.0) / 80.0, 0.0, 1.0) * 0.055
-        liquid.global_position = body.global_position + Vector3(slosh.x, -0.07, slosh.z)
+        var gravity_in_plane := Vector3.DOWN - body_up * Vector3.DOWN.dot(body_up)
+        var slosh := Vector3.ZERO
+        if gravity_in_plane.length_squared() > 0.0001:
+            slosh = gravity_in_plane.normalized() * clampf((tilt_angle - 8.0) / 80.0, 0.0, 1.0) * 0.055
+        var free_surface_height := -0.24 + _chemistry_beaker_fill_fraction * 0.36 * 0.5
+        liquid.global_position = body.global_position + Vector3(slosh.x, free_surface_height, slosh.z)
+        # Keep the liquid surface level with world gravity, not fixed to the
+        # rotating glass body; horizontal slosh follows the vessel tilt.
         liquid.global_rotation = Vector3.ZERO
         liquid.scale = Vector3(1.0, fill_scale, 1.0)
         liquid.visible = _chemistry_beaker_fill_fraction > 0.015
