@@ -19,6 +19,7 @@ signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
 signal prediction_cleared
 signal run_requested(mission_id: StringName, parameters: Dictionary)
+signal instrument_configuration_changed(parameters: Dictionary)
 signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
 signal evidence_passport_requested
@@ -96,21 +97,19 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
         show_notice("CAPSULE MISSION DOES NOT MATCH THE OPEN LAB.")
         return
     var parameters: Dictionary = protocol.get("parameters", {})
+    var allowed: Dictionary = {}
+    for definition: Dictionary in _mission.parameters:
+        allowed[str(definition.get("id", ""))] = true
+    var validated_parameters: Dictionary = {}
     for key: Variant in parameters:
-        if _parameter_controls.has(str(key)):
-            var parameter_control: Control = _parameter_controls[str(key)]
-            if parameter_control is HSlider:
-                (parameter_control as HSlider).value = float(parameters[key])
-                _parameter_values[str(key)] = float(parameters[key])
-            elif parameter_control is OptionButton:
-                var option_button := parameter_control as OptionButton
-                for option_index in range(option_button.item_count):
-                    if is_equal_approx(float(option_button.get_item_metadata(option_index)), float(parameters[key])):
-                        option_button.select(option_index)
-                        _parameter_values[str(key)] = float(parameters[key])
-                        if _parameter_value_labels.has(str(key)):
-                            (_parameter_value_labels[str(key)] as Label).text = _format_value(float(parameters[key]), str(_parameter_units.get(str(key), "")))
-                        break
+        var parameter_id := str(key)
+        if allowed.has(parameter_id) and (parameters[key] is int or parameters[key] is float):
+            validated_parameters[parameter_id] = float(parameters[key])
+    if validated_parameters.size() != allowed.size():
+        show_notice("CAPSULE IS MISSING A REQUIRED INSTRUMENT SETTING.")
+        return
+    _parameter_values = validated_parameters.duplicate(true)
+    instrument_configuration_changed.emit(_parameter_values.duplicate(true))
     _prediction_input.text = ""
     _prediction_input.editable = true
     _lock_button.disabled = false
@@ -119,8 +118,8 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
     _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
-    show_notice("BLIND PROTOCOL IMPORTED  /  ORIGINAL PREDICTION AND RESULT WERE NOT INCLUDED")
+    _result_label.text = "Instrument settings loaded."
+    show_notice("INSTRUMENT CONFIGURATION LOADED")
 
 
 func show_notice(message: String) -> void:
@@ -750,40 +749,22 @@ func _on_scenario_selected(index: int) -> void:
     var scenario: Dictionary = _scenario_definitions[index]
     var parameters: Dictionary = scenario.get("parameters", {})
     _applying_scenario = true
-    for parameter_id: Variant in parameters:
-        var key := str(parameter_id)
-        if not _parameter_controls.has(key):
-            continue
-        var value := float(parameters[parameter_id])
-        _parameter_values[key] = value
-        var control: Control = _parameter_controls[key]
-        if control is HSlider:
-            (control as HSlider).value = value
-        elif control is OptionButton:
-            var selector := control as OptionButton
-            for option_index in range(selector.item_count):
-                if is_equal_approx(float(selector.get_item_metadata(option_index)), value):
-                    selector.select(option_index)
-                    break
-        if _parameter_value_labels.has(key):
-            (_parameter_value_labels[key] as Label).text = _format_value(value, str(_parameter_units.get(key, "")))
+    _parameter_values = parameters.duplicate(true)
     _applying_scenario = false
+    instrument_configuration_changed.emit(_parameter_values.duplicate(true))
     if is_instance_valid(_scenario_hint):
         _scenario_hint.text = str(scenario.get("description", ""))
     _prediction_input.text = ""
     _prediction_input.editable = true
     _lock_button.disabled = false
-    _run_button.disabled = true
-    if is_instance_valid(_prediction_choice_row):
-        for child in _prediction_choice_row.get_children():
-            if child is Button:
-                (child as Button).disabled = false
+    _run_button.disabled = false
     prediction_cleared.emit()
     _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Choose a prediction and run."
-    show_notice("SCENARIO READY")
+    _result_label.text = "Condition loaded. Run the model to see what changes."
+    show_notice("INSTRUMENT CONDITION LOADED")
+
 
 func _on_parameters_changed() -> void:
     if _applying_scenario:
