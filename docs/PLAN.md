@@ -52,7 +52,7 @@ Main currently exposes ten selectable worlds. The six-wing structure should orga
 |---|---|---|
 | Story/game shell | Neutral learning hub; ten independent rooms | Afterhours title, powered institute/wings, original guide/repair character, save/continue, pause and settings |
 | Chemistry room | Generic procedural lab; PR #12 contains only a separate empty room-shell preview | Complete furnished room with connected hero apparatus and an approximately five-minute mission |
-| Learning loop | Physical model controls and optional Field Check | Required Predict → Experiment → Explain → blind Transfer loop; only Transfer restores wing power |
+| Learning loop | Prediction choices can be locked, then the player can run the model; an optional three-question Field Check appears after a successful run. The lab stores the prediction, but the current run path does not pass it into the science adapter for grading. | Connect prediction to recorded evidence; add a required Explain stage, unseen Transfer condition and evidence-based wing power gate |
 | Misconception support | No rule-based repair robot found | Offline misconception rules, targeted hint, then a fresh attempt |
 | Prop/material quality | Many procedural runtime objects; newly merged source models are not yet assembled into a finished room | At least 25 distinct models and 60 deliberately supported placements; proper PBR, glass, liquid, tubing, detail and sound |
 | Physics | Pickup/throw plus a simple breakable sample | Stable grab/place/pour/throw, snap points, break/reset and spill/debris cleanup; validate Jolt |
@@ -62,7 +62,7 @@ Main currently exposes ten selectable worlds. The six-wing structure should orga
 | Accessibility | XR teleport exists | Captions, seated mode, snap turn, comfort vignette and colour-independent cues |
 | Rendering | Desktop Forward+; mobile fallback currently Compatibility | Move/validate Android XR on Mobile renderer and profile quality tiers on real devices |
 
-The inspected progress store is a single user-local JSON record set keyed by mission. It is not the requested teacher-report system. The inspected breakable sample creates simple rigid-body box fragments; it is not a complete glass/pour/spill/reset system. No Jolt configuration was identified in main's project configuration. Current mobile renderer setting is `gl_compatibility`, not the requested `mobile`.
+The inspected HUD already provides Prediction choice/lock and a Run Experiment action. The lab stores the locked statement, but `_on_run_requested()` currently calls the science adapter with an empty prediction dictionary; there is no prediction-vs-evidence evaluation. The three-question Field Check is optional and appears after a successful run; it is not the required Explain and blind Transfer stage. The inspected progress store is a single user-local JSON record set keyed by mission, not the requested teacher-report system. The inspected breakable sample creates simple rigid-body box fragments; it is not a complete glass/pour/spill/reset system. No Jolt configuration was identified in main's project configuration. Current mobile renderer setting is `gl_compatibility`, not the requested `mobile`.
 
 ## Repository, branch and PR audit
 
