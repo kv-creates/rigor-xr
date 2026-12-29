@@ -606,6 +606,7 @@ func _test_application_flow() -> void:
                 lab.call("interact_with", rise_switch)
             _check(not (lab.get("_prediction") as Dictionary).is_empty(), "A physical prediction switch must commit the learner's prediction.")
             _check(rise_switch != null and rise_switch.collision_layer == 0, "A committed Chemistry prediction should lock the prediction switches until a new trial.")
+            hud.call("_on_run_experiment")
         else:
             hud.call("_on_run_experiment")
             _check((lab.get("_prediction") as Dictionary).is_empty(), "Other worlds must retain their optional prediction flow.")
