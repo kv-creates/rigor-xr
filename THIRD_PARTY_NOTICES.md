@@ -48,3 +48,8 @@ The file data/experimental/astronomy/nasa_pscomppars_2026-11-03.csv contains a s
 ## Battery open-circuit-voltage relaxation dataset
 
 The 16 files under data/experimental/electrochemistry/ are the original CSV data files from Voicila et al., *24-hour raw OCV relaxation dataset for rechargeable batteries with different chemistries*, IEEE DataPort v1, DOI 10.21227/651q-8v82. Authors: Iulian-Teodor Voicila, Bogdan-Adrian Enache, Irina Vilciu, and George-Calin Seritan, National University of Science and Technology POLITEHNICA Bucharest. The dataset is CC BY 4.0; full licence text is included as LICENSE-CC-BY-4.0.txt. Source values are included unchanged. Preserve attribution to the authors, DOI and licence when redistributing.
+
+## Original Reaction Kinetics room shell
+
+The initial architectural shell model in `assets/models/reaction_kinetics/reaction_room_shell.glb` is original RIGOR XR geometry generated from `tools/blender/build_reaction_kinetics_shell.py`. It does not incorporate third-party models, textures, or audio. The shell source and model are covered by the repository's MIT licence. The separately authored tile material uses a procedural colour treatment and is not sourced from a texture library. Third-party laboratory props, glassware, instruments, and audio have not yet been added; each will be listed here individually only after its source and licence are verified.
+
