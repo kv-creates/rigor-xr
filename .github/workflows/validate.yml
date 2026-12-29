@@ -218,6 +218,14 @@ jobs:
             godot --path . --resolution 1600x1000 --rendering-method gl_compatibility \
             --audio-driver Dummy --xr-mode off \
             --script res://tests/capture_reaction_kinetics_shell.gd
+      - name: Upload Stage 1 authored GLB and Blender source
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGOR-XR-Reaction-Kinetics-Stage-1-Assets
+          path: |
+            assets/models/reaction_kinetics/reaction_room_shell.glb
+            assets/models/reaction_kinetics/reaction_room_shell.blend
+          if-no-files-found: error
       - name: Upload Stage 1 runtime screenshots
         uses: actions/upload-artifact@v4
         with:
