@@ -10,6 +10,7 @@ const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
 const ScienceAdapterScript = preload("res://scripts/science/science_adapter.gd")
 const CapsuleManagerScript = preload("res://scripts/core/capsule_manager.gd")
 const EvidenceApparatusScript = preload("res://scripts/lab/evidence_apparatus.gd")
+const BreakableSampleScript = preload("res://scripts/lab/breakable_sample.gd")
 
 var _mission: RigorMissionDefinition
 var _hud: RigorExperimentHUD
@@ -93,6 +94,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
         _build_file_dialog()
     _build_mission_apparatus()
     _build_gameplay_console()
+    _build_physics_props()
     set_xr_mode(xr_enabled, _xr_ui_viewport)
     _update_signage()
 
@@ -370,6 +372,99 @@ func _build_lab() -> void:
     _add_room_boundary("BoundaryRight", Vector3(0.24, 7.0, 14.0), Vector3(7.0, 3.45, 0.0))
     _add_room_boundary("BoundaryBack", Vector3(14.0, 7.0, 0.24), Vector3(0.0, 3.45, -7.0))
     _add_room_boundary("BoundaryEntry", Vector3(14.0, 7.0, 0.24), Vector3(0.0, 3.45, 7.0))
+
+func _build_physics_props() -> void:
+    if _apparatus_root == null:
+        return
+    var accent := Color("#7BC7B5")
+    if _mission != null:
+        match _mission.discipline:
+            "CHEMISTRY": accent = Color("#D79A6F")
+            "GEOSCIENCE": accent = Color("#D2A66D")
+            "ASTRONOMY": accent = Color("#8DA9D5")
+            "ELECTROCHEMISTRY": accent = Color("#92CDBB")
+
+    var crate := RigidBody3D.new()
+    crate.name = "MovableSpecimenCrate"
+    crate.mass = 1.1
+    crate.collision_layer = 2
+    crate.collision_mask = 1
+    crate.position = Vector3(-4.35, 0.42, 0.75)
+    crate.add_to_group("rigor_interactable")
+    crate.add_to_group("rigor_grabbable")
+    crate.set_meta("rigor_prompt", "E / CLICK  ·  GRAB  /  F TO THROW")
+    var crate_mesh := MeshInstance3D.new()
+    var crate_box := BoxMesh.new()
+    crate_box.size = Vector3(0.62, 0.62, 0.62)
+    crate_mesh.mesh = crate_box
+    crate_mesh.material_override = _material(Color("#58625B"), 0.72)
+    crate.add_child(crate_mesh)
+    var crate_collision := CollisionShape3D.new()
+    var crate_shape := BoxShape3D.new()
+    crate_shape.size = crate_box.size
+    crate_collision.shape = crate_shape
+    crate.add_child(crate_collision)
+    for edge in [-1.0, 1.0]:
+        var crate_strap := MeshInstance3D.new()
+        var strap_mesh := BoxMesh.new()
+        strap_mesh.size = Vector3(0.035, 0.65, 0.65)
+        crate_strap.mesh = strap_mesh
+        crate_strap.material_override = _material(Color("#9B835F"), 0.52)
+        crate_strap.position.x = edge * 0.20
+        crate.add_child(crate_strap)
+    _apparatus_root.add_child(crate)
+
+    var bottle := BreakableSampleScript.new() as RigorBreakableSample
+    bottle.name = "BreakableSampleBottle"
+    bottle.mass = 0.34
+    bottle.collision_layer = 2
+    bottle.collision_mask = 1
+    bottle.position = Vector3(-3.05, 0.30, -1.25)
+    bottle.add_to_group("rigor_interactable")
+    bottle.add_to_group("rigor_grabbable")
+    bottle.set_meta("rigor_prompt", "E / CLICK  ·  PICK UP  /  F TO THROW")
+    var bottle_mesh := MeshInstance3D.new()
+    var bottle_cylinder := CylinderMesh.new()
+    bottle_cylinder.top_radius = 0.065
+    bottle_cylinder.bottom_radius = 0.085
+    bottle_cylinder.height = 0.34
+    bottle_cylinder.radial_segments = 16
+    bottle_mesh.mesh = bottle_cylinder
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.40, 0.72, 0.67, 0.62)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness = 0.12
+    glass.metallic = 0.04
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    bottle_mesh.material_override = glass
+    bottle.add_child(bottle_mesh)
+    var bottle_collision := CollisionShape3D.new()
+    var bottle_shape := CylinderShape3D.new()
+    bottle_shape.radius = 0.085
+    bottle_shape.height = 0.34
+    bottle_collision.shape = bottle_shape
+    bottle.add_child(bottle_collision)
+    var fill_band := MeshInstance3D.new()
+    var band_mesh := CylinderMesh.new()
+    band_mesh.top_radius = 0.078
+    band_mesh.bottom_radius = 0.078
+    band_mesh.height = 0.035
+    band_mesh.radial_segments = 16
+    fill_band.mesh = band_mesh
+    fill_band.material_override = _material(accent, 0.26, 0.08)
+    fill_band.position.y = -0.055
+    bottle.add_child(fill_band)
+    var cap := MeshInstance3D.new()
+    var cap_mesh := CylinderMesh.new()
+    cap_mesh.top_radius = 0.07
+    cap_mesh.bottom_radius = 0.07
+    cap_mesh.height = 0.065
+    cap.mesh = cap_mesh
+    cap.material_override = _material(Color("#B2A58D"), 0.45)
+    cap.position.y = 0.20
+    bottle.add_child(cap)
+    _apparatus_root.add_child(bottle)
+
 
 func _add_room_boundary(node_name: String, size: Vector3, position: Vector3) -> void:
     var body := StaticBody3D.new()
