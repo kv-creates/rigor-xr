@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — progress log
 
 **Last updated:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline at latest refresh:** `main` @ `ad2b38dda7fa3137031cb7348976baed362d4550`  
+**Main baseline at latest refresh:** `main` @ `6625280c738774f10c7d2c9b56f4000c7742b60f`  
 **Active task:** Step 0 — audit, plan and prepare chemistry gate  
 **Overall status:** Step 0 documented in this PR; Chemistry wing is not complete.
 
@@ -128,6 +128,14 @@ At the start of each session, read this file and `docs/PLAN.md`, refresh main/PR
 - PR #12 merged on 29 December 2026 at 18:56:52 UTC as main commit `ad2b38dda7fa3137031cb7348976baed362d4550`.
 - The merged files add the 5 × 6 × 3 m architectural shell, Blender generator, isolated Godot scene, three-camera capture test and build/provenance docs. The PR itself says the shell does not replace the live Reaction Kinetics mission.
 - Confirmed `RigorLabEnvironment._build_mission_apparatus()` still creates the existing schematic reaction apparatus for `reaction_landscape`; it does not instantiate `RigorReactionKineticsRoomShell`. The shell remains a standalone preview with no benches, glassware, storage, props or interactions.
-- Current main tree after PR #12: 214 entries (172 files, 42 directories), 15 branches total. Two PRs are currently open: #14 (Step 0 documentation) and #16 (Godot threaded-import workaround).
-- PR #16 workflow run `52591514682`: Godot smoke and isolated shell generation/three-camera capture passed. Windows export passed. Android and whole-project screenshot jobs were still in progress at the last refresh.
+- Current main tree after PR #12 and PR #16: 214 entries (172 files, 42 directories), 15 branches total. PR #16 is merged; PR #14 (Step 0 documentation) is the only open PR.
+- PR #16 workflow run `52591514682` passed all five jobs: Godot smoke, isolated shell generation/three-camera capture, Windows export, Android OpenXR ARM64 export and whole-project screenshot capture. Artifacts: Windows `18175900317`, Android `18174058201`, shell camera captures `18174057986`, generated shell assets `18173324307`, and application screenshots `18176080056`. PR #16 merged as `6625280c738774f10c7d2c9b56f4000c7742b60f`.
 - PR #14 is still based on the older main SHA `9c5e1c5`. It must be synced to `ad2b38d` and PR #16's result incorporated before Step 0 docs are merged.
+
+
+## Godot 4.8 importer workaround merged
+
+- Upstream issue [Godot #125712](https://github.com/godotengine/godot/issues/125712) records the threaded CSVTranslation heap-corruption race with the same double-free signature and the `editor/import/use_multiple_threads=false` workaround.
+- PR #16 set `editor/import/use_multiple_threads=false` and added a smoke-suite assertion. It changes editor asset-import concurrency only; runtime behaviour and science data are untouched.
+- PR #16 full run `52591514682` passed all five jobs on the current mainline including the merged PR #12 room shell. PR #16 merged as `6625280c738774f10c7d2c9b56f4000c7742b60f`.
+- Fresh downloadable build artifacts from that run: Windows `18175900317`, Android `18174058201`; app screenshot set `18176080056`; shell camera set `18174057986`.
