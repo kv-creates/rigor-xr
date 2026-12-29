@@ -390,13 +390,13 @@ func _build_gameplay_console() -> void:
     _console_value_labels.clear()
     var console := Node3D.new()
     console.name = "HandsOnInstrumentConsole"
-    console.position = Vector3(4.65, 0.0, -0.25)
+    console.position = Vector3(4.85, 0.0, -0.25)
     _apparatus_root.add_child(console)
 
     var housing := MeshInstance3D.new()
     housing.name = "ConsoleHousing"
     var housing_mesh := BoxMesh.new()
-    housing_mesh.size = Vector3(3.8, 0.82, 3.1)
+    housing_mesh.size = Vector3(3.2, 0.82, 3.1)
     housing.mesh = housing_mesh
     housing.position = Vector3(0.0, 0.41, 0.0)
     housing.material_override = _material(Color("#303B3D"), 0.38)
@@ -405,7 +405,7 @@ func _build_gameplay_console() -> void:
     var top := MeshInstance3D.new()
     top.name = "ConsoleFace"
     var top_mesh := BoxMesh.new()
-    top_mesh.size = Vector3(3.62, 0.055, 2.92)
+    top_mesh.size = Vector3(3.02, 0.055, 2.92)
     top.mesh = top_mesh
     top.position = Vector3(0.0, 0.84, 0.0)
     top.material_override = _material(Color("#182326"), 0.28)
