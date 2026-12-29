@@ -509,7 +509,7 @@ func _build_monsoon_city_apparatus() -> void:
 
         # Architectural trim gives each facade depth and a readable floor rhythm.
         for face_sign in [-1.0, 1.0]:
-            var face_z := face_sign * 0.445
+            var face_z: float = float(face_sign) * 0.445
             for corner_sign in [-1.0, 1.0]:
                 var pier := MeshInstance3D.new()
                 pier.name = "CityFacadePier_%02d_%02d_%02d" % [index, int(face_sign), int(corner_sign)]
