@@ -732,7 +732,7 @@ func _battery_soc_options(battery_index: int, conditioning_code: int) -> Array[f
 
 
 func _format_game_value(value: float, unit: String) -> String:
-    var digits := 2 if absf(value) < 10.0 else 0
+    var digits := 9 if absf(value) < 0.001 else 2 if absf(value) < 10.0 else 0
     return String.num(value, digits) + (" " + unit if not unit.is_empty() else "")
 
 
