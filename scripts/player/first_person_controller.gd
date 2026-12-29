@@ -45,6 +45,8 @@ func _ready() -> void:
     shape.height = 1.76
     capsule.shape = shape
     capsule.position.y = 0.88
+    collision_layer = 1
+    collision_mask = 3
     add_child(capsule)
 
     _camera = Camera3D.new()
