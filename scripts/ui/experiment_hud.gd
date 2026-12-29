@@ -80,8 +80,6 @@ func configure(mission: RigorMissionDefinition) -> void:
     _scenario_definitions = ScenarioLibraryScript.get_scenarios(_mission.mission_id)
     _parameter_values.clear()
     _parameter_controls.clear()
-    _parameter_value_labels.clear()
-    _parameter_units.clear()
     for parameter: Dictionary in _mission.parameters:
         _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
     _build()
