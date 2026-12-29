@@ -358,6 +358,9 @@ func interact_with(target: Object) -> void:
             _set_reaction_prediction_pad_locked(true)
             _hud.show_notice("PREDICTION LOCKED  /  NOW RUN THE REACTION MODEL")
         return
+    if action == "patch_hint":
+        _hud.show_station_sheet("PATCH  /  REPAIR UNIT", _hud.get_patch_hint_summary())
+        return
     if action == "parameter_change":
         _change_game_parameter(station)
         return
@@ -1833,6 +1836,7 @@ func _build_reaction_apparatus() -> void:
 
     _build_reaction_prediction_pad()
     _build_chemistry_prep_beaker()
+    _build_patch_robot_station()
 
 
 func _build_reaction_prediction_pad() -> void:
@@ -1929,6 +1933,35 @@ func _set_reaction_prediction_pad_locked(locked: bool) -> void:
             if switch != null and switch.material_override is StandardMaterial3D:
                 var material := switch.material_override as StandardMaterial3D
                 material.albedo_color = Color("#6D7C84") if locked else material.albedo_color
+
+
+func _build_patch_robot_station() -> void:
+    # PATCH's original mesh is authored in the Blender room GLB. This area
+    # connects the visible robot to its offline misconception-repair guidance.
+    var area := Area3D.new()
+    area.name = "PatchRobotInteraction"
+    area.position = Vector3(4.75, 1.18, 0.25)
+    area.collision_layer = 2
+    area.collision_mask = 1
+    area.add_to_group("rigor_interactable")
+    area.set_meta("rigor_station_action", "patch_hint")
+    area.set_meta("rigor_prompt", "E / ASK PATCH  ·  REVIEW YOUR LAST MISCONCEPTION")
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = 0.34
+    collision.shape = shape
+    area.add_child(collision)
+    _apparatus_root.add_child(area)
+
+    var label := Label3D.new()
+    label.name = "PatchRobotPrompt"
+    label.text = "PATCH  /  ASK FOR A HINT"
+    label.font_size = 9
+    label.pixel_size = 0.004
+    label.modulate = Color("#245A91")
+    label.position = Vector3(4.75, 1.54, 0.25)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _apparatus_root.add_child(label)
 
 
 func _build_chemistry_prep_beaker() -> void:
