@@ -274,7 +274,9 @@ def build_scene(output: Path):
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = bpy.context.selected_objects[0] if bpy.context.selected_objects else None
-    bpy.ops.wm.save_as_mainfile(filepath=str(output.with_suffix(".blend")))
+    # The Python source is the editable source of truth. Avoid leaving a .blend
+    # inside res://: Godot's editor scans it and requires a separately configured
+    # Blender path to import .blend files. Export only the runtime glTF asset.
     bpy.ops.export_scene.gltf(
         filepath=str(output),
         export_format="GLB",
