@@ -73,6 +73,10 @@ Each world turns a single learning goal into a visible, testable experience.
   <p><img src="docs/screenshots/02-mission-directory.png" alt="Four-world learning directory" width="100%"></p>
 </details>
 
+## Look and feel
+
+The dashboard uses original illustrated world panels and compact floating controls. Inside a world, a darker industrial stage uses procedural concrete/steel materials, practical amber lighting, service gantries and apparatus-specific fabricated detail. The art direction targets a moody, early-console-era urban atmosphere with readable silhouettes and restrained effects; it is not a photoreal or GTA-scale asset pipeline.
+
 ## The learning loop
 
 ```mermaid
@@ -85,7 +89,7 @@ flowchart LR
     F --> A
 ```
 
-- **Manipulate, don't just watch.** Each world exposes domain-relevant controls and links the displayed apparatus to the model output.
+- **Manipulate, don't just watch.** Learners tune controls and choose a tap-to-lock prediction, then watch the apparatus respond.
 - **Check understanding.** Each world has three contextual questions, feedback and retry; mastery is recorded after all three are correct.
 - **Review learning evidence.** The educator view summarises completion, scores, learner predictions/settings where applicable, responses and attempt counts on the device.
 - **Keep the core local.** The learning flow and bundled calculations do not require a remote service.

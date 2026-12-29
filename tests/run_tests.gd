@@ -379,6 +379,9 @@ func _test_application_flow() -> void:
         var first_card := launch_grid.get_child(0) as RigorMissionCard if launch_grid != null and launch_grid.get_child_count() > 0 else null
         var featured_mission := first_card.get("_mission") as RigorMissionDefinition if first_card != null else null
         _check(featured_mission != null and featured_mission.mission_id == &"monsoon_city", "CITY UNDER RAIN should be the featured first learning world on launch.")
+        var featured_art := first_card.find_child("WorldArtwork", true, false) as TextureRect if first_card != null else null
+        _check(featured_art != null and featured_art.texture != null, "World cards should use the authored scene artwork rather than placeholder glyphs.")
+        _check(ResourceLoader.exists("res://assets/dashboard/world_city.svg") and ResourceLoader.exists("res://assets/dashboard/world_bridge.svg") and ResourceLoader.exists("res://assets/dashboard/world_swing.svg") and ResourceLoader.exists("res://assets/dashboard/world_particles.svg"), "Every learning world must ship its own original art asset.")
         dashboard.call("_open_educator_view")
         await process_frame
         var educator_overlay := dashboard.get_node_or_null("EducatorOverlay")
@@ -470,6 +473,10 @@ func _test_application_flow() -> void:
         _check(configured_mission != null and configured_mission.mission_id == mission_id, "The active learning world should expose its configured title and identity.")
         var room_shell := lab.get_node_or_null("SpatialLearningStage") as Node3D
         _check(room_shell != null and room_shell.visible, "Every world should use the open, lit spatial learning stage.")
+        _check(room_shell != null and room_shell.get_node_or_null("IndustrialBackWall") is MeshInstance3D, "The world stage should load its industrial environment backdrop.")
+        _check(lab.get_node_or_null("AmberPracticalLight") is OmniLight3D, "The stage should provide a warm industrial practical light.")
+        var cinematic_test_camera := lab.get("_desktop_camera") as Camera3D
+        _check(cinematic_test_camera != null and cinematic_test_camera.environment != null, "Learning worlds should use the dedicated cinematic camera environment.")
         var floor_body := room_shell.get_node_or_null("WalkableLearningFloor") as StaticBody3D if room_shell != null else null
         _check(floor_body != null and floor_body.get_node_or_null("FloorCollision") is CollisionShape3D, "Every world needs a walkable collision-backed XR floor: " + String(mission_id))
         _check(room_shell != null and room_shell.get_node_or_null("ApparatusRevealPlinth") is MeshInstance3D, "The stage should include a physical reveal plinth.")
@@ -491,6 +498,7 @@ func _test_application_flow() -> void:
             _check(overview_camera.target.distance_to(Vector3(0.0, 0.75, -0.05)) < 0.01, "MONSOON CITY overview camera must target the transformed lab stage, not the global origin.")
             _check(apparatus.get_node_or_null("ModelledStreetWater") is MeshInstance3D, "MONSOON CITY should expose its model-driven street-water layer.")
             _check(apparatus.get_node_or_null("DetentionStorageTank") is MeshInstance3D, "MONSOON CITY should expose its visible detention-tank apparatus.")
+            _check(apparatus.get_node_or_null("RooftopWaterTank_00") is MeshInstance3D, "MONSOON CITY should show recognisable rooftop service props.")
         elif mission_id == &"climate_co2":
             _check(apparatus.get_node_or_null("NOAACo2Visualisation") != null, "NOAA CO₂ source visualisation should exist.")
         elif mission_id == &"earthquake_catalog":
@@ -536,6 +544,9 @@ func _test_application_flow() -> void:
         await process_frame
         await process_frame
         _check(not hud.get("_result_label").text.is_empty(), "Result summary should render for " + String(mission_id))
+        var prediction_choices := hud.get("_prediction_choice_row") as HBoxContainer
+        _check(prediction_choices != null and prediction_choices.get_child_count() == 3, "Each world should offer three tap-to-select prediction choices.")
+        _check(not prediction_input.visible, "The prediction flow should not require typing into a text field.")
         var assessment_panel := hud.get("_assessment_panel") as PanelContainer
         _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should replace the graph dashboard for " + String(mission_id))
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")

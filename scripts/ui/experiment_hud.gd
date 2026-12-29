@@ -6,6 +6,7 @@ const TEXT_MAIN := Color("#F2F6FA")
 const TEXT_MUTED := Color("#A4B5C4")
 const ACCENT := Color("#73D8E3")
 const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
+const ThemeTokens = preload("res://scripts/ui/rigor_theme.gd")
 
 signal back_requested
 signal prediction_locked(mission_id: StringName, prediction: Dictionary)
@@ -18,6 +19,7 @@ signal ar_requested
 signal mastery_completed(mission_id: StringName, score: float, evidence: Dictionary)
 
 var _mission: RigorMissionDefinition
+var _discipline_accent := Color("#E2B35F")
 var _parameter_values: Dictionary = {}
 var _parameter_controls: Dictionary = {}
 var _parameter_value_labels: Dictionary = {}
@@ -51,6 +53,8 @@ var _scenario_hint: Label
 var _scenario_definitions: Array[Dictionary] = []
 var _applying_scenario := false
 var _station_sheet: PanelContainer
+var _prediction_choice_row: HBoxContainer
+var _control_panel: PanelContainer
 
 func set_desktop_layout(enabled: bool) -> void:
     if is_instance_valid(_stage_gap):
@@ -61,6 +65,7 @@ func set_desktop_layout(enabled: bool) -> void:
 
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
+    _discipline_accent = ThemeTokens.discipline_accent(_mission.discipline)
     _scenario_definitions = ScenarioLibraryScript.get_scenarios(_mission.mission_id)
     _parameter_values.clear()
     _parameter_controls.clear()
@@ -250,212 +255,226 @@ func _build() -> void:
     var margin := MarginContainer.new()
     margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    margin.add_theme_constant_override("margin_left", 26)
-    margin.add_theme_constant_override("margin_top", 20)
-    margin.add_theme_constant_override("margin_bottom", 20)
-    margin.add_theme_constant_override("margin_right", 26)
+    margin.add_theme_constant_override("margin_left", 16)
+    margin.add_theme_constant_override("margin_top", 14)
+    margin.add_theme_constant_override("margin_bottom", 14)
+    margin.add_theme_constant_override("margin_right", 16)
     add_child(margin)
 
     var row := HBoxContainer.new()
     row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_theme_constant_override("separation", 10)
     margin.add_child(row)
 
-    var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(430, 0)
-    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = PANEL_BG
-    panel_style.border_color = Color("#456078")
-    panel_style.set_border_width_all(1)
-    panel_style.set_corner_radius_all(18)
-    panel_style.content_margin_left = 20
-    panel_style.content_margin_right = 20
-    panel_style.content_margin_top = 18
-    panel_style.content_margin_bottom = 18
-    panel.add_theme_stylebox_override("panel", panel_style)
-    row.add_child(panel)
+    _control_panel = PanelContainer.new()
+    _control_panel.name = "ExperimentControlGlass"
+    _control_panel.custom_minimum_size = Vector2(340, 0)
+    _control_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _control_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#38545C"), 18, 1, 14, 12))
+    row.add_child(_control_panel)
 
     var content := VBoxContainer.new()
-    content.add_theme_constant_override("separation", 9)
-    panel.add_child(content)
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 7)
+    _control_panel.add_child(content)
 
-    var top_row := HBoxContainer.new()
-    content.add_child(top_row)
-    var kicker := Label.new()
-    kicker.text = "SPATIAL CHALLENGE  /  LEARN BY DOING"
-    kicker.add_theme_color_override("font_color", ACCENT)
-    kicker.add_theme_font_size_override("font_size", 10)
-    kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    top_row.add_child(kicker)
+    var top := HBoxContainer.new()
+    top.alignment = BoxContainer.ALIGNMENT_CENTER
+    top.add_theme_constant_override("separation", 7)
+    content.add_child(top)
+
+    var back := Button.new()
+    back.text = "‹"
+    back.tooltip_text = "Back to campus"
+    back.custom_minimum_size = Vector2(34, 32)
+    ThemeTokens.apply_secondary_button(back, 32.0)
+    back.pressed.connect(func() -> void: back_requested.emit())
+    top.add_child(back)
+
+    var code := ThemeTokens.make_badge(ThemeTokens.discipline_code(_mission.discipline if _mission != null else ""), _discipline_accent, true)
+    top.add_child(code)
+    var category := Label.new()
+    category.text = _mission.discipline.to_upper() if _mission != null else "WORLD"
+    category.add_theme_color_override("font_color", _discipline_accent.lightened(0.14))
+    category.add_theme_font_size_override("font_size", 8)
+    category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top.add_child(category)
+
     var ar_button := Button.new()
-    ar_button.text = "MIXED REALITY"
-    ar_button.add_theme_font_size_override("font_size", 9)
-    ar_button.add_theme_stylebox_override("normal", _button_style(Color("#1B3042")))
-    ar_button.add_theme_stylebox_override("hover", _button_style(Color("#2A465B")))
+    ar_button.text = "AR"
+    ar_button.tooltip_text = "Mixed reality / passthrough"
+    ThemeTokens.apply_secondary_button(ar_button, 32.0)
     ar_button.pressed.connect(func() -> void: ar_requested.emit())
-    top_row.add_child(ar_button)
-    var back_button := Button.new()
-    back_button.text = "← Campus"
-    back_button.add_theme_font_size_override("font_size", 9)
-    back_button.add_theme_stylebox_override("normal", _button_style(Color("#1B3042")))
-    back_button.add_theme_stylebox_override("hover", _button_style(Color("#2A465B")))
-    back_button.pressed.connect(func() -> void: back_requested.emit())
-    top_row.add_child(back_button)
+    top.add_child(ar_button)
 
     var title := Label.new()
     title.text = _mission.title if _mission != null else "Experiment"
+    title.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
+    title.add_theme_font_size_override("font_size", 20)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    title.add_theme_color_override("font_color", TEXT_MAIN)
-    title.add_theme_font_size_override("font_size", 24)
+    title.max_lines_visible = 1
     content.add_child(title)
 
-    var description := Label.new()
-    description.text = _mission.description if _mission != null else ""
-    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.add_theme_color_override("font_color", TEXT_MUTED)
-    description.add_theme_font_size_override("font_size", 11)
-    content.add_child(description)
-    content.add_child(HSeparator.new())
+    var goal := Label.new()
+    var goal_text := _mission.learning_outcome if _mission != null else ""
+    if goal_text.length() > 96:
+        goal_text = goal_text.substr(0, 93) + "…"
+    goal.text = goal_text
+    goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    goal.max_lines_visible = 2
+    goal.add_theme_color_override("font_color", ThemeTokens.TEXT_MUTED)
+    goal.add_theme_font_size_override("font_size", 9)
+    content.add_child(goal)
 
-    var parameters_heading := Label.new()
-    parameters_heading.text = "01  /  CHANGE THE WORLD"
-    parameters_heading.add_theme_color_override("font_color", ACCENT)
-    parameters_heading.add_theme_font_size_override("font_size", 10)
-    content.add_child(parameters_heading)
+    var separator := ColorRect.new()
+    separator.color = Color("#263B42")
+    separator.custom_minimum_size.y = 1
+    content.add_child(separator)
+
+    var setup_row := HBoxContainer.new()
+    setup_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_child(setup_row)
+    var setup_label := Label.new()
+    setup_label.text = "SETUP"
+    setup_label.add_theme_color_override("font_color", _discipline_accent)
+    setup_label.add_theme_font_size_override("font_size", 9)
+    setup_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    setup_row.add_child(setup_label)
 
     if not _scenario_definitions.is_empty():
-        var scenario_row := HBoxContainer.new()
-        scenario_row.add_theme_constant_override("separation", 8)
-        var scenario_label := Label.new()
-        scenario_label.text = "SCENARIO DECK"
-        scenario_label.add_theme_color_override("font_color", TEXT_MUTED)
-        scenario_label.add_theme_font_size_override("font_size", 9)
-        scenario_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        scenario_row.add_child(scenario_label)
         _scenario_selector = OptionButton.new()
         _scenario_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        _scenario_selector.add_theme_font_size_override("font_size", 11)
+        _scenario_selector.custom_minimum_size.y = 30
+        ThemeTokens.apply_option_button(_scenario_selector, 30.0)
         for scenario: Dictionary in _scenario_definitions:
             _scenario_selector.add_item(str(scenario.get("title", "Scenario")))
         _scenario_selector.item_selected.connect(_on_scenario_selected)
-        scenario_row.add_child(_scenario_selector)
-        content.add_child(scenario_row)
-        _scenario_hint = Label.new()
-        _scenario_hint.text = str(_scenario_definitions[0].get("description", "Select a source-bounded experimental condition."))
-        _scenario_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        _scenario_hint.add_theme_color_override("font_color", TEXT_MUTED)
-        _scenario_hint.add_theme_font_size_override("font_size", 10)
-        content.add_child(_scenario_hint)
+        setup_row.add_child(_scenario_selector)
+
+    _scenario_hint = Label.new()
+    _scenario_hint.text = str(_scenario_definitions[0].get("description", "")) if not _scenario_definitions.is_empty() else ""
+    _scenario_hint.add_theme_color_override("font_color", Color("#7F939C"))
+    _scenario_hint.add_theme_font_size_override("font_size", 8)
+    _scenario_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _scenario_hint.max_lines_visible = 1
+    content.add_child(_scenario_hint)
 
     var parameter_scroll := ScrollContainer.new()
-    parameter_scroll.custom_minimum_size = Vector2(0, 185)
+    parameter_scroll.custom_minimum_size = Vector2(0, 170)
     parameter_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     parameter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     content.add_child(parameter_scroll)
     var parameter_list := VBoxContainer.new()
     parameter_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    parameter_list.add_theme_constant_override("separation", 12)
+    parameter_list.add_theme_constant_override("separation", 7)
     parameter_scroll.add_child(parameter_list)
-    for parameter: Dictionary in _mission.parameters:
-        parameter_list.add_child(_build_parameter_control(parameter))
+    if _mission != null:
+        for parameter: Dictionary in _mission.parameters:
+            parameter_list.add_child(_build_parameter_control(parameter))
 
-    var prediction_heading := Label.new()
-    prediction_heading.text = "02  /  MAKE A GUESS"
-    prediction_heading.add_theme_color_override("font_color", ACCENT)
-    prediction_heading.add_theme_font_size_override("font_size", 10)
-    content.add_child(prediction_heading)
+    var prediction_header := HBoxContainer.new()
+    prediction_header.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_child(prediction_header)
+    var prediction_label := Label.new()
+    prediction_label.text = "PREDICT"
+    prediction_label.add_theme_color_override("font_color", _discipline_accent)
+    prediction_label.add_theme_font_size_override("font_size", 9)
+    prediction_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    prediction_header.add_child(prediction_label)
+    var prediction_tip := Label.new()
+    prediction_tip.text = "TAP A GUESS"
+    prediction_tip.add_theme_color_override("font_color", Color("#71858E"))
+    prediction_tip.add_theme_font_size_override("font_size", 8)
+    prediction_header.add_child(prediction_tip)
 
     _prediction_input = LineEdit.new()
-    _prediction_input.placeholder_text = "What do you think will happen?"
-    _prediction_input.custom_minimum_size.y = 40
-    _prediction_input.add_theme_font_size_override("font_size", 11)
-    _prediction_input.add_theme_color_override("font_color", TEXT_MAIN)
-    _prediction_input.add_theme_color_override("font_placeholder_color", Color("#71879A"))
-    _prediction_input.add_theme_stylebox_override("normal", _input_style())
-    _prediction_input.add_theme_stylebox_override("focus", _input_style(true))
+    _prediction_input.visible = false
+    _prediction_input.placeholder_text = "Prediction"
     content.add_child(_prediction_input)
+
     _lock_button = Button.new()
-    _lock_button.text = "SAVE MY PREDICTION"
-    _lock_button.add_theme_font_size_override("font_size", 9)
-    _lock_button.add_theme_stylebox_override("normal", _button_style(Color("#1A3945")))
-    _lock_button.add_theme_stylebox_override("hover", _button_style(Color("#24505A")))
-    _lock_button.pressed.connect(_on_lock_prediction)
+    _lock_button.visible = false
     content.add_child(_lock_button)
 
-    var action_row := HBoxContainer.new()
-    content.add_child(action_row)
-    _run_button = Button.new()
-    _run_button.text = "RUN THE CHALLENGE  →"
-    _run_button.custom_minimum_size.y = 42
-    _run_button.add_theme_font_size_override("font_size", 10)
-    _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _run_button.add_theme_color_override("font_color", Color("#06131D"))
-    _run_button.add_theme_stylebox_override("normal", _button_style(ACCENT))
-    _run_button.add_theme_stylebox_override("hover", _button_style(Color("#91E7F0")))
-    _run_button.pressed.connect(_on_run_experiment)
-    action_row.add_child(_run_button)
+    _prediction_choice_row = HBoxContainer.new()
+    _prediction_choice_row.add_theme_constant_override("separation", 5)
+    content.add_child(_prediction_choice_row)
+    for prediction: Dictionary in _prediction_choices():
+        var choice := Button.new()
+        choice.text = str(prediction.get("label", "Try"))
+        choice.tooltip_text = str(prediction.get("statement", ""))
+        choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        choice.custom_minimum_size.y = 34
+        ThemeTokens.apply_secondary_button(choice, 34.0)
+        choice.add_theme_font_size_override("font_size", 8)
+        choice.pressed.connect(_select_prediction.bind(str(prediction.get("statement", ""))))
+        _prediction_choice_row.add_child(choice)
 
-    var capsule_row := HBoxContainer.new()
-    content.add_child(capsule_row)
-    capsule_row.visible = false
+    _run_button = Button.new()
+    _run_button.text = "RUN THE MODEL  ↗"
+    _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    ThemeTokens.apply_primary_button(_run_button, ThemeTokens.ACCENT_PRIMARY, 42.0)
+    _run_button.disabled = true
+    _run_button.pressed.connect(_on_run_experiment)
+    content.add_child(_run_button)
+
+    _notice_label = Label.new()
+    _notice_label.text = "READY"
+    _notice_label.add_theme_color_override("font_color", Color("#D7B77A"))
+    _notice_label.add_theme_font_size_override("font_size", 8)
+    _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _notice_label.max_lines_visible = 1
+    content.add_child(_notice_label)
+
+    var result_panel := PanelContainer.new()
+    result_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color("#0B171D"), Color("#273F47"), 10, 1, 10, 8))
+    content.add_child(result_panel)
+    _result_label = Label.new()
+    _result_label.text = "Your result appears here."
+    _result_label.add_theme_color_override("font_color", ThemeTokens.TEXT_SECONDARY)
+    _result_label.add_theme_font_size_override("font_size", 9)
+    _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _result_label.max_lines_visible = 3
+    result_panel.add_child(_result_label)
+
+    var tools_row := HBoxContainer.new()
+    tools_row.add_theme_constant_override("separation", 6)
+    content.add_child(tools_row)
+
     var export_button := Button.new()
-    export_button.text = "EXPORT BLIND PROTOCOL"
-    export_button.add_theme_font_size_override("font_size", 8)
-    export_button.add_theme_stylebox_override("normal", _button_style(Color("#18283A")))
-    export_button.add_theme_stylebox_override("hover", _button_style(Color("#263D54")))
+    export_button.text = "SAVE PROTOCOL"
     export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    ThemeTokens.apply_secondary_button(export_button, 30.0)
+    export_button.add_theme_font_size_override("font_size", 8)
     export_button.pressed.connect(func() -> void:
         if _mission != null:
             export_protocol_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     )
-    capsule_row.add_child(export_button)
-    var import_button := Button.new()
-    import_button.text = "IMPORT PROTOCOL"
-    import_button.add_theme_font_size_override("font_size", 8)
-    import_button.add_theme_stylebox_override("normal", _button_style(Color("#18283A")))
-    import_button.add_theme_stylebox_override("hover", _button_style(Color("#263D54")))
-    import_button.pressed.connect(func() -> void: import_protocol_requested.emit())
-    capsule_row.add_child(import_button)
+    tools_row.add_child(export_button)
 
-    var passport_row := HBoxContainer.new()
-    content.add_child(passport_row)
+    var import_button := Button.new()
+    import_button.text = "LOAD"
+    import_button.tooltip_text = "Import a blind protocol"
+    ThemeTokens.apply_secondary_button(import_button, 30.0)
+    import_button.add_theme_font_size_override("font_size", 8)
+    import_button.pressed.connect(func() -> void: import_protocol_requested.emit())
+    tools_row.add_child(import_button)
+
     _passport_button = Button.new()
-    _passport_button.text = "SAVE LEARNING REPORT  ↗"
-    _passport_button.custom_minimum_size.y = 36
-    _passport_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _passport_button.add_theme_font_size_override("font_size", 9)
-    _passport_button.add_theme_color_override("font_color", Color("#D7F5E8"))
-    _passport_button.add_theme_stylebox_override("normal", _button_style(Color("#17382F")))
-    _passport_button.add_theme_stylebox_override("hover", _button_style(Color("#235343")))
+    _passport_button.text = "REPORT"
+    _passport_button.tooltip_text = "Save evidence passport"
+    ThemeTokens.apply_secondary_button(_passport_button, 30.0)
+    _passport_button.add_theme_font_size_override("font_size", 8)
     _passport_button.pressed.connect(func() -> void: evidence_passport_requested.emit())
     _passport_button.disabled = true
-    passport_row.add_child(_passport_button)
-
-    _notice_label = Label.new()
-    _notice_label.text = "READY  /  YOUR WORLD IS RUNNING LOCALLY"
-    _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _notice_label.add_theme_color_override("font_color", Color("#F1C47C"))
-    _notice_label.add_theme_font_size_override("font_size", 10)
-    content.add_child(_notice_label)
-
-    var result_scroll := ScrollContainer.new()
-    result_scroll.custom_minimum_size = Vector2(0, 158)
-    result_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    result_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    content.add_child(result_scroll)
-    _result_label = Label.new()
-    _result_label.text = "Make a change, lock your guess and run the challenge."
-    _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _result_label.add_theme_color_override("font_color", TEXT_MAIN)
-    _result_label.add_theme_font_size_override("font_size", 11)
-    result_scroll.add_child(_result_label)
+    tools_row.add_child(_passport_button)
 
     _stage_gap = Control.new()
     _stage_gap.name = "Visible3DStageGap"
     _stage_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _stage_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _stage_gap.size_flags_stretch_ratio = 1.2
+    _stage_gap.size_flags_stretch_ratio = 1.45
     row.add_child(_stage_gap)
 
     _assessment_panel = _build_assessment_panel()
@@ -464,70 +483,64 @@ func _build() -> void:
     if not _scenario_definitions.is_empty():
         _on_scenario_selected(0)
 
-
-
-
 func _build_assessment_panel() -> PanelContainer:
     var panel := PanelContainer.new()
     panel.name = "LearningAssessmentPanel"
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    panel.custom_minimum_size = Vector2(330, 310)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color("#0C1924", 0.92)
-    style.border_color = Color("#2D4858")
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(20)
-    style.content_margin_left = 20
-    style.content_margin_right = 20
-    style.content_margin_top = 20
-    style.content_margin_bottom = 20
-    panel.add_theme_stylebox_override("panel", style)
+    panel.custom_minimum_size = Vector2(292, 270)
+    panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.91), Color("#38545C"), 18, 1, 16, 14))
 
     var stack := VBoxContainer.new()
-    stack.add_theme_constant_override("separation", 12)
+    stack.add_theme_constant_override("separation", 10)
     panel.add_child(stack)
-    stack.add_child(_assessment_label("YOUR LEARNING PATH", 9, ACCENT, true))
-    _assessment_title = _assessment_label("Explore. Try. Understand.", 22, TEXT_MAIN, true)
-    _assessment_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    stack.add_child(header)
+    header.add_child(ThemeTokens.make_badge("FIELD CHECK", _discipline_accent, true))
+    var quiet := Label.new()
+    quiet.text = "3 QUESTIONS"
+    quiet.add_theme_color_override("font_color", Color("#7E919A"))
+    quiet.add_theme_font_size_override("font_size", 8)
+    quiet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    header.add_child(quiet)
+
+    _assessment_title = _assessment_label("Ready?", 21, TEXT_MAIN, true)
     stack.add_child(_assessment_title)
-    _assessment_copy = _assessment_label("Look closely at the 3D model. Change one thing at a time. Make a guess, then run the challenge to see what happens.", 12, TEXT_MUTED)
+    _assessment_copy = _assessment_label("Run the model to unlock your check.", 10, TEXT_MUTED)
     _assessment_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _assessment_copy.max_lines_visible = 2
     stack.add_child(_assessment_copy)
 
     _assessment_steps = VBoxContainer.new()
-    _assessment_steps.add_theme_constant_override("separation", 9)
+    _assessment_steps.add_theme_constant_override("separation", 0)
+    var progress_row := HBoxContainer.new()
+    progress_row.add_theme_constant_override("separation", 6)
+    _assessment_steps.add_child(progress_row)
+    for index in range(3):
+        var segment := ColorRect.new()
+        segment.custom_minimum_size = Vector2(0, 5)
+        segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        segment.color = Color("#33464D")
+        progress_row.add_child(segment)
     stack.add_child(_assessment_steps)
-    for step in [
-        ["01", "STEP INSIDE", "Look around the model."],
-        ["02", "TRY IT", "Change the conditions."],
-        ["03", "MAKE A GUESS", "Say what you expect."],
-        ["04", "SHOW MASTERY", "Answer from what you saw."]
-    ]:
-        var step_row := HBoxContainer.new()
-        step_row.add_theme_constant_override("separation", 10)
-        _assessment_steps.add_child(step_row)
-        step_row.add_child(_assessment_label(str(step[0]), 10, ACCENT, true))
-        var step_copy := VBoxContainer.new()
-        step_copy.add_theme_constant_override("separation", 1)
-        step_row.add_child(step_copy)
-        step_copy.add_child(_assessment_label(str(step[1]), 9, TEXT_MAIN, true))
-        step_copy.add_child(_assessment_label(str(step[2]), 9, Color("#7F96A8")))
 
-    var separator := ColorRect.new()
-    separator.color = Color("#263D4E")
-    separator.custom_minimum_size.y = 1
-    stack.add_child(separator)
-    _assessment_progress = _assessment_label("MASTERY CHECK  /  COMPLETE THE CHALLENGE FIRST", 9, ACCENT, true)
+    var spacer := Control.new()
+    spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    stack.add_child(spacer)
+
+    _assessment_progress = _assessment_label("WAITING FOR FIRST RUN", 8, _discipline_accent, true)
     stack.add_child(_assessment_progress)
     _assessment_options = VBoxContainer.new()
-    _assessment_options.add_theme_constant_override("separation", 8)
+    _assessment_options.add_theme_constant_override("separation", 7)
     stack.add_child(_assessment_options)
-    _assessment_feedback = _assessment_label("Your question will appear here after the 3D challenge runs.", 10, TEXT_MUTED)
+    _assessment_feedback = _assessment_label("Your answers are saved on this device.", 9, TEXT_MUTED)
     _assessment_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _assessment_feedback.max_lines_visible = 3
     stack.add_child(_assessment_feedback)
     return panel
-
 
 func _assessment_label(value: String, size: int, color: Color, strong: bool = false) -> Label:
     var label := Label.new()
@@ -592,9 +605,9 @@ func _render_mastery_question() -> void:
     if _assessment_question_index < 0 or _assessment_question_index >= _assessment_questions.size():
         return
     var question: Dictionary = _assessment_questions[_assessment_question_index]
-    _assessment_title.text = "Show what you know."
+    _assessment_title.text = "Question %d" % (_assessment_question_index + 1)
     _assessment_copy.text = str(question.get("question", "What did you discover?"))
-    _assessment_progress.text = "QUESTION %02d OF %02d" % [_assessment_question_index + 1, _assessment_questions.size()]
+    _assessment_progress.text = "%02d  /  %02d" % [_assessment_question_index + 1, _assessment_questions.size()]
     _assessment_correct_index = int(question.get("answer", -1))
     for child in _assessment_options.get_children():
         child.queue_free()
@@ -605,13 +618,10 @@ func _render_mastery_question() -> void:
         option.custom_minimum_size.y = 42
         option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         option.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        option.add_theme_font_size_override("font_size", 10)
-        option.add_theme_color_override("font_color", TEXT_MAIN)
-        option.add_theme_stylebox_override("normal", _button_style(Color("#172A39")))
-        option.add_theme_stylebox_override("hover", _button_style(Color("#254253")))
+        ThemeTokens.apply_secondary_button(option, 42.0)
+        option.add_theme_font_size_override("font_size", 9)
         option.pressed.connect(_on_mastery_answer.bind(index, str(question.get("feedback", ""))))
         _assessment_options.add_child(option)
-
 
 func _on_mastery_answer(index: int, explanation: String) -> void:
     if _assessment_complete or _mission == null:
@@ -682,22 +692,21 @@ func _reset_assessment() -> void:
     if is_instance_valid(_assessment_steps):
         _assessment_steps.visible = true
     if is_instance_valid(_assessment_title):
-        _assessment_title.text = "Explore. Try. Understand."
+        _assessment_title.text = "Ready?"
     if is_instance_valid(_assessment_copy):
-        _assessment_copy.text = "Look closely at the 3D model. Change one thing at a time. Make a guess, then run the challenge to see what happens."
+        _assessment_copy.text = "Run the model to unlock three quick questions."
     if is_instance_valid(_assessment_progress):
-        _assessment_progress.text = "UNDERSTANDING CHECK  /  COMPLETE THE CHALLENGE FIRST"
+        _assessment_progress.text = "WAITING FOR FIRST RUN"
     if is_instance_valid(_assessment_feedback):
-        _assessment_feedback.text = "Your questions will appear here after the 3D challenge runs."
+        _assessment_feedback.text = "Your progress stays on this device."
         _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
     if is_instance_valid(_assessment_options):
         for child in _assessment_options.get_children():
             child.queue_free()
 
-
 func _build_parameter_control(parameter: Dictionary) -> Control:
     var container := VBoxContainer.new()
-    container.add_theme_constant_override("separation", 5)
+    container.add_theme_constant_override("separation", 2)
     var parameter_id := str(parameter.get("id", ""))
     var parameter_label := str(parameter.get("label", parameter_id))
     var unit := str(parameter.get("unit", ""))
@@ -707,17 +716,18 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     var default_value := float(parameter.get("default", minimum))
 
     var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
     container.add_child(header)
     var label := Label.new()
     label.text = parameter_label
-    label.add_theme_color_override("font_color", TEXT_MAIN)
-    label.add_theme_font_size_override("font_size", 12)
+    label.add_theme_color_override("font_color", TEXT_MUTED)
+    label.add_theme_font_size_override("font_size", 9)
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(label)
     var value_label := Label.new()
     value_label.text = _format_value(default_value, unit)
-    value_label.add_theme_color_override("font_color", ACCENT)
-    value_label.add_theme_font_size_override("font_size", 11)
+    value_label.add_theme_color_override("font_color", _discipline_accent)
+    value_label.add_theme_font_size_override("font_size", 9)
     header.add_child(value_label)
     _parameter_value_labels[parameter_id] = value_label
     _parameter_units[parameter_id] = unit
@@ -725,6 +735,7 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     if parameter.has("options"):
         var selector := OptionButton.new()
         selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        ThemeTokens.apply_option_button(selector, 30.0)
         var selected_index := 0
         for option in parameter.options:
             var option_value: Variant = option.get("value", 0) if option is Dictionary else option
@@ -752,6 +763,7 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         slider.step = step
         slider.value = default_value
         slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        ThemeTokens.apply_slider(slider, _discipline_accent)
         slider.value_changed.connect(func(value: float) -> void:
             if _applying_scenario:
                 return
@@ -788,17 +800,21 @@ func _on_scenario_selected(index: int) -> void:
             (_parameter_value_labels[key] as Label).text = _format_value(value, str(_parameter_units.get(key, "")))
     _applying_scenario = false
     if is_instance_valid(_scenario_hint):
-        _scenario_hint.text = str(scenario.get("description", "Scenario loaded."))
+        _scenario_hint.text = str(scenario.get("description", ""))
     _prediction_input.text = ""
     _prediction_input.editable = true
     _lock_button.disabled = false
+    _run_button.disabled = true
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = false
     prediction_cleared.emit()
     _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Scenario loaded. Explore the world, make a new guess and try the challenge."
-    show_notice("NEW WORLD SETUP  /  TAKE A LOOK AND MAKE A GUESS")
-
+    _result_label.text = "Choose a prediction and run."
+    show_notice("SCENARIO READY")
 
 func _on_parameters_changed() -> void:
     if _applying_scenario:
@@ -807,12 +823,17 @@ func _on_parameters_changed() -> void:
         return
     _prediction_input.editable = true
     _lock_button.disabled = false
+    _run_button.disabled = true
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = false
     prediction_cleared.emit()
     _reset_assessment()
     if is_instance_valid(_passport_button):
         _passport_button.disabled = true
-    _result_label.text = "Your settings changed. Make a fresh guess before trying again."
-    show_notice("YOUR SETTINGS CHANGED  /  MAKE A NEW GUESS")
+    _result_label.text = "Change saved. Pick a fresh prediction."
+    show_notice("SETUP CHANGED")
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
@@ -824,19 +845,61 @@ func _format_value(value: float, unit: String) -> String:
     return formatted if unit.is_empty() else formatted + " " + unit
 
 
+func _prediction_choices() -> Array[Dictionary]:
+    if _mission == null:
+        return []
+    match _mission.mission_id:
+        &"monsoon_city":
+            return [
+                {"label":"More green","statement":"Adding green space will reduce modelled street overflow."},
+                {"label":"More rain","statement":"Increasing rainfall will increase modelled runoff."},
+                {"label":"Full tank","statement":"A full storage tank will leave less room for runoff."}
+            ]
+        &"beam":
+            return [
+                {"label":"Long span","statement":"A longer bridge span will bend more under the same load."},
+                {"label":"Stiff steel","statement":"A stiffer beam will deflect less under the same load."},
+                {"label":"Heavy load","statement":"A heavier load will increase midspan deflection."}
+            ]
+        &"pendulum":
+            return [
+                {"label":"Long rope","statement":"A longer rope will make each swing take more time."},
+                {"label":"Moon gravity","statement":"Lower gravity will make the swing take longer."},
+                {"label":"Big angle","statement":"A very large starting angle will slightly increase the period."}
+            ]
+        &"diffusion":
+            return [
+                {"label":"More time","statement":"More elapsed time will spread the concentration field farther."},
+                {"label":"Fast spread","statement":"A higher diffusion rate will spread the field farther."},
+                {"label":"Slow spread","statement":"A lower diffusion rate will keep the field more concentrated."}
+            ]
+    return []
+
+
+func _select_prediction(statement: String) -> void:
+    if not is_instance_valid(_prediction_input) or not _prediction_input.editable:
+        return
+    _prediction_input.text = statement
+    _on_lock_prediction()
+
+
 func _on_lock_prediction() -> void:
     if _mission == null:
         return
     var statement := _prediction_input.text.strip_edges()
     if statement.is_empty():
-        show_notice("ADD A PREDICTION BEFORE LOCKING IT.")
+        show_notice("CHOOSE A PREDICTION")
         return
     _prediction_input.editable = false
     _last_prediction_statement = statement
     _lock_button.disabled = true
+    _run_button.disabled = false
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = true
     prediction_locked.emit(_mission.mission_id, {"statement": statement})
-    show_notice("GUESS SAVED  /  NOW RUN THE CHALLENGE")
-
+    show_notice("PREDICTION LOCKED")
 
 func _on_run_experiment() -> void:
     if _mission == null:
