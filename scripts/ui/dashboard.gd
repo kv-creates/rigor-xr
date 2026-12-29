@@ -494,6 +494,8 @@ func _educator_model_note(mission_id: StringName) -> String:
             return "Ideal finite-amplitude pendulum. Friction, rope elasticity and real-world measurement noise are not modelled."
         &"diffusion":
             return "Calculated Fickian concentration field. The visual shows a concentration profile, not individually tracked molecules."
+        &"reaction_landscape":
+            return "Arrhenius-style reaction-kinetics fit to a sourced rate table. The chamber is schematic and is not a live chemical process or safety prediction."
     return "Educational model. Review the in-world assumptions before applying it outside the lesson."
 
 
