@@ -589,6 +589,18 @@ func _test_application_flow() -> void:
         _check((lab.get("_prediction") as Dictionary).is_empty(), "The game loop must not require a text prediction before a physical model run.")
         await process_frame
         _check(not (lab.get("_last_result") as Dictionary).is_empty(), "The model must run directly from current instrument settings for " + String(mission_id))
+        if is_afterhours_chemistry:
+            var prep_beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D
+            var pour_stream := apparatus.get_node_or_null("ChemistryPrepPourStream") as MeshInstance3D
+            var initial_fill := float(lab.get("_chemistry_beaker_fill_fraction"))
+            _check(float(lab.get("_reaction_rate_visual")) >= 0.0 and float(lab.get("_reaction_rate_visual")) <= 1.0, "The Chemistry visual response must stay inside the NIST fit's calibrated Arrhenius range.")
+            if prep_beaker != null and pour_stream != null:
+                prep_beaker.rotation.x = deg_to_rad(68.0)
+                lab.call("_update_chemistry_prep_beaker", 0.10)
+                _check(pour_stream.visible, "Tilting the grabbed sample beaker must show a visible pour stream.")
+                _check(float(lab.get("_chemistry_beaker_fill_fraction")) < initial_fill, "Pouring must reduce the source beaker's visible fill level.")
+                prep_beaker.rotation = Vector3.ZERO
+                lab.call("_update_chemistry_prep_beaker", 0.016)
         prediction_input.text = "Automated test prediction"
         hud.call("_on_lock_prediction")
         _check(not prediction_input.editable, "Prediction must lock for " + String(mission_id))
