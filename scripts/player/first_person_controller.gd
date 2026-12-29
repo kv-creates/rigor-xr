@@ -91,6 +91,8 @@ func begin_first_person() -> void:
 
 
 func end_first_person() -> void:
+    if is_instance_valid(_held_body):
+        _release_held_body(false)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     set_control_enabled(false)
 
