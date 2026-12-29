@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RigorScienceAdapter
 
-const MODEL_VERSION := "rigor-science-1.4.0"
+const MODEL_VERSION := "rigor-science-1.5.0"
 const EXPERIMENTAL_PENDULUM_PATH := "res://data/experimental/pendulum/len1_cond1_1.csv"
 const EXPERIMENTAL_BEAM_PATH := "res://data/experimental/beam/cantilever_acceleration_downsampled.csv"
 const EXPERIMENTAL_CHEMISTRY_PATH := "res://data/experimental/chemistry/nist_2008_bentz_striebel_rate_table.csv"
@@ -50,6 +50,8 @@ func run_experiment(mission_id: StringName, parameters: Dictionary, prediction: 
             result = _run_exoplanet_population(parameters)
         &"battery_ocv":
             result = _run_battery_ocv(parameters)
+        &"monsoon_city":
+            result = _run_monsoon_city(parameters)
         _:
             return _error("Unknown mission ID: " + String(mission_id))
 
@@ -106,6 +108,16 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
                 "conditioning_code": [0.0, 1.0],
                 "soc_percent": [0.0, 100.0]
             }
+        &"monsoon_city":
+            bounds = {
+                "rainfall_mm": [30.0, 240.0],
+                "storm_duration_h": [1.0, 6.0],
+                "impervious_pct": [20.0, 90.0],
+                "green_infrastructure_pct": [0.0, 50.0],
+                "soil_infiltration_mm_h": [2.0, 60.0],
+                "detention_storage_m3": [0.0, 900.0],
+                "drainage_capacity_m3_h": [100.0, 1600.0]
+            }
         _:
             return {"ok": false, "message": "No validated model exists for this mission."}
 
@@ -129,6 +141,9 @@ func _validate_parameters(mission_id: StringName, p: Dictionary) -> Dictionary:
         var method_val := float(p["discovery_method_code"])
         if not is_equal_approx(method_val, round(method_val)) or not [0, 1, 2, 3, 4, 5, 6, 7].has(int(round(method_val))):
             return {"ok": false, "message": "Select a discovery-method code listed in the catalogue control."}
+    if mission_id == &"monsoon_city":
+        if float(p["green_infrastructure_pct"]) > float(p["impervious_pct"]):
+            return {"ok": false, "message": "Green infrastructure conversion cannot exceed the available hard-surface area in this model."}
     if mission_id == &"battery_ocv":
         var batt_val := float(p["battery_index"])
         var cond_val := float(p["conditioning_code"])
@@ -877,6 +892,158 @@ func _median_float_array(values: Array[float]) -> float:
     if values.size() % 2 == 1:
         return values[middle]
     return (values[middle - 1] + values[middle]) * 0.5
+
+
+func _run_monsoon_city(p: Dictionary) -> Dictionary:
+    # A deliberately transparent, one-hectare teaching catchment. This is not a
+    # calibrated hydrology model and must not be used for a real flood decision.
+    const AREA_M2 := 10000.0
+    const IMPERVIOUS_RUNOFF_FACTOR := 0.90
+    const GREEN_RUNOFF_FACTOR := 0.10
+
+    var rainfall_mm := float(p["rainfall_mm"])
+    var duration_h := float(p["storm_duration_h"])
+    var impervious_fraction := float(p["impervious_pct"]) / 100.0
+    var green_fraction := minf(float(p["green_infrastructure_pct"]) / 100.0, impervious_fraction)
+    var natural_pervious_fraction := 1.0 - impervious_fraction
+    var remaining_hard_fraction := impervious_fraction - green_fraction
+    var soil_infiltration := float(p["soil_infiltration_mm_h"])
+    var rainfall_volume_m3 := rainfall_mm * AREA_M2 / 1000.0
+
+    var natural_infiltration_depth := minf(rainfall_mm, soil_infiltration * duration_h)
+    var green_infiltration_depth := minf(rainfall_mm, soil_infiltration * duration_h * 2.5)
+    var natural_rain_m3 := rainfall_volume_m3 * natural_pervious_fraction
+    var green_rain_m3 := rainfall_volume_m3 * green_fraction
+    var hard_rain_m3 := rainfall_volume_m3 * remaining_hard_fraction
+
+    var natural_infiltration_m3 := AREA_M2 * natural_pervious_fraction * natural_infiltration_depth / 1000.0
+    var green_infiltration_m3 := AREA_M2 * green_fraction * green_infiltration_depth / 1000.0
+    var hard_runoff_m3 := hard_rain_m3 * IMPERVIOUS_RUNOFF_FACTOR
+    var natural_excess_m3 := maxf(natural_rain_m3 - natural_infiltration_m3, 0.0)
+    var green_excess_m3 := maxf(green_rain_m3 - green_infiltration_m3, 0.0)
+    var natural_runoff_m3 := natural_excess_m3 * 0.35
+    var green_runoff_m3 := green_excess_m3 * GREEN_RUNOFF_FACTOR
+    var generated_runoff_m3 := hard_runoff_m3 + natural_runoff_m3 + green_runoff_m3
+    var infiltrated_m3 := natural_infiltration_m3 + green_infiltration_m3
+
+    var storage_m3 := float(p["detention_storage_m3"])
+    var drainage_capacity_m3 := float(p["drainage_capacity_m3_h"]) * duration_h
+    var drainage_used_m3 := minf(generated_runoff_m3, drainage_capacity_m3)
+    var detention_used_m3 := minf(storage_m3, maxf(generated_runoff_m3 - drainage_used_m3, 0.0))
+    var overflow_m3 := maxf(generated_runoff_m3 - drainage_used_m3 - detention_used_m3, 0.0)
+    var managed_runoff_m3 := drainage_used_m3 + detention_used_m3
+    var other_surface_retention_m3 := maxf(rainfall_volume_m3 - infiltrated_m3 - generated_runoff_m3, 0.0)
+    var detention_fill_fraction := detention_used_m3 / storage_m3 if storage_m3 > 0.0 else 0.0
+
+    # Reference case removes both nature-based conversion and detention.
+    var baseline_parameters := p.duplicate(true)
+    baseline_parameters["green_infrastructure_pct"] = 0.0
+    baseline_parameters["detention_storage_m3"] = 0.0
+    var baseline := _calculate_monsoon_water_balance(baseline_parameters)
+    var baseline_runoff_m3 := float(baseline["generated_runoff_m3"])
+    var baseline_overflow_m3 := float(baseline["overflow_m3"])
+    var baseline_infiltrated_m3 := float(baseline["infiltrated_m3"])
+    var baseline_surface_retention_m3 := float(baseline["other_surface_retention_m3"])
+    var runoff_reduction_pct := 0.0
+    if baseline_runoff_m3 > 0.0:
+        runoff_reduction_pct = (baseline_runoff_m3 - generated_runoff_m3) / baseline_runoff_m3 * 100.0
+
+    var overflow_fraction := overflow_m3 / maxf(generated_runoff_m3, 1.0)
+    var status := "WITHIN MODEL CAPACITY"
+    if overflow_fraction > 0.35:
+        status = "HIGH MODELLED OVERFLOW"
+    elif overflow_m3 > 0.0:
+        status = "MODELLED OVERFLOW"
+    var chart_maximum := maxf(rainfall_volume_m3, 1.0)
+    var points := [
+        {"x": 0.0, "y": infiltrated_m3, "label": "Infiltrated"},
+        {"x": 1.0, "y": generated_runoff_m3, "label": "Runoff"},
+        {"x": 2.0, "y": other_surface_retention_m3, "label": "Retention"}
+    ]
+    var baseline_points := [
+        {"x": 0.0, "y": baseline_infiltrated_m3, "label": "Infiltrated"},
+        {"x": 1.0, "y": baseline_runoff_m3, "label": "Runoff"},
+        {"x": 2.0, "y": baseline_surface_retention_m3, "label": "Retention"}
+    ]
+    var summary := "The intervention generates " + String.num(generated_runoff_m3, 1) + " m³ of runoff, compared with " + String.num(baseline_runoff_m3, 1) + " m³ in the baseline (" + String.num(runoff_reduction_pct, 1) + "% lower). Modelled overflow after drainage and detention is " + String.num(overflow_m3, 1) + " m³."
+    return {
+        "status": "ok",
+        "summary": summary,
+        "metrics": {
+            "catchment_area_m2": AREA_M2,
+            "rainfall_volume_m3": rainfall_volume_m3,
+            "generated_runoff_m3": generated_runoff_m3,
+            "infiltrated_volume_m3": infiltrated_m3,
+            "detention_storage_m3": storage_m3,
+            "drainage_available_volume_m3": drainage_capacity_m3,
+            "drainage_used_m3": drainage_used_m3,
+            "detention_used_m3": detention_used_m3,
+            "detention_fill_fraction": detention_fill_fraction,
+            "managed_runoff_m3": managed_runoff_m3,
+            "other_surface_retention_m3": other_surface_retention_m3,
+            "overflow_volume_m3": overflow_m3,
+            "baseline_runoff_m3": baseline_runoff_m3,
+            "baseline_overflow_m3": baseline_overflow_m3,
+            "runoff_reduction_vs_baseline_percent": runoff_reduction_pct,
+            "model_status": status
+        },
+        "assumptions": [
+            "This is a transparent educational comparison model for a schematic 1 hectare catchment. It is not calibrated to a real neighbourhood or measured storm.",
+            "Rainfall is spatially uniform over the catchment and constant in intensity for the selected duration.",
+            "The remaining hard-surface fraction uses a 0.90 runoff factor. Natural pervious land uses a 0.35 factor on rainfall in excess of its infiltration capacity. Green infrastructure uses a 0.10 factor on its excess rainfall.",
+            "Green infrastructure converts an equal area of hard surface into a permeable intervention area. Its infiltration capacity is set to 2.5 times the selected soil infiltration rate as an explicit teaching assumption.",
+            "Drainage is applied first at a constant event-volume capacity; detention stores the residual up to its stated capacity. Surface retention implied by the runoff factors is reported separately and is not routed through time.",
+            "Routing, surcharge, spatial flow paths, soil saturation history and time-varying rainfall are not represented.",
+            "The displayed overflow is a comparative model output, not an inundation depth, flood probability, property-level risk estimate or engineering design result."
+        ],
+        "series": [{
+            "label": "INTERVENTION / EVENT WATER BALANCE",
+            "heading": "INTERVENTION / MODELLED WATER BALANCE",
+            "x_unit": "water-balance component",
+            "y_unit": "event water volume (m³)",
+            "y_max": chart_maximum,
+            "points": points,
+            "style": "bar",
+            "evidence_type": "calculated"
+        }],
+        "reference_series": {
+            "label": "BASELINE / NO GREEN INFRASTRUCTURE OR DETENTION",
+            "heading": "BASELINE / MODELLED WATER BALANCE",
+            "x_unit": "water-balance component",
+            "y_unit": "event water volume (m³)",
+            "y_max": chart_maximum,
+            "points": baseline_points,
+            "style": "bar",
+            "evidence_type": "calculated"
+        },
+        "evidence_source": "RIGOR educational catchment model v1.0 / schematic model / no site observations"
+    }
+
+
+func _calculate_monsoon_water_balance(p: Dictionary) -> Dictionary:
+    const AREA_M2 := 10000.0
+    var rainfall_mm := float(p["rainfall_mm"])
+    var duration_h := float(p["storm_duration_h"])
+    var impervious_fraction := float(p["impervious_pct"]) / 100.0
+    var green_fraction := minf(float(p["green_infrastructure_pct"]) / 100.0, impervious_fraction)
+    var natural_fraction := 1.0 - impervious_fraction
+    var remaining_hard_fraction := impervious_fraction - green_fraction
+    var infiltration_rate := float(p["soil_infiltration_mm_h"])
+    var rain_volume := rainfall_mm * AREA_M2 / 1000.0
+    var natural_infiltration := AREA_M2 * natural_fraction * minf(rainfall_mm, infiltration_rate * duration_h) / 1000.0
+    var green_infiltration := AREA_M2 * green_fraction * minf(rainfall_mm, infiltration_rate * duration_h * 2.5) / 1000.0
+    var hard_runoff := rain_volume * remaining_hard_fraction * 0.90
+    var natural_runoff := maxf(rain_volume * natural_fraction - natural_infiltration, 0.0) * 0.35
+    var green_runoff := maxf(rain_volume * green_fraction - green_infiltration, 0.0) * 0.10
+    var runoff := hard_runoff + natural_runoff + green_runoff
+    var overflow := maxf(runoff - float(p["detention_storage_m3"]) - float(p["drainage_capacity_m3_h"]) * duration_h, 0.0)
+    return {
+        "rainfall_volume_m3": rain_volume,
+        "generated_runoff_m3": runoff,
+        "infiltrated_m3": natural_infiltration + green_infiltration,
+        "other_surface_retention_m3": maxf(rain_volume - (natural_infiltration + green_infiltration) - runoff, 0.0),
+        "overflow_m3": overflow
+    }
 
 
 func _run_battery_ocv(p: Dictionary) -> Dictionary:

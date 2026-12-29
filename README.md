@@ -1,109 +1,220 @@
-# RIGOR XR
-**Scientific Discovery & Reproducibility Lab**
+<!--
+RIGOR XR · project overview
+Screenshots are published from the successful main-branch CI run.
+-->
 
-[![Validation and platform builds](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+<div align="center">
+  <img src="assets/branding/rigor_app_icon.svg" alt="RIGOR XR icon" width="112" />
+  <h1>RIGOR XR</h1>
+  <p><strong>SPATIAL LEARNING STUDIO</strong></p>
+  <p>Step inside a concept. Change the conditions. Watch the world respond.</p>
+  <p>
+    <a href="https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml"><img src="https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml/badge.svg?branch=main" alt="Build and validation status"></a>
+    <img src="https://img.shields.io/badge/Godot-4.8-478CBF?logo=godotengine&logoColor=white" alt="Godot 4.8">
+    <img src="https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20OpenXR-1f6feb" alt="Windows and Android OpenXR">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f.svg" alt="MIT license"></a>
+  </p>
+</div>
 
-RIGOR XR is a local-first, evidence-centred virtual lab for **Windows desktop and Android OpenXR headsets**. Learners predict, interact with scientific models or authentic source observations, inspect provenance and uncertainty, then pass a blind protocol to another learner for independent replication.
+<p align="center">
+  <img src="docs/screenshots/00-expedition-dashboard.png" alt="RIGOR XR learning dashboard" width="100%">
+</p>
 
-**Predict → Experiment → Inspect evidence → Export blind protocol → Independently replicate.**
+RIGOR XR is a local-first XR learning prototype built for **REALMS 2.0 · EDU-01 — XR-Based Virtual Exploration and Experiential Learning Lab**. It replaces passive content consumption with short, guided challenges in which learners explore a 3D model, change meaningful variables, observe a computed response and demonstrate understanding.
 
-## Nine evidence tracks
+The current build is deliberately focused: **four approachable learning worlds**, a consistent student journey, a device-local educator review and Windows / generic Android OpenXR builds.
 
-| Discipline | Mission | Scientific basis and what is actually included |
-|---|---|---|
-| Physics | **Beyond the small-angle rule** | Exact finite-amplitude pendulum period via the complete elliptic integral, RK4 trajectory, and the unchanged 6,000-row PASCO rotary-sensor trace. |
-| Engineering | **Stiffness, load & real vibration** | Euler–Bernoulli simply-supported beam deflection plus a separate 29,440-sample measured cantilever acceleration trace. These are different experiments and are not treated as direct validation of each other. |
-| Chemistry | **Thermal decomposition kinetics** | NIST acetaldehyde shock-tube experiment, published Arrhenius fit, and 17 NIST table values explicitly labelled as calculated from that fit. |
-| Biophysics | **Diffusion across a gradient** | Analytical 1D Fickian concentration profile plus three published Alexa 647 diffusion coefficients with source-reported standard deviations. |
-| Climate science | **The Keeling curve & global CO₂** | NOAA monthly Mauna Loa observations, its separate deseasonalized trend, and the global marine-surface monthly mean. No forecast is generated. |
-| Geoscience | **The global seismic record** | 14,477 real global M6+ events from a USGS ComCat-derived CC BY 4.0 catalogue snapshot, filtered and mapped on a 3D globe. |
-| Hydraulics | **OpenFlume PIV flow profiles** | Seven Brown University OpenFlume particle-image-velocimetry profiles, each with 58 measured horizontal velocities and source-reported standard deviations. |
-| Astronomy | **The confirmed exoplanet population** | 6,451 confirmed-planet records from the NASA Exoplanet Archive PSCompPars snapshot. Explore discovery method, year, radius and orbital period, with a 3D catalogue index built from actual planet rows. |
-| Electrochemistry | **Battery chemistry & 24-hour OCV relaxation** | All 30 measured voltage-relaxation traces from eight real cells and six chemistries, sampled every minute for 24 hours. Same-cell charge/discharge comparisons are shown where both measured traces exist. |
+## At a glance
 
-## Evidence integrity
+| | |
+|---|---|
+| **Learning format** | Guided 3D exploration + parameter manipulation + 3-question understanding check |
+| **Worlds** | Environment, engineering, physics and life science |
+| **Runtime** | Godot 4.8 · GDScript |
+| **Platforms** | Windows desktop and generic Android ARM64 OpenXR debug build |
+| **Data model** | Local computation and device-local learning progress |
+| **Network dependency** | No account or cloud service is required for the core learning loop |
 
-- Measurements, catalogue records, calculated models and schematic geometry are separate data classes.
-- No fabricated sensor trace is presented as a measured experiment.
-- Pendulum, cantilever and 16 battery OCV CSVs are preserved with their source values and provenance. The cantilever file is a documented 40:1 row selection, not a synthetic reconstruction.
-- NIST's reaction-rate table is explicitly labelled as calculated from the experimental Arrhenius fit, not as independent detector readings.
-- NASA's planet snapshot is dated **3 November 2026**, not live. PSCompPars is a composite population table; parameters for one planet may originate from different literature references and need not form one self-consistent system solution.
-- NOAA's Mauna Loa station record and global marine-surface record are distinct products.
-- Earthquake catalogue counts are observations, not predictions.
-- OpenFlume has no physical coordinate column. The plotted horizontal axis is source row order, not channel depth.
-- Battery SOC combinations absent from the original source files are rejected. The application does not fill gaps with generated or interpolated voltage traces.
-- The procedural 3D lab apparatus is a schematic visual aid, labelled as such. The exoplanet 3D atlas uses log-spaced visual placement and non-physical planet sizes; it is not an orbital-mechanics simulation.
+## Explore the worlds
 
-## What is built
+Each world turns a single learning goal into a visible, testable experience.
 
-- Searchable nine-mission atlas with discipline filtering and source/evidence labels.
-- Two-column responsive desktop UI and the same experiment controls rendered on a world-space headset panel.
-- Mission-specific 3D apparatus for each domain, including an earthquake globe, planetary catalogue atlas, and eight-cell electrochemistry array.
-- Source-aware parameter controls, including human-readable dropdowns for catalogue methods, battery cell, conditioning and recorded SOC levels.
-- Mandatory prediction lock before experiment execution.
-- Key metrics, explicit units, assumptions, provenance and limitations.
-- Separate primary and reference charts, scatter markers, additional source series and standard-deviation error bars.
-- Blind protocol JSON export/import. Capsules contain the mission and parameters, not the original prediction or result.
-- Offline scientific/data workflow; no login, remote AI, telemetry backend or network connection is required to run a mission.
-- Godot 4.8 project, Windows x86_64 and generic Android ARM64 OpenXR export presets, automated CI builds and screenshot capture.
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/mission-monsoon_city.png" alt="City Under Rain 3D neighbourhood" width="100%">
+      <h3>01 · City Under Rain</h3>
+      <p>Design a neighbourhood for a heavy storm. Adjust rainfall, hard surfaces, green space, soil infiltration, drainage and water storage; inspect the modelled water balance and the 3D catchment.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/mission-beam.png" alt="Bridge Builder segmented beam and load apparatus" width="100%">
+      <h3>02 · Bridge Builder</h3>
+      <p>Change span, load and material stiffness. Watch a segmented I-section beam respond to the idealised bending model and compare the result with the measurement dial.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/mission-pendulum.png" alt="The Moving Swing pendulum apparatus" width="100%">
+      <h3>03 · The Moving Swing</h3>
+      <p>Change rope length, starting angle and gravity. Observe how the swing's motion and period respond to the finite-amplitude pendulum model.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/mission-diffusion.png" alt="Particle Playground diffusion chamber" width="100%">
+      <h3>04 · Particle Playground</h3>
+      <p>Explore how particles spread through a space. Change movement rate and elapsed time, then inspect the resulting 3D concentration field.</p>
+    </td>
+  </tr>
+</table>
 
-## Download and run the application
+<details>
+  <summary><strong>See the learning hub and world directory</strong></summary>
+  <br>
+  <p><img src="docs/screenshots/01-research-campus.png" alt="Walkable RIGOR XR learning campus" width="100%"></p>
+  <p><img src="docs/screenshots/02-mission-directory.png" alt="Four-world learning directory" width="100%"></p>
+</details>
 
-1. Open the [GitHub Actions page](https://github.com/kv-creates/rigor-xr/actions).
-2. Open the latest successful **Validate and build RIGOR XR** workflow run.
-3. Download `RIGOR-XR-Windows-x86_64` or `RIGOR-XR-Android-OpenXR-ARM64-debug` from the Artifacts section.
-4. Extract the ZIP. On Windows, keep `RIGOR-XR.exe` and `RIGOR-XR.pck` in the same directory, then double-click the EXE.
-5. On an Android headset, enable developer mode/USB debugging and install the APK with `adb install -r RIGOR-XR.apk`. Launch the app, select **Enter headset mode**, then point a controller laser at the UI and press the trigger.
+## Look and feel
 
-The Android build is a generic ARM64 OpenXR debug APK, not a headset-vendor store release. CI verifies the APK signature, package ID, ARM64 native runtime library and OpenXR action map. It cannot certify physical tracking, comfort, thermals or frame rate. Those must be checked on the actual target headset.
+The dashboard uses original illustrated world panels and compact floating controls. Inside a world, a darker industrial stage uses procedural concrete/steel materials, practical amber lighting, service gantries and apparatus-specific fabricated detail. The art direction targets a moody, early-console-era urban atmosphere with readable silhouettes and restrained effects; it is not a photoreal or GTA-scale asset pipeline.
 
-## See what the application produces
+## The learning loop
 
-The successful CI workflow uploads separate artifacts:
+```mermaid
+flowchart LR
+    A["Explore the 3D world"] --> B["Change a condition"]
+    B --> C["Run the local model"]
+    C --> D["Observe the 3D response"]
+    D --> E["Answer 3 concept questions"]
+    E --> F["Save progress locally"]
+    F --> A
+```
 
-- **Desktop app screenshots:** dashboard plus each of the nine mission workspaces. These are actual rendered Godot application captures, not illustrative mockups.
-- **Real-data preview pack:** source-faithful PNG charts for the measurement/catalogue datasets plus a multi-page PDF contact report. These are data visualisations, not application screenshots.
-- **Windows build:** executable, PCK and SHA-256 manifest.
-- **Android build:** debug APK and SHA-256 file.
+- **Manipulate, don't just watch.** Learners tune controls and choose a tap-to-lock prediction, then watch the apparatus respond.
+- **Check understanding.** Each world has three contextual questions, feedback and retry; mastery is recorded after all three are correct.
+- **Review learning evidence.** The educator view summarises completion, scores, learner predictions/settings where applicable, responses and attempt counts on the device.
+- **Keep the core local.** The learning flow and bundled calculations do not require a remote service.
 
-No screenshot or chart is passed off as physical-headset footage. The headset must be tested on a real device.
+## Build and validation pipeline
 
-## Run from source
+The repository uses GitHub Actions to validate the Godot project, produce distributable builds and capture repeatable desktop evidence.
 
-1. Install **Godot 4.8.0 Standard** and matching export templates.
-2. Clone this repository:
+```mermaid
+flowchart TD
+    A["Push / Pull request"] --> B["Godot 4.8 project import"]
+    B --> C["Automated application & model tests"]
+    C --> D["Windows x86_64 export"]
+    C --> E["Android ARM64 OpenXR debug APK"]
+    C --> F["Software-rendered screenshot capture"]
+    D --> G["Checksums + CI artifacts"]
+    E --> G
+    F --> H["Screenshot gallery published to docs/screenshots"]
+```
 
-       git clone https://github.com/kv-creates/rigor-xr.git
+**Live evidence:** [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) · [Latest main-branch commits](https://github.com/kv-creates/rigor-xr/commits/main)
 
-3. Import `project.godot` in Godot and press **F5**.
+### Download the latest builds
 
-Local validation:
+Open the [latest successful validation run](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Amain) and download the relevant artifact:
 
-    godot --headless --xr-mode off --editor --path . --quit
-    godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+| Artifact | Contents |
+|---|---|
+| `RIGOR-XR-Windows-x86_64` | Windows executable, PCK and SHA-256 checksums |
+| `RIGOR-XR-Android-OpenXR-ARM64-debug` | Generic Android OpenXR ARM64 debug APK and checksum |
+| `RIGOR-XR-Desktop-App-Screenshots` | Screenshots captured by the CI desktop session |
 
-The smoke suite checks the nine mission paths, reference calculations, source row integrity, filters, source comparison semantics, capsule round-trip and application navigation. The CI screenshot job also opens and captures each mission after running its default experiment.
+GitHub Actions artifacts follow the repository's artifact-retention policy; they are build outputs, not permanent release assets.
+
+## Run locally
+
+### Requirements
+
+- Godot **4.8.0** and the matching export templates for local exports.
+- Windows desktop: Windows x86_64.
+- Android OpenXR: JDK 17, Android SDK/NDK and an ARM64 Android OpenXR runtime for device execution.
+
+### Open in Godot
+
+1. Clone the repository.
+2. Open the project folder in Godot 4.8.0 and allow the editor import to finish.
+3. Run the main scene: `scenes/app_root.tscn`.
+
+### Run automated checks
+
+```bash
+godot --headless --xr-mode off --editor --path . --quit
+godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+```
+
+### Windows desktop controls
+
+| Input | Action |
+|---|---|
+| W / A / S / D | Move |
+| Shift | Sprint |
+| Space | Step / jump |
+| Hold right mouse + move | Look around |
+| E | Interact |
+| Tab | Open / close the learning-world directory |
+| Esc | Release the mouse cursor |
+
+### Android OpenXR
+
+The CI package is a **generic ARM64 debug APK**. Install it only on a compatible Android OpenXR device/runtime. For example, with USB debugging enabled:
+
+```bash
+adb install -r RIGOR-XR.apk
+```
+
+The generic build does not bundle vendor-specific passthrough extensions. Passthrough availability, controller ergonomics, thermal behaviour and headset frame rate must be checked on the exact target device.
+
+## Product boundaries
+
+RIGOR XR is a learning prototype, not a production LMS or a professional engineering / flood-modelling tool.
+
+- **City Under Rain** is a schematic one-hectare educational catchment model, not a surveyed neighbourhood or calibrated flood forecast.
+- **Bridge Builder** uses an idealised elastic-beam model; it is not a structural design or safety assessment.
+- **The Moving Swing** is an idealised pendulum model; friction and rope elasticity are not represented.
+- **Particle Playground** visualises a calculated diffusion field; it is not a live microscopic recording.
+- **Educator review** is device-local. Named learner accounts, class rosters, multi-device synchronisation and cloud reporting are not implemented.
+- **XR validation** in CI confirms Android packaging and OpenXR payload structure. It does not prove a physical headset session, controller comfort, passthrough or device-specific performance.
+
+## Repository map
+
+```text
+.
+├── assets/branding/       App identity and icon
+├── data/experimental/     Preserved research datasets for internal science engines/tests
+├── docs/                  Product, architecture, build, QA and science documentation
+├── scenes/                Godot scene entry points
+├── scripts/
+│   ├── app/               App composition and navigation
+│   ├── campus/            Learning hub and world navigation
+│   ├── catalog/           Four curated learning-world definitions
+│   ├── core/              Local progress and shared systems
+│   ├── lab/               3D learning stage and apparatus
+│   ├── science/           Local model calculations and retained research engines
+│   ├── ui/                Dashboard, world controls and assessments
+│   └── xr/                OpenXR session and controller interaction
+├── tests/                 Automated application, model and screenshot checks
+├── .github/workflows/     CI validation, exports and screenshot publishing
+├── export_presets.cfg     Windows and Android export configuration
+└── project.godot          Godot project configuration
+```
+
+### About the research archive
+
+The `data/experimental/` directory and parts of the science adapter preserve sourced datasets and regression checks from an earlier research catalogue. They are **not** nine additional student-facing worlds in the current product. The current learner catalogue is the four worlds shown above. The archive is kept so its provenance, licences and internal validation are not silently discarded; see [Open Data Sources](docs/OPEN_DATA_SOURCES.md) and [Scientific Models](docs/SCIENTIFIC_MODELS.md).
 
 ## Documentation
 
-- [Learner quick-start](docs/USER_GUIDE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Scientific models and validation](docs/SCIENTIFIC_MODELS.md)
-- [Open-data register and provenance](docs/OPEN_DATA_SOURCES.md)
-- [Pendulum dataset](data/experimental/pendulum/README.md)
-- [Cantilever beam dataset](data/experimental/beam/README.md)
-- [Chemistry NIST record](data/experimental/chemistry/README.md)
-- [Diffusion measurements](data/experimental/diffusion/README.md)
-- [NOAA CO₂ records](data/experimental/environment/README.md)
-- [USGS earthquake catalogue](data/experimental/geoscience/README.md)
-- [OpenFlume PIV measurements](data/experimental/hydraulics/README.md)
-- [NASA Exoplanet Archive snapshot](data/experimental/astronomy/README.md)
-- [Battery OCV measurements](data/experimental/electrochemistry/README.md)
-- [Experiment capsule schema](docs/EXPERIMENT_CAPSULES.md)
-- [Windows and Android OpenXR build guide](docs/BUILD_WINDOWS_ANDROID.md)
-- [QA and release gates](docs/QA_RELEASE.md)
+- [Product architecture](docs/ARCHITECTURE.md)
+- [Student quick start](docs/USER_GUIDE.md)
+- [Windows and Android build guide](docs/BUILD_WINDOWS_ANDROID.md)
+- [QA and release boundaries](docs/QA_RELEASE.md)
+- [Current learning-world models](docs/SCIENTIFIC_MODELS.md)
+- [Research archive provenance and licences](docs/OPEN_DATA_SOURCES.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Licences
+## License
 
-Original RIGOR application code and documentation are MIT licensed. Third-party datasets retain their own Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC0 1.0, NASA public-data and NIST source terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing a combined copy.
+The application source is released under the [MIT License](LICENSE). Third-party datasets and materials retain their own licences and attribution requirements; see the relevant source README, licence file and [third-party notices](THIRD_PARTY_NOTICES.md).

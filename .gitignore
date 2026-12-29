@@ -1,10 +1,12 @@
-# Godot generated files
+# Godot generated/editor state
 .godot/
 .import/
 *.import
 *.translation
 export.cfg
-export_presets.cfg
+
+# Local screenshot and validation outputs
+/artifacts/
 
 # Local screenshots and validation artifacts
 /artifacts/

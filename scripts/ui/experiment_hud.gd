@@ -1,7 +1,11 @@
 extends Control
 class_name RigorExperimentHUD
 
-const ChartScript = preload("res://scripts/ui/experiment_chart.gd")
+const PANEL_BG := Color("#0D1927")
+const TEXT_MAIN := Color("#F2F6FA")
+const TEXT_MUTED := Color("#A4B5C4")
+const ACCENT := Color("#73D8E3")
+const ScenarioLibraryScript = preload("res://scripts/catalog/scenario_library.gd")
 const ThemeTokens = preload("res://scripts/ui/rigor_theme.gd")
 
 signal back_requested
@@ -10,87 +14,94 @@ signal prediction_cleared
 signal run_requested(mission_id: StringName, parameters: Dictionary)
 signal export_protocol_requested(mission_id: StringName, parameters: Dictionary)
 signal import_protocol_requested
+signal evidence_passport_requested
+signal ar_requested
+signal mastery_completed(mission_id: StringName, score: float, evidence: Dictionary)
 
 var _mission: RigorMissionDefinition
-var _discipline_accent: Color = ThemeTokens.ACCENT_PRIMARY
+var _discipline_accent := Color("#E2B35F")
 var _parameter_values: Dictionary = {}
 var _parameter_controls: Dictionary = {}
 var _parameter_value_labels: Dictionary = {}
 var _parameter_units: Dictionary = {}
 var _prediction_input: LineEdit
 var _notice_label: Label
-var _notice_panel: PanelContainer
 var _result_label: Label
-var _result_status_label: Label
-var _result_metrics_grid: GridContainer
-var _result_details_label: Label
-var _chart: RigorExperimentChart
 var _lock_button: Button
 var _run_button: Button
+var _passport_button: Button
 var _stage_gap: Control
-var _chart_panel: PanelContainer
-var _result_panel: PanelContainer
+var _assessment_panel: PanelContainer
+var _assessment_title: Label
+var _assessment_copy: Label
+var _assessment_feedback: Label
+var _assessment_progress: Label
+var _assessment_options: VBoxContainer
+var _assessment_steps: VBoxContainer
+var _assessment_complete := false
+var _assessment_correct_index := -1
+var _assessment_attempts := 0
+var _assessment_question_attempts := 0
+var _assessment_question_index := 0
+var _assessment_correct_count := 0
+var _assessment_questions: Array = []
+var _assessment_responses: Array[Dictionary] = []
+var _last_result: Dictionary = {}
+var _last_prediction_statement := ""
+var _scenario_selector: OptionButton
+var _scenario_hint: Label
+var _scenario_definitions: Array[Dictionary] = []
+var _applying_scenario := false
+var _station_sheet: PanelContainer
+var _prediction_choice_row: HBoxContainer
 var _control_panel: PanelContainer
 var _control_content: VBoxContainer
 var _collapsed_rail: VBoxContainer
-var _minimize_button: Button
-var _restore_button: Button
 var _panel_collapsed := false
-var _expanded_chart_min_width := 400.0
-var _chart_width_before_collapse := 0.0
-
-
-func set_desktop_layout(enabled: bool) -> void:
-    if is_instance_valid(_stage_gap):
-        _stage_gap.visible = enabled
-    if is_instance_valid(_chart_panel):
-        _chart_panel.size_flags_stretch_ratio = 1.0
-
-
-func _toggle_left_panel() -> void:
-    _set_left_panel_collapsed(not _panel_collapsed)
+var _assessment_width_before_collapse := 0.0
+var _assessment_min_width := 292.0
+var _assessment_horizontal_flags := Control.SIZE_EXPAND_FILL
 
 
 func _set_left_panel_collapsed(collapsed: bool) -> void:
     if not is_instance_valid(_control_panel) or not is_instance_valid(_control_content) or not is_instance_valid(_collapsed_rail):
         return
-    var state_changed := collapsed != _panel_collapsed
-    if state_changed and is_instance_valid(_chart_panel):
+    if collapsed == _panel_collapsed:
+        return
+    if is_instance_valid(_assessment_panel):
         if collapsed:
-            _chart_width_before_collapse = maxf(_chart_panel.size.x, _chart_panel.custom_minimum_size.x)
-            _chart_panel.custom_minimum_size.x = _chart_width_before_collapse
-            _chart_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+            _assessment_width_before_collapse = maxf(_assessment_panel.size.x, _assessment_panel.custom_minimum_size.x)
+            _assessment_min_width = _assessment_panel.custom_minimum_size.x
+            _assessment_horizontal_flags = _assessment_panel.size_flags_horizontal
+            _assessment_panel.custom_minimum_size.x = _assessment_width_before_collapse
+            _assessment_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
         else:
-            _chart_panel.custom_minimum_size.x = _expanded_chart_min_width
-            _chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            _assessment_panel.custom_minimum_size.x = _assessment_min_width
+            _assessment_panel.size_flags_horizontal = _assessment_horizontal_flags
     _panel_collapsed = collapsed
     _control_content.visible = not collapsed
     _collapsed_rail.visible = collapsed
-    _control_panel.custom_minimum_size.x = 54.0 if collapsed else 480.0
-    var horizontal_padding := 5 if collapsed else 20
-    var vertical_padding := 8 if collapsed else 16
-    var panel_style := ThemeTokens.make_box(ThemeTokens.SURFACE_HUD, ThemeTokens.BORDER_STRONG, 14, 1, horizontal_padding, vertical_padding)
-    panel_style.border_width_top = 3
-    panel_style.border_color = _discipline_accent
-    _control_panel.add_theme_stylebox_override("panel", panel_style)
-    if is_instance_valid(_minimize_button):
-        _minimize_button.text = "<"
-        _minimize_button.tooltip_text = "Minimize experiment controls"
-    if is_instance_valid(_restore_button):
-        _restore_button.text = ">"
-        _restore_button.tooltip_text = "Expand experiment controls"
+    _control_panel.custom_minimum_size.x = 44.0 if collapsed else 340.0
+    _control_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#38545C"), 18, 1, 5 if collapsed else 14, 8 if collapsed else 12))
+
+
+func set_desktop_layout(enabled: bool) -> void:
+    if is_instance_valid(_stage_gap):
+        _stage_gap.visible = enabled
+    if is_instance_valid(_assessment_panel):
+        _assessment_panel.size_flags_stretch_ratio = 1.0
 
 
 func configure(mission: RigorMissionDefinition) -> void:
     _mission = mission
-    _discipline_accent = ThemeTokens.discipline_accent(mission.discipline) if mission != null else ThemeTokens.ACCENT_PRIMARY
+    _discipline_accent = ThemeTokens.discipline_accent(_mission.discipline)
+    _scenario_definitions = ScenarioLibraryScript.get_scenarios(_mission.mission_id)
     _parameter_values.clear()
     _parameter_controls.clear()
     _parameter_value_labels.clear()
     _parameter_units.clear()
-    if _mission != null:
-        for parameter: Dictionary in _mission.parameters:
-            _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
+    for parameter: Dictionary in _mission.parameters:
+        _parameter_values[str(parameter.get("id", ""))] = float(parameter.get("default", 0.0))
     _build()
 
 
@@ -123,147 +134,147 @@ func apply_blind_protocol(protocol: Dictionary) -> void:
     _lock_button.disabled = false
     _run_button.disabled = false
     prediction_cleared.emit()
-    _chart.configure([])
-    if is_instance_valid(_result_panel):
-        _result_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.BORDER_SUBTLE, 9, 1, 12, 10))
-    _clear_result_metrics()
+    _reset_assessment()
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
     _result_label.text = "Blind protocol loaded. Record your own prediction before running the replicated experiment."
-    _result_details_label.text = ""
-    _set_result_status("READY FOR REPLICATION", ThemeTokens.STATUS_CAUTION)
-    show_notice("BLIND PROTOCOL IMPORTED  ·  RECORD YOUR OWN PREDICTION")
+    show_notice("BLIND PROTOCOL IMPORTED  /  ORIGINAL PREDICTION AND RESULT WERE NOT INCLUDED")
 
 
 func show_notice(message: String) -> void:
-    if not is_instance_valid(_notice_label):
-        return
-    _notice_label.text = message
-    var upper := message.to_upper()
-    var accent := ThemeTokens.STATUS_CAUTION
-    if upper.contains("LOCKED") or upper.contains("COMPLETE") or upper.contains("IMPORTED"):
-        accent = ThemeTokens.STATUS_SUCCESS
-    elif upper.contains("ERROR") or upper.contains("UNAVAILABLE") or upper.contains("FAILED") or upper.contains("DOES NOT MATCH") or upper.contains("REJECTED"):
-        accent = ThemeTokens.STATUS_ERROR
-    _notice_label.add_theme_color_override("font_color", accent.lightened(0.14))
-    if is_instance_valid(_notice_panel):
-        var ns := ThemeTokens.make_box(Color(accent.r, accent.g, accent.b, 0.14), Color(accent.r, accent.g, accent.b, 0.5), 8, 1, 10, 7)
-        ns.border_width_left = 3
-        _notice_panel.add_theme_stylebox_override("panel", ns)
-    if is_instance_valid(_result_status_label) and (upper.contains("ERROR") or upper.contains("UNAVAILABLE") or upper.contains("FAILED") or upper.contains("REJECTED")):
-        _set_result_status("CHECK INPUT OR RESULT", ThemeTokens.STATUS_ERROR)
+    if is_instance_valid(_notice_label):
+        _notice_label.text = message
+
+
+func show_station_sheet(title_text: String, body_text: String) -> void:
+    if is_instance_valid(_station_sheet):
+        _station_sheet.queue_free()
+    _station_sheet = PanelContainer.new()
+    _station_sheet.name = "LabStationInfoSheet"
+    _station_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _station_sheet.position = Vector2(-245.0, -155.0)
+    _station_sheet.custom_minimum_size = Vector2(490.0, 310.0)
+    var sheet_style := StyleBoxFlat.new()
+    sheet_style.bg_color = Color("#101F30")
+    sheet_style.border_color = Color("#52738D")
+    sheet_style.set_border_width_all(1)
+    sheet_style.set_corner_radius_all(16)
+    sheet_style.content_margin_left = 18
+    sheet_style.content_margin_right = 18
+    sheet_style.content_margin_top = 14
+    sheet_style.content_margin_bottom = 14
+    _station_sheet.add_theme_stylebox_override("panel", sheet_style)
+    add_child(_station_sheet)
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 12)
+    _station_sheet.add_child(stack)
+    var header := HBoxContainer.new()
+    stack.add_child(header)
+    var title := Label.new()
+    title.text = title_text.to_upper()
+    title.add_theme_color_override("font_color", ACCENT)
+    title.add_theme_font_size_override("font_size", 15)
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(title)
+    var close := Button.new()
+    close.text = "CLOSE"
+    close.pressed.connect(func() -> void:
+        if is_instance_valid(_station_sheet):
+            _station_sheet.queue_free()
+            _station_sheet = null
+    )
+    header.add_child(close)
+    stack.add_child(HSeparator.new())
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    stack.add_child(scroll)
+    var body := Label.new()
+    body.text = body_text
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_color_override("font_color", TEXT_MAIN)
+    body.add_theme_font_size_override("font_size", 12)
+    body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(body)
+
+    if title_text.to_lower().contains("calibration") and not _scenario_definitions.is_empty():
+        var scenario_row := HBoxContainer.new()
+        scenario_row.add_theme_constant_override("separation", 8)
+        var scenario_picker := OptionButton.new()
+        scenario_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        for scenario: Dictionary in _scenario_definitions:
+            scenario_picker.add_item(str(scenario.get("title", "Scenario")))
+        scenario_row.add_child(scenario_picker)
+        var load_button := Button.new()
+        load_button.text = "LOAD CONDITION"
+        load_button.pressed.connect(func() -> void:
+            _on_scenario_selected(scenario_picker.selected)
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        scenario_row.add_child(load_button)
+        stack.add_child(scenario_row)
+
+    elif title_text.to_lower().contains("replication"):
+        var replication_row := HBoxContainer.new()
+        replication_row.add_theme_constant_override("separation", 8)
+        var export_button := Button.new()
+        export_button.text = "EXPORT BLIND PROTOCOL"
+        export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        export_button.pressed.connect(func() -> void:
+            if _mission != null:
+                export_protocol_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        replication_row.add_child(export_button)
+        var import_button := Button.new()
+        import_button.text = "IMPORT BLIND PROTOCOL"
+        import_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        import_button.pressed.connect(func() -> void:
+            import_protocol_requested.emit()
+            if is_instance_valid(_station_sheet):
+                _station_sheet.queue_free()
+                _station_sheet = null
+        )
+        replication_row.add_child(import_button)
+        stack.add_child(replication_row)
 
 
 func show_result(result: Dictionary) -> void:
     if not is_instance_valid(_result_label):
         return
-    var summary := str(result.get("summary", "Experiment completed."))
-    var metrics: Variant = result.get("metrics", {})
-    var detail_lines: Array[String] = []
-    _clear_result_metrics()
-    if metrics is Dictionary and not metrics.is_empty():
-        var metric_count := 0
-        for key: Variant in metrics:
-            var value: Variant = metrics[key]
-            if value is Array or value is Dictionary:
-                continue
-            var metric_name := str(key).replace("_", " ").to_upper()
-            var metric_value := str(value) if value is String or value is StringName or value is bool else _format_metric_value(value)
-            if (value is int or value is float) and not (value is bool) and metric_count < 2:
-                _result_metrics_grid.add_child(_make_metric_card(metric_name, metric_value))
-                metric_count += 1
-            else:
-                detail_lines.append(metric_name + "  /  " + metric_value)
-        _result_metrics_grid.visible = metric_count > 0
-    var evidence_source := str(result.get("evidence_source", ""))
-    if not evidence_source.is_empty():
-        detail_lines.append("SOURCE  /  " + evidence_source)
-    var assumptions: Variant = result.get("assumptions", [])
-    if assumptions is Array and not assumptions.is_empty():
-        for assumption: Variant in assumptions:
-            detail_lines.append("• " + str(assumption))
-    _result_label.text = summary
-    _result_details_label.text = ("ADDITIONAL MEASUREMENTS & PROVENANCE\n" + "\n".join(detail_lines)) if not detail_lines.is_empty() else ""
-    _result_details_label.visible = not detail_lines.is_empty()
-    _set_result_status("EXPERIMENT COMPLETE", ThemeTokens.STATUS_SUCCESS)
-    _chart.configure(result.get("series", []), result.get("reference_series", {}), result.get("additional_series", []))
-    if is_instance_valid(_result_panel):
-        var success_box := ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.STATUS_SUCCESS, 9, 1, 12, 10)
-        success_box.border_width_left = 3
-        _result_panel.add_theme_stylebox_override("panel", success_box)
-    show_notice("EXPERIMENT COMPLETE  ·  SOURCE & CALCULATED OUTPUT KEPT DISTINCT")
-
-
-func _make_metric_card(metric_name: String, metric_value: String) -> PanelContainer:
-    var card := PanelContainer.new()
-    card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    card.add_theme_stylebox_override("panel", ThemeTokens.make_box(ThemeTokens.SURFACE_ELEVATED, ThemeTokens.BORDER_SUBTLE, 9, 1, 10, 7))
-
-    var stack := VBoxContainer.new()
-    stack.add_theme_constant_override("separation", 3)
-    card.add_child(stack)
-
-    var name_label := Label.new()
-    name_label.text = metric_name
-    name_label.tooltip_text = metric_name
-    name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    name_label.custom_minimum_size.y = 22.0
-    name_label.add_theme_color_override("font_color", ThemeTokens.TEXT_MUTED)
-    name_label.add_theme_font_size_override("font_size", 9)
-    stack.add_child(name_label)
-
-    var value_label := Label.new()
-    value_label.text = metric_value
-    value_label.clip_text = true
-    value_label.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
-    value_label.add_theme_font_size_override("font_size", 13)
-    stack.add_child(value_label)
-    return card
-
-
-func _clear_result_metrics() -> void:
-    if not is_instance_valid(_result_metrics_grid):
-        return
-    for child: Node in _result_metrics_grid.get_children():
-        _result_metrics_grid.remove_child(child)
-        child.queue_free()
-    _result_metrics_grid.visible = false
-
-
-func _set_result_status(text_value: String, color: Color) -> void:
-    if not is_instance_valid(_result_status_label):
-        return
-    _result_status_label.text = text_value
-    _result_status_label.add_theme_color_override("font_color", color)
+    _last_result = result.duplicate(true)
+    var metrics: Dictionary = result.get("metrics", {})
+    var summary := str(result.get("summary", "The world has responded to your changes."))
+    if _mission != null:
+        match _mission.mission_id:
+            &"monsoon_city":
+                summary = "Your design produced " + String.num(float(metrics.get("overflow_volume_m3", 0.0)), 0) + " m³ of modelled street overflow. " + String.num(float(metrics.get("runoff_reduction_vs_baseline_percent", 0.0)), 1) + "% less runoff than the untreated neighbourhood."
+            &"beam":
+                summary = "Your bridge bent " + String.num(float(metrics.get("midspan_deflection_mm", 0.0)), 2) + " mm at its centre under this load."
+            &"pendulum":
+                summary = "One complete swing takes " + String.num(float(metrics.get("finite_amplitude_period_s", 0.0)), 2) + " seconds with these settings."
+            &"diffusion":
+                summary = "The particles have spread across a distance of about " + String.num(float(metrics.get("diffusion_length_mm", 0.0)), 3) + " mm in the model."
+    _result_label.text = "WHAT HAPPENED\n" + summary
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = str(result.get("status", "")) != "ok"
+    _show_mastery_question()
+    _notice_label.text = "WORLD UPDATED  /  NOW SHOW WHAT YOU UNDERSTOOD"
 
 
 func _format_metric_value(value: Variant) -> String:
     if value is int:
-        var iv := int(value)
-        if absi(iv) >= 10000000:
-            return _compact_scientific(float(iv))
-        return str(iv)
+        return str(value)
     var number := float(value)
-    if absf(number) >= 1000000.0 or (absf(number) > 0.0 and absf(number) < 0.0001):
-        return _compact_scientific(number)
-    if absf(number) >= 10000.0:
-        return String.num(number, 1)
+    if absf(number) >= 10000.0 or (absf(number) > 0.0 and absf(number) < 0.0001):
+        return String.num_scientific(number)
     return String.num(number, 4)
 
-
-func _compact_scientific(value: float) -> String:
-    if value == 0.0:
-        return "0"
-    var sign_str := "-" if value < 0.0 else ""
-    var abs_v := absf(value)
-    var exponent := int(floor(log(abs_v) / log(10.0)))
-    var mantissa := abs_v / pow(10.0, float(exponent))
-    if mantissa >= 9.995:
-        mantissa /= 10.0
-        exponent += 1
-    return sign_str + String.num(mantissa, 3) + "e" + str(exponent)
-
-
 func _build() -> void:
-    _panel_collapsed = false
     for child: Node in get_children():
         remove_child(child)
         child.queue_free()
@@ -273,133 +284,135 @@ func _build() -> void:
     var margin := MarginContainer.new()
     margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    margin.add_theme_constant_override("margin_left", 18)
-    margin.add_theme_constant_override("margin_top", 18)
-    margin.add_theme_constant_override("margin_bottom", 18)
-    margin.add_theme_constant_override("margin_right", 18)
+    margin.add_theme_constant_override("margin_left", 16)
+    margin.add_theme_constant_override("margin_top", 14)
+    margin.add_theme_constant_override("margin_bottom", 14)
+    margin.add_theme_constant_override("margin_right", 16)
     add_child(margin)
 
     var row := HBoxContainer.new()
     row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    row.add_theme_constant_override("separation", 12)
+    row.add_theme_constant_override("separation", 10)
     margin.add_child(row)
 
-    # Left instrument control rail with top discipline bar
-    var panel := PanelContainer.new()
-    _control_panel = panel
-    panel.custom_minimum_size = Vector2(480, 0)
-    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    var rail_style := ThemeTokens.make_box(ThemeTokens.SURFACE_HUD, ThemeTokens.BORDER_STRONG, 14, 1, 20, 16)
-    rail_style.border_width_top = 3
-    rail_style.border_color = ThemeTokens.BORDER_STRONG
-    panel.add_theme_stylebox_override("panel", rail_style)
-    row.add_child(panel)
-
-    var panel_stack := VBoxContainer.new()
-    panel_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    panel_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    panel.add_child(panel_stack)
+    _control_panel = PanelContainer.new()
+    _control_panel.name = "ExperimentControlGlass"
+    _control_panel.custom_minimum_size = Vector2(340, 0)
+    _control_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    _control_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.94), Color("#38545C"), 18, 1, 14, 12))
+    row.add_child(_control_panel)
 
     var content := VBoxContainer.new()
     _control_content = content
-    content.add_theme_constant_override("separation", 8)
-    panel_stack.add_child(content)
+    _panel_collapsed = false
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 7)
+    _control_panel.add_child(content)
 
-    var collapsed_rail := VBoxContainer.new()
-    _collapsed_rail = collapsed_rail
-    collapsed_rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    collapsed_rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    collapsed_rail.add_theme_constant_override("separation", 8)
-    collapsed_rail.visible = false
-    panel_stack.add_child(collapsed_rail)
+    _collapsed_rail = VBoxContainer.new()
+    _collapsed_rail.visible = false
+    _control_panel.add_child(_collapsed_rail)
+    var restore_button := Button.new()
+    restore_button.text = ">"
+    restore_button.tooltip_text = "Expand experiment controls"
+    ThemeTokens.apply_secondary_button(restore_button, 32.0)
+    restore_button.pressed.connect(_set_left_panel_collapsed.bind(false))
+    _collapsed_rail.add_child(restore_button)
 
-    _restore_button = Button.new()
-    _restore_button.text = ">"
-    _restore_button.tooltip_text = "Expand experiment controls"
-    _restore_button.custom_minimum_size = Vector2(38, 38)
-    ThemeTokens.apply_secondary_button(_restore_button, 38.0)
-    _restore_button.pressed.connect(_toggle_left_panel)
-    collapsed_rail.add_child(_restore_button)
+    var top := HBoxContainer.new()
+    top.alignment = BoxContainer.ALIGNMENT_CENTER
+    top.add_theme_constant_override("separation", 7)
+    content.add_child(top)
 
-    # Top discipline accent bar
-    var stripe := ColorRect.new()
-    stripe.color = _discipline_accent
-    stripe.custom_minimum_size = Vector2(0, 3)
-    stripe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    content.add_child(stripe)
+    var back := Button.new()
+    back.text = "‹"
+    back.tooltip_text = "Back to campus"
+    back.custom_minimum_size = Vector2(34, 32)
+    ThemeTokens.apply_secondary_button(back, 32.0)
+    back.pressed.connect(func() -> void: back_requested.emit())
+    top.add_child(back)
 
-    # Navigation & discipline badge
-    var top_row := HBoxContainer.new()
-    top_row.add_theme_constant_override("separation", 8)
-    top_row.alignment = BoxContainer.ALIGNMENT_CENTER
-    content.add_child(top_row)
+    var code := ThemeTokens.make_badge(ThemeTokens.discipline_code(_mission.discipline if _mission != null else ""), _discipline_accent, true)
+    top.add_child(code)
+    var category := Label.new()
+    category.text = _mission.discipline.to_upper() if _mission != null else "WORLD"
+    category.add_theme_color_override("font_color", _discipline_accent.lightened(0.14))
+    category.add_theme_font_size_override("font_size", 8)
+    category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top.add_child(category)
 
-    var code_tag := ThemeTokens.discipline_code(_mission.discipline if _mission != null else "")
-    top_row.add_child(ThemeTokens.make_badge(code_tag, _discipline_accent, true))
+    var ar_button := Button.new()
+    ar_button.text = "AR"
+    ar_button.tooltip_text = "Mixed reality / passthrough"
+    ThemeTokens.apply_secondary_button(ar_button, 32.0)
+    ar_button.pressed.connect(func() -> void: ar_requested.emit())
+    top.add_child(ar_button)
 
-    var kicker := Label.new()
-    kicker.text = (_mission.discipline if _mission != null else "EXPERIMENT") + "  /  LAB"
-    kicker.add_theme_color_override("font_color", _discipline_accent.lightened(0.12))
-    kicker.add_theme_font_size_override("font_size", 10)
-    kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    top_row.add_child(kicker)
-
-    _minimize_button = Button.new()
-    _minimize_button.text = "<"
-    _minimize_button.tooltip_text = "Minimize experiment controls"
-    _minimize_button.custom_minimum_size = Vector2(34, 36)
-    ThemeTokens.apply_secondary_button(_minimize_button, 36.0)
-    _minimize_button.pressed.connect(_toggle_left_panel)
-    top_row.add_child(_minimize_button)
-
-    var back_button := Button.new()
-    back_button.text = "← Atlas"
-    ThemeTokens.apply_secondary_button(back_button, 36.0)
-    back_button.pressed.connect(func() -> void: back_requested.emit())
-    top_row.add_child(back_button)
+    var minimize_button := Button.new()
+    minimize_button.text = "<"
+    minimize_button.tooltip_text = "Minimize experiment controls"
+    ThemeTokens.apply_secondary_button(minimize_button, 32.0)
+    minimize_button.pressed.connect(_set_left_panel_collapsed.bind(true))
+    top.add_child(minimize_button)
 
     var title := Label.new()
     title.text = _mission.title if _mission != null else "Experiment"
-    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     title.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
-    title.add_theme_font_size_override("font_size", 23)
+    title.add_theme_font_size_override("font_size", 20)
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title.max_lines_visible = 1
     content.add_child(title)
 
-    var description := Label.new()
-    description.text = _mission.description if _mission != null else ""
-    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.add_theme_color_override("font_color", ThemeTokens.TEXT_SECONDARY)
-    description.add_theme_font_size_override("font_size", 12)
-    content.add_child(description)
+    var goal := Label.new()
+    var goal_text := _mission.learning_outcome if _mission != null else ""
+    if goal_text.length() > 96:
+        goal_text = goal_text.substr(0, 93) + "…"
+    goal.text = goal_text
+    goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    goal.max_lines_visible = 2
+    goal.add_theme_color_override("font_color", ThemeTokens.TEXT_MUTED)
+    goal.add_theme_font_size_override("font_size", 9)
+    content.add_child(goal)
 
-    var evidence_panel := PanelContainer.new()
-    evidence_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(
-        Color(_discipline_accent.r, _discipline_accent.g, _discipline_accent.b, 0.08),
-        Color(_discipline_accent.r, _discipline_accent.g, _discipline_accent.b, 0.32),
-        9, 1, 10, 7
-    ))
-    content.add_child(evidence_panel)
+    var separator := ColorRect.new()
+    separator.color = Color("#263B42")
+    separator.custom_minimum_size.y = 1
+    content.add_child(separator)
 
-    var evidence_line := Label.new()
-    evidence_line.text = _mission.evidence_note if _mission != null else ""
-    evidence_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    evidence_line.add_theme_color_override("font_color", ThemeTokens.TEXT_SECONDARY)
-    evidence_line.add_theme_font_size_override("font_size", 10)
-    evidence_panel.add_child(evidence_line)
+    var setup_row := HBoxContainer.new()
+    setup_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_child(setup_row)
+    var setup_label := Label.new()
+    setup_label.text = "SETUP"
+    setup_label.add_theme_color_override("font_color", _discipline_accent)
+    setup_label.add_theme_font_size_override("font_size", 9)
+    setup_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    setup_row.add_child(setup_label)
 
-    var sep := HSeparator.new()
-    sep.add_theme_color_override("separator", ThemeTokens.BORDER_SUBTLE)
-    content.add_child(sep)
+    if not _scenario_definitions.is_empty():
+        _scenario_selector = OptionButton.new()
+        _scenario_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        _scenario_selector.custom_minimum_size.y = 30
+        ThemeTokens.apply_option_button(_scenario_selector, 30.0)
+        for scenario: Dictionary in _scenario_definitions:
+            _scenario_selector.add_item(str(scenario.get("title", "Scenario")))
+        _scenario_selector.item_selected.connect(_on_scenario_selected)
+        setup_row.add_child(_scenario_selector)
 
-    # Step 01: Experiment Parameters
-    content.add_child(ThemeTokens.make_step_header("01", "EXPERIMENT PARAMETERS", _discipline_accent))
+    _scenario_hint = Label.new()
+    _scenario_hint.text = str(_scenario_definitions[0].get("description", "")) if not _scenario_definitions.is_empty() else ""
+    _scenario_hint.add_theme_color_override("font_color", Color("#7F939C"))
+    _scenario_hint.add_theme_font_size_override("font_size", 8)
+    _scenario_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _scenario_hint.max_lines_visible = 1
+    content.add_child(_scenario_hint)
 
     var parameter_scroll := ScrollContainer.new()
-    parameter_scroll.custom_minimum_size = Vector2(0, 190)
+    parameter_scroll.custom_minimum_size = Vector2(0, 170)
     parameter_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     parameter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     content.add_child(parameter_scroll)
-
     var parameter_list := VBoxContainer.new()
     parameter_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     parameter_list.add_theme_constant_override("separation", 7)
@@ -408,160 +421,341 @@ func _build() -> void:
         for parameter: Dictionary in _mission.parameters:
             parameter_list.add_child(_build_parameter_control(parameter))
 
-    # Step 02: Prediction Lock & Run
-    content.add_child(ThemeTokens.make_step_header("02", "PREDICT, LOCK & RUN", _discipline_accent))
+    var prediction_header := HBoxContainer.new()
+    prediction_header.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_child(prediction_header)
+    var prediction_label := Label.new()
+    prediction_label.text = "PREDICT"
+    prediction_label.add_theme_color_override("font_color", _discipline_accent)
+    prediction_label.add_theme_font_size_override("font_size", 9)
+    prediction_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    prediction_header.add_child(prediction_label)
+    var prediction_tip := Label.new()
+    prediction_tip.text = "TAP A GUESS"
+    prediction_tip.add_theme_color_override("font_color", Color("#71858E"))
+    prediction_tip.add_theme_font_size_override("font_size", 8)
+    prediction_header.add_child(prediction_tip)
 
     _prediction_input = LineEdit.new()
-    _prediction_input.placeholder_text = "State your hypothesis before running..."
-    ThemeTokens.apply_input(_prediction_input, 40.0)
+    _prediction_input.visible = false
+    _prediction_input.placeholder_text = "Prediction"
     content.add_child(_prediction_input)
 
-    var action_row := HBoxContainer.new()
-    action_row.add_theme_constant_override("separation", 8)
-    content.add_child(action_row)
-
     _lock_button = Button.new()
-    _lock_button.text = "Lock prediction"
-    _lock_button.custom_minimum_size.x = 150.0
-    ThemeTokens.apply_secondary_button(_lock_button, 42.0)
-    _lock_button.pressed.connect(_on_lock_prediction)
-    action_row.add_child(_lock_button)
+    _lock_button.visible = false
+    content.add_child(_lock_button)
+
+    _prediction_choice_row = HBoxContainer.new()
+    _prediction_choice_row.add_theme_constant_override("separation", 5)
+    content.add_child(_prediction_choice_row)
+    for prediction: Dictionary in _prediction_choices():
+        var choice := Button.new()
+        choice.text = str(prediction.get("label", "Try"))
+        choice.tooltip_text = str(prediction.get("statement", ""))
+        choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        choice.custom_minimum_size.y = 34
+        ThemeTokens.apply_secondary_button(choice, 34.0)
+        choice.add_theme_font_size_override("font_size", 8)
+        choice.add_theme_color_override("font_disabled_color", Color("#B8C5C2"))
+        choice.add_theme_stylebox_override("disabled", ThemeTokens.make_box(Color("#202D31"), Color("#45585D"), 9, 1, 10, 5))
+        choice.pressed.connect(_select_prediction.bind(str(prediction.get("statement", ""))))
+        _prediction_choice_row.add_child(choice)
 
     _run_button = Button.new()
-    _run_button.text = "Run experiment  →"
+    _run_button.text = "RUN THE MODEL  ↗"
     _run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     ThemeTokens.apply_primary_button(_run_button, ThemeTokens.ACCENT_PRIMARY, 42.0)
+    _run_button.disabled = true
     _run_button.pressed.connect(_on_run_experiment)
-    action_row.add_child(_run_button)
+    content.add_child(_run_button)
 
-    # Blind protocol actions
-    var capsule_row := HBoxContainer.new()
-    capsule_row.add_theme_constant_override("separation", 8)
-    content.add_child(capsule_row)
+    _notice_label = Label.new()
+    _notice_label.text = "READY"
+    _notice_label.add_theme_color_override("font_color", Color("#D7B77A"))
+    _notice_label.add_theme_font_size_override("font_size", 8)
+    _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _notice_label.max_lines_visible = 1
+    content.add_child(_notice_label)
+
+    var result_panel := PanelContainer.new()
+    result_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color("#0B171D"), Color("#273F47"), 10, 1, 10, 8))
+    content.add_child(result_panel)
+    _result_label = Label.new()
+    _result_label.text = "Your result appears here."
+    _result_label.add_theme_color_override("font_color", ThemeTokens.TEXT_SECONDARY)
+    _result_label.add_theme_font_size_override("font_size", 9)
+    _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _result_label.max_lines_visible = 3
+    result_panel.add_child(_result_label)
+
+    var tools_row := HBoxContainer.new()
+    tools_row.add_theme_constant_override("separation", 6)
+    content.add_child(tools_row)
 
     var export_button := Button.new()
-    export_button.text = "Export blind protocol"
+    export_button.text = "SAVE PROTOCOL"
     export_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    ThemeTokens.apply_secondary_button(export_button, 36.0)
+    ThemeTokens.apply_secondary_button(export_button, 30.0)
+    export_button.add_theme_font_size_override("font_size", 8)
     export_button.pressed.connect(func() -> void:
         if _mission != null:
             export_protocol_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     )
-    capsule_row.add_child(export_button)
+    tools_row.add_child(export_button)
 
     var import_button := Button.new()
-    import_button.text = "Import protocol"
-    ThemeTokens.apply_secondary_button(import_button, 36.0)
+    import_button.text = "LOAD"
+    import_button.tooltip_text = "Import a blind protocol"
+    ThemeTokens.apply_secondary_button(import_button, 30.0)
+    import_button.add_theme_font_size_override("font_size", 8)
     import_button.pressed.connect(func() -> void: import_protocol_requested.emit())
-    capsule_row.add_child(import_button)
+    tools_row.add_child(import_button)
 
-    # Status notice pill
-    _notice_panel = PanelContainer.new()
-    content.add_child(_notice_panel)
-    _notice_label = Label.new()
-    _notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _notice_label.add_theme_font_size_override("font_size", 10)
-    _notice_panel.add_child(_notice_label)
-    show_notice("READY  ·  SCIENTIFIC OUTPUT IS COMPUTED LOCALLY")
+    _passport_button = Button.new()
+    _passport_button.text = "REPORT"
+    _passport_button.tooltip_text = "Save evidence passport"
+    ThemeTokens.apply_secondary_button(_passport_button, 30.0)
+    _passport_button.add_theme_font_size_override("font_size", 8)
+    _passport_button.pressed.connect(func() -> void: evidence_passport_requested.emit())
+    _passport_button.disabled = true
+    tools_row.add_child(_passport_button)
 
-    # Results & provenance use compact metric cards with complete details below.
-    _result_panel = PanelContainer.new()
-    _result_panel.custom_minimum_size = Vector2(0, 142)
-    _result_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _result_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.BORDER_SUBTLE, 9, 1, 12, 10))
-    content.add_child(_result_panel)
-
-    var result_stack := VBoxContainer.new()
-    result_stack.add_theme_constant_override("separation", 8)
-    _result_panel.add_child(result_stack)
-
-    var result_header := HBoxContainer.new()
-    result_header.add_theme_constant_override("separation", 8)
-    result_stack.add_child(result_header)
-
-    var result_marker := ColorRect.new()
-    result_marker.custom_minimum_size = Vector2(7, 7)
-    result_marker.color = ThemeTokens.TEXT_MUTED
-    result_header.add_child(result_marker)
-
-    _result_status_label = Label.new()
-    _result_status_label.text = "AWAITING EXPERIMENT"
-    _result_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _result_status_label.add_theme_color_override("font_color", ThemeTokens.TEXT_MUTED)
-    _result_status_label.add_theme_font_size_override("font_size", 10)
-    result_header.add_child(_result_status_label)
-
-    var result_scroll := ScrollContainer.new()
-    result_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    result_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    result_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    result_stack.add_child(result_scroll)
-
-    var result_content := VBoxContainer.new()
-    result_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    result_content.add_theme_constant_override("separation", 8)
-    result_scroll.add_child(result_content)
-
-    _result_label = Label.new()
-    _result_label.text = "No experiment has been run in this session.\nAdjust parameters, lock a prediction, and click Run experiment."
-    _result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _result_label.add_theme_color_override("font_color", ThemeTokens.TEXT_SECONDARY)
-    _result_label.add_theme_font_size_override("font_size", 12)
-    result_content.add_child(_result_label)
-
-    _result_metrics_grid = GridContainer.new()
-    _result_metrics_grid.columns = 2
-    _result_metrics_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _result_metrics_grid.add_theme_constant_override("h_separation", 8)
-    _result_metrics_grid.add_theme_constant_override("v_separation", 8)
-    _result_metrics_grid.visible = false
-    result_content.add_child(_result_metrics_grid)
-
-    _result_details_label = Label.new()
-    _result_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _result_details_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _result_details_label.add_theme_color_override("font_color", ThemeTokens.TEXT_MUTED)
-    _result_details_label.add_theme_font_size_override("font_size", 10)
-    _result_details_label.visible = false
-    result_content.add_child(_result_details_label)
-
-    # Center unobstructed 3D stage gap (passes orbit/zoom pointer events through)
     _stage_gap = Control.new()
     _stage_gap.name = "Visible3DStageGap"
     _stage_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _stage_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _stage_gap.size_flags_stretch_ratio = 1.15
+    _stage_gap.size_flags_stretch_ratio = 1.45
     row.add_child(_stage_gap)
 
-    # Right evidence chart panel (compact <= 460 px for tests & 3D visibility)
-    var chart_panel := PanelContainer.new()
-    _chart_panel = chart_panel
-    chart_panel.name = "EvidenceChartPanel"
-    chart_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    chart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _expanded_chart_min_width = 400.0
-    chart_panel.custom_minimum_size = Vector2(_expanded_chart_min_width, 300)
-    var chart_box := ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.BORDER_STRONG, 14, 1, 2, 2)
-    chart_panel.add_theme_stylebox_override("panel", chart_box)
-    row.add_child(chart_panel)
+    _assessment_panel = _build_assessment_panel()
+    row.add_child(_assessment_panel)
 
-    _chart = ChartScript.new() as RigorExperimentChart
-    _chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    chart_panel.add_child(_chart)
+    if not _scenario_definitions.is_empty():
+        _on_scenario_selected(0)
 
-    _set_left_panel_collapsed(false)
+func _build_assessment_panel() -> PanelContainer:
+    var panel := PanelContainer.new()
+    panel.name = "LearningAssessmentPanel"
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    panel.custom_minimum_size = Vector2(292, 430)
+    panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(Color(0.055, 0.085, 0.105, 0.91), Color("#38545C"), 18, 1, 16, 14))
 
+    var stack := VBoxContainer.new()
+    stack.alignment = BoxContainer.ALIGNMENT_CENTER
+    stack.add_theme_constant_override("separation", 10)
+    panel.add_child(stack)
+
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    stack.add_child(header)
+    header.add_child(ThemeTokens.make_badge("FIELD CHECK", _discipline_accent, true))
+    var quiet := Label.new()
+    quiet.text = "3 QUESTIONS"
+    quiet.add_theme_color_override("font_color", Color("#7E919A"))
+    quiet.add_theme_font_size_override("font_size", 8)
+    quiet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    header.add_child(quiet)
+
+    _assessment_title = _assessment_label("Ready?", 21, TEXT_MAIN, true)
+    stack.add_child(_assessment_title)
+    _assessment_copy = _assessment_label("Run the model to unlock your check.", 10, TEXT_MUTED)
+    _assessment_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _assessment_copy.max_lines_visible = 2
+    stack.add_child(_assessment_copy)
+
+    _assessment_steps = VBoxContainer.new()
+    _assessment_steps.add_theme_constant_override("separation", 0)
+    var progress_row := HBoxContainer.new()
+    progress_row.add_theme_constant_override("separation", 6)
+    _assessment_steps.add_child(progress_row)
+    for index in range(3):
+        var segment := ColorRect.new()
+        segment.custom_minimum_size = Vector2(0, 5)
+        segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        segment.color = Color("#33464D")
+        progress_row.add_child(segment)
+    stack.add_child(_assessment_steps)
+
+    _assessment_progress = _assessment_label("WAITING FOR FIRST RUN", 8, _discipline_accent, true)
+    stack.add_child(_assessment_progress)
+    _assessment_options = VBoxContainer.new()
+    _assessment_options.add_theme_constant_override("separation", 7)
+    stack.add_child(_assessment_options)
+    _assessment_feedback = _assessment_label("Your answers are saved on this device.", 9, TEXT_MUTED)
+    _assessment_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _assessment_feedback.max_lines_visible = 3
+    stack.add_child(_assessment_feedback)
+    return panel
+
+func _assessment_label(value: String, size: int, color: Color, strong: bool = false) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_size_override("font_size", size)
+    label.add_theme_color_override("font_color", color)
+    if strong:
+        label.add_theme_constant_override("outline_size", 0)
+    return label
+
+
+func _show_mastery_question() -> void:
+    if _mission == null or not is_instance_valid(_assessment_title):
+        return
+    _assessment_complete = false
+    _assessment_attempts = 0
+    _assessment_question_attempts = 0
+    _assessment_question_index = 0
+    _assessment_correct_count = 0
+    _assessment_responses.clear()
+    _assessment_questions = _get_mastery_questions(_mission.mission_id)
+    if _assessment_questions.is_empty():
+        return
+    _assessment_steps.visible = false
+    _assessment_title.text = "Show what you know."
+    _assessment_progress.text = "UNDERSTANDING CHECK  /  3 QUICK QUESTIONS"
+    _assessment_feedback.text = "Answer using what you observed in the world. You can retry and learn from feedback."
+    _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
+    _render_mastery_question()
+
+
+func _get_mastery_questions(mission_id: StringName) -> Array[Dictionary]:
+    match mission_id:
+        &"monsoon_city":
+            return [
+                {"question":"Which change helps keep more rain out of the streets?","choices":["Cover more ground with concrete","Add green spaces and water storage","Block the drains"],"answer":1,"feedback":"Green spaces help more rain soak into the ground, while storage holds some runoff."},
+                {"question":"The amount of rain stays the same, but more hard ground is replaced by green space. What should happen?","choices":["Less runoff is generated","More concrete runoff is generated","The rain stops falling"],"answer":0,"feedback":"More permeable green space means less water is turned into rapid surface runoff in this model."},
+                {"question":"The drains and storage tank are both full. What happens to the remaining runoff?","choices":["It disappears","It becomes drinking water","It remains as modelled overflow"],"answer":2,"feedback":"Once the available drainage and storage are used, the remaining modelled runoff is counted as overflow."}
+            ]
+        &"beam":
+            return [
+                {"question":"Where does a simply supported bridge bend most under a load at its centre?","choices":["At the centre","Right beside the supports","It stays perfectly straight"],"answer":0,"feedback":"For this loading case, the middle of the span has the greatest deflection."},
+                {"question":"What happens to bending when the bridge span gets longer and everything else stays the same?","choices":["Bending gets smaller","Bending increases strongly","The beam stops bending"],"answer":1,"feedback":"A longer span is much more flexible; the model's beam equation makes deflection rise rapidly with span."},
+                {"question":"Which change can reduce bending under the same load?","choices":["Use a stiffer or deeper beam","Make the bridge longer","Remove one of the supports"],"answer":0,"feedback":"A stiffer material or a section with greater bending resistance reduces deflection in this model."}
+            ]
+        &"pendulum":
+            return [
+                {"question":"What happens to the swing's timing when you make its rope longer?","choices":["It takes longer to complete a swing","It completes each swing faster","The timing does not change"],"answer":0,"feedback":"A longer pendulum has a longer period."},
+                {"question":"What happens when gravity is lower and the swing stays the same length?","choices":["Each swing takes longer","Each swing gets faster","The swing instantly stops"],"answer":0,"feedback":"A weaker gravitational pull produces a longer period."},
+                {"question":"At a very large starting angle, how does the real finite-angle model compare with the small-angle estimate?","choices":["The period becomes slightly longer","The period becomes zero","Gravity changes direction"],"answer":0,"feedback":"The finite-amplitude solution predicts a slightly longer period than the small-angle approximation."}
+            ]
+        &"diffusion":
+            return [
+                {"question":"What do particles do when one area is crowded and another is less crowded?","choices":["Spread towards the less crowded area","Stop moving completely","All move in the same direction forever"],"answer":0,"feedback":"Random movement produces a net spread down the concentration gradient."},
+                {"question":"What happens when particles spread faster for the same amount of time?","choices":["The spread reaches farther","They stay tightly packed","The particles disappear"],"answer":0,"feedback":"A larger diffusion coefficient means the concentration spreads farther in the same time."},
+                {"question":"What usually happens as you wait longer?","choices":["The concentration profile spreads out","The particles become heavier","Diffusion stops instantly"],"answer":0,"feedback":"The concentration profile becomes wider as diffusion continues."}
+            ]
+    return []
+
+
+func _render_mastery_question() -> void:
+    if _assessment_question_index < 0 or _assessment_question_index >= _assessment_questions.size():
+        return
+    var question: Dictionary = _assessment_questions[_assessment_question_index]
+    _assessment_title.text = "Question %d" % (_assessment_question_index + 1)
+    _assessment_copy.text = str(question.get("question", "What did you discover?"))
+    _assessment_progress.text = "%02d  /  %02d" % [_assessment_question_index + 1, _assessment_questions.size()]
+    _assessment_correct_index = int(question.get("answer", -1))
+    for child in _assessment_options.get_children():
+        child.queue_free()
+    var choices: Array = question.get("choices", [])
+    for index in range(choices.size()):
+        var option := Button.new()
+        option.text = str(choices[index])
+        option.custom_minimum_size.y = 42
+        option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        ThemeTokens.apply_secondary_button(option, 42.0)
+        option.add_theme_font_size_override("font_size", 9)
+        option.add_theme_color_override("font_disabled_color", Color("#D2D9D5"))
+        option.add_theme_stylebox_override("disabled", ThemeTokens.make_box(Color("#26373B"), Color("#61716F"), 9, 1, 12, 7))
+        option.pressed.connect(_on_mastery_answer.bind(index, str(question.get("feedback", ""))))
+        _assessment_options.add_child(option)
+
+func _on_mastery_answer(index: int, explanation: String) -> void:
+    if _assessment_complete or _mission == null:
+        return
+    _assessment_attempts += 1
+    _assessment_question_attempts += 1
+    if index != _assessment_correct_index:
+        _assessment_feedback.text = "Not quite. Look at the model's response and try again."
+        _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
+        return
+
+    var selected_option := _assessment_options.get_child(index) as Button
+    var selected_answer := selected_option.text if selected_option != null else ""
+    _assessment_responses.append({
+        "question": _assessment_copy.text,
+        "selected_answer": selected_answer,
+        "attempts": _assessment_question_attempts,
+        "correct": true,
+        "explanation": explanation
+    })
+    _assessment_correct_count += 1
+
+    if _assessment_question_index + 1 < _assessment_questions.size():
+        _assessment_question_index += 1
+        _assessment_question_attempts = 0
+        _assessment_feedback.text = "Correct. " + explanation
+        _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
+        _render_mastery_question()
+        return
+
+    _assessment_complete = true
+    _assessment_feedback.text = "LEARNING CHECK COMPLETE  /  ALL THREE ANSWERS CORRECT"
+    _assessment_feedback.add_theme_color_override("font_color", Color("#9ADAB4"))
+    _assessment_progress.text = "COMPLETE  /  %d OF %d QUESTIONS" % [_assessment_correct_count, _assessment_questions.size()]
+    var selected_answers: Array[String] = []
+    for response: Dictionary in _assessment_responses:
+        selected_answers.append(str(response.get("selected_answer", "")))
+    var evidence_metrics: Dictionary = _last_result.get("metrics", {})
+    var evidence := {
+        "prediction": _last_prediction_statement,
+        "parameters": _parameter_values.duplicate(true),
+        "observation": str(_last_result.get("summary", "")),
+        "metrics": evidence_metrics.duplicate(true),
+        "question": str(_assessment_questions[0].get("question", "")),
+        "selected_answer": ", ".join(selected_answers),
+        "responses": _assessment_responses.duplicate(true),
+        "questions_completed": _assessment_correct_count,
+        "attempts": _assessment_attempts,
+        "model_version": str(_last_result.get("model_version", ""))
+    }
+    for child in _assessment_options.get_children():
+        if child is Button:
+            (child as Button).disabled = true
+    mastery_completed.emit(_mission.mission_id, 1.0, evidence)
+
+
+func _reset_assessment() -> void:
+    _assessment_complete = false
+    _assessment_correct_index = -1
+    _assessment_attempts = 0
+    _assessment_question_attempts = 0
+    _assessment_question_index = 0
+    _assessment_correct_count = 0
+    _assessment_questions.clear()
+    _assessment_responses.clear()
+    _last_result.clear()
+    _last_prediction_statement = ""
+    if is_instance_valid(_assessment_steps):
+        _assessment_steps.visible = true
+    if is_instance_valid(_assessment_title):
+        _assessment_title.text = "Ready?"
+    if is_instance_valid(_assessment_copy):
+        _assessment_copy.text = "Run the model to unlock three quick questions."
+    if is_instance_valid(_assessment_progress):
+        _assessment_progress.text = "WAITING FOR FIRST RUN"
+    if is_instance_valid(_assessment_feedback):
+        _assessment_feedback.text = "Your progress stays on this device."
+        _assessment_feedback.add_theme_color_override("font_color", TEXT_MUTED)
+    if is_instance_valid(_assessment_options):
+        for child in _assessment_options.get_children():
+            child.queue_free()
 
 func _build_parameter_control(parameter: Dictionary) -> Control:
-    var wrapper := PanelContainer.new()
-    wrapper.add_theme_stylebox_override("panel", ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.BORDER_SUBTLE, 8, 1, 11, 6))
-
     var container := VBoxContainer.new()
-    container.add_theme_constant_override("separation", 4)
-    wrapper.add_child(container)
-
+    container.add_theme_constant_override("separation", 2)
     var parameter_id := str(parameter.get("id", ""))
     var parameter_label := str(parameter.get("label", parameter_id))
     var unit := str(parameter.get("unit", ""))
@@ -571,21 +765,18 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     var default_value := float(parameter.get("default", minimum))
 
     var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
     container.add_child(header)
-
     var label := Label.new()
     label.text = parameter_label
-    label.add_theme_color_override("font_color", ThemeTokens.TEXT_PRIMARY)
-    label.add_theme_font_size_override("font_size", 12)
+    label.add_theme_color_override("font_color", TEXT_MUTED)
+    label.add_theme_font_size_override("font_size", 9)
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(label)
-
     var value_label := Label.new()
     value_label.text = _format_value(default_value, unit)
-    value_label.add_theme_color_override("font_color", _discipline_accent.lightened(0.14))
-    value_label.add_theme_font_size_override("font_size", 11)
-    value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    value_label.custom_minimum_size.x = 96.0
+    value_label.add_theme_color_override("font_color", _discipline_accent)
+    value_label.add_theme_font_size_override("font_size", 9)
     header.add_child(value_label)
     _parameter_value_labels[parameter_id] = value_label
     _parameter_units[parameter_id] = unit
@@ -593,6 +784,7 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
     if parameter.has("options"):
         var selector := OptionButton.new()
         selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        ThemeTokens.apply_option_button(selector, 30.0)
         var selected_index := 0
         for option in parameter.options:
             var option_value: Variant = option.get("value", 0) if option is Dictionary else option
@@ -603,8 +795,9 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
             if float(option_value) == default_value:
                 selected_index = option_index
         selector.select(selected_index)
-        ThemeTokens.apply_option_button(selector, 38.0)
         selector.item_selected.connect(func(index: int) -> void:
+            if _applying_scenario:
+                return
             var selected_value: Variant = selector.get_item_metadata(index)
             _parameter_values[parameter_id] = float(selected_value)
             value_label.text = _format_value(float(selected_value), unit)
@@ -621,39 +814,122 @@ func _build_parameter_control(parameter: Dictionary) -> Control:
         slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         ThemeTokens.apply_slider(slider, _discipline_accent)
         slider.value_changed.connect(func(value: float) -> void:
+            if _applying_scenario:
+                return
             _parameter_values[parameter_id] = value
             value_label.text = _format_value(value, unit)
             _on_parameters_changed()
         )
         container.add_child(slider)
         _parameter_controls[parameter_id] = slider
-    return wrapper
+    return container
 
+func _on_scenario_selected(index: int) -> void:
+    if index < 0 or index >= _scenario_definitions.size():
+        return
+    var scenario: Dictionary = _scenario_definitions[index]
+    var parameters: Dictionary = scenario.get("parameters", {})
+    _applying_scenario = true
+    for parameter_id: Variant in parameters:
+        var key := str(parameter_id)
+        if not _parameter_controls.has(key):
+            continue
+        var value := float(parameters[parameter_id])
+        _parameter_values[key] = value
+        var control: Control = _parameter_controls[key]
+        if control is HSlider:
+            (control as HSlider).value = value
+        elif control is OptionButton:
+            var selector := control as OptionButton
+            for option_index in range(selector.item_count):
+                if is_equal_approx(float(selector.get_item_metadata(option_index)), value):
+                    selector.select(option_index)
+                    break
+        if _parameter_value_labels.has(key):
+            (_parameter_value_labels[key] as Label).text = _format_value(value, str(_parameter_units.get(key, "")))
+    _applying_scenario = false
+    if is_instance_valid(_scenario_hint):
+        _scenario_hint.text = str(scenario.get("description", ""))
+    _prediction_input.text = ""
+    _prediction_input.editable = true
+    _lock_button.disabled = false
+    _run_button.disabled = true
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = false
+    prediction_cleared.emit()
+    _reset_assessment()
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
+    _result_label.text = "Choose a prediction and run."
+    show_notice("SCENARIO READY")
 
 func _on_parameters_changed() -> void:
+    if _applying_scenario:
+        return
     if not is_instance_valid(_prediction_input) or _prediction_input.editable:
         return
     _prediction_input.editable = true
     _lock_button.disabled = false
+    _run_button.disabled = true
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = false
     prediction_cleared.emit()
-    _chart.configure([])
-    if is_instance_valid(_result_panel):
-        _result_panel.add_theme_stylebox_override("panel", ThemeTokens.make_box(ThemeTokens.SURFACE_WELL, ThemeTokens.BORDER_SUBTLE, 9, 1, 12, 10))
-    _clear_result_metrics()
-    _result_label.text = "Parameters changed. Lock your prediction again before running."
-    _result_details_label.text = ""
-    _set_result_status("PREDICTION REQUIRED", ThemeTokens.STATUS_CAUTION)
-    show_notice("PARAMETERS CHANGED  ·  LOCK YOUR PREDICTION AGAIN")
-
+    _reset_assessment()
+    if is_instance_valid(_passport_button):
+        _passport_button.disabled = true
+    _result_label.text = "Change saved. Pick a fresh prediction."
+    show_notice("SETUP CHANGED")
 
 func _format_value(value: float, unit: String) -> String:
     var decimals := 3
     if absf(value) > 0.0 and absf(value) < 0.0001:
-        return _compact_scientific(value) + ("" if unit.is_empty() else " " + unit)
+        return String.num_scientific(value) + ("" if unit.is_empty() else " " + unit)
     if absf(value) < 0.1:
         decimals = 6
     var formatted := String.num(value, decimals)
     return formatted if unit.is_empty() else formatted + " " + unit
+
+
+func _prediction_choices() -> Array[Dictionary]:
+    if _mission == null:
+        return []
+    match _mission.mission_id:
+        &"monsoon_city":
+            return [
+                {"label":"More green","statement":"Adding green space will reduce modelled street overflow."},
+                {"label":"More rain","statement":"Increasing rainfall will increase modelled runoff."},
+                {"label":"Full tank","statement":"A full storage tank will leave less room for runoff."}
+            ]
+        &"beam":
+            return [
+                {"label":"Long span","statement":"A longer bridge span will bend more under the same load."},
+                {"label":"Stiff steel","statement":"A stiffer beam will deflect less under the same load."},
+                {"label":"Heavy load","statement":"A heavier load will increase midspan deflection."}
+            ]
+        &"pendulum":
+            return [
+                {"label":"Long rope","statement":"A longer rope will make each swing take more time."},
+                {"label":"Moon gravity","statement":"Lower gravity will make the swing take longer."},
+                {"label":"Big angle","statement":"A very large starting angle will slightly increase the period."}
+            ]
+        &"diffusion":
+            return [
+                {"label":"More time","statement":"More elapsed time will spread the concentration field farther."},
+                {"label":"Fast spread","statement":"A higher diffusion rate will spread the field farther."},
+                {"label":"Slow spread","statement":"A lower diffusion rate will keep the field more concentrated."}
+            ]
+    return []
+
+
+func _select_prediction(statement: String) -> void:
+    if not is_instance_valid(_prediction_input) or not _prediction_input.editable:
+        return
+    _prediction_input.text = statement
+    _on_lock_prediction()
 
 
 func _on_lock_prediction() -> void:
@@ -661,21 +937,51 @@ func _on_lock_prediction() -> void:
         return
     var statement := _prediction_input.text.strip_edges()
     if statement.is_empty():
-        show_notice("ADD A PREDICTION BEFORE LOCKING IT.")
+        show_notice("CHOOSE A PREDICTION")
         return
     _prediction_input.editable = false
+    _last_prediction_statement = statement
     _lock_button.disabled = true
+    _run_button.disabled = false
+    if is_instance_valid(_prediction_choice_row):
+        for child in _prediction_choice_row.get_children():
+            if child is Button:
+                (child as Button).disabled = true
     prediction_locked.emit(_mission.mission_id, {"statement": statement})
-    show_notice("PREDICTION LOCKED  ·  NOW RUN THE EXPERIMENT")
-
+    show_notice("PREDICTION LOCKED")
 
 func _on_run_experiment() -> void:
     if _mission == null:
         return
     if _prediction_input.editable:
-        show_notice("LOCK YOUR PREDICTION BEFORE RUNNING THE EXPERIMENT.")
+        show_notice("SAVE YOUR GUESS BEFORE RUNNING THE CHALLENGE.")
         return
     _run_button.disabled = true
-    show_notice("RUNNING LOCAL SCIENTIFIC MODEL...")
+    show_notice("WATCH CLOSELY  /  YOUR WORLD IS CHANGING...")
     run_requested.emit(_mission.mission_id, _parameter_values.duplicate(true))
     _run_button.disabled = false
+
+
+
+
+func _input_style(focused: bool = false) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#132437")
+    style.border_color = ACCENT if focused else Color("#2B4256")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(8)
+    style.content_margin_left = 11
+    style.content_margin_right = 11
+    style.content_margin_top = 7
+    style.content_margin_bottom = 7
+    return style
+
+func _button_style(color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.set_corner_radius_all(9)
+    style.content_margin_left = 14
+    style.content_margin_right = 14
+    style.content_margin_top = 9
+    style.content_margin_bottom = 9
+    return style

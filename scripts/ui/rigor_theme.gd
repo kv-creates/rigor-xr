@@ -44,6 +44,10 @@ const CHART_PLOT_BG := Color("#13161B")
 
 static func discipline_accent(discipline: String) -> Color:
     match discipline.to_upper():
+        "ENVIRONMENT":
+            return Color("#4FC3C7") # Rain / water
+        "LIFE SCIENCE":
+            return Color("#5AC293") # Diffusion / biology
         "PHYSICS":
             return Color("#56B4E9") # Cerulean
         "ENGINEERING":

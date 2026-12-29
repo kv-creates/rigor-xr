@@ -1,53 +1,81 @@
-# Architecture
+# RIGOR XR — architecture
 
-## Product boundary
+## Product shape
 
-RIGOR has four separate data classes:
+RIGOR XR is a local-first spatial learning prototype. The shipped student experience has one learning hub and four curated worlds:
 
-1. **Source observations:** bundled CSVs and published reference tables, kept with source, date and licence.
-2. **Calculated models:** deterministic equations in the local ScienceAdapter.
-3. **Visual apparatus:** schematic 3D geometry used to orient the learner; not scientific evidence.
-4. **Experiment capsule:** schema-versioned JSON protocol for blind replication; never serialises original prediction or outcome.
-
-## Application layers
-
-- AppRoot owns desktop/headset mode, persistent XROrigin/XRCamera/controllers, and world-space SubViewport panel.
-- Dashboard owns searching and discipline filtering across the mission catalogue.
-- MissionDefinition carries metadata, evidence labels, source labels and parameter schemas.
-- LabEnvironment creates the common apparatus stage and delegates domain-specific scene construction to EvidenceApparatus.
-- ExperimentHUD handles validated parameter controls, hypothesis lock, run, capsule import/export, result metrics and assumptions.
-- ExperimentChart draws calculated and reference series in separate panels, including source scatter points and source-reported standard-deviation bars.
-- ScienceAdapter owns calculations, filtering, data ingestion and output metadata; the renderer does not determine scientific values. Astronomy reads the dated NASA PSCompPars CSV snapshot; electrochemistry reads original source battery columns and rejects unavailable combinations.
-- CapsuleManager validates blind protocols, reads/writes local JSON, and compares common numeric metrics for independent replication.
-
-## Domain adapters
-
-| Mission ID | Domain | Primary result |
+| World ID | Learning goal | Primary 3D response |
 |---|---|---|
-| pendulum | Physics | AGM finite-amplitude period and RK4 motion; separate PASCO sensor data |
-| beam | Engineering | Euler–Bernoulli static deflection; separate cantilever acceleration evidence |
-| reaction_landscape | Chemistry | NIST acetaldehyde shock-tube Arrhenius expression and fit-derived table |
-| diffusion | Biophysics | Fickian concentration profile; separate Alexa 647 coefficient measurements |
-| climate_co2 | Climate science | NOAA monthly MLO and global marine-surface observation analysis |
-| earthquake_catalog | Geoscience | USGS ComCat-derived event filters, annual counts and global epicentres |
-| openflume_piv | Hydraulics | Brown University OpenFlume measured PIV profiles and reported standard deviations |
-| exoplanet_population | Astronomy | NASA PSCompPars population filters, radius/orbital-period scatter and 3D catalogue index |
-| battery_ocv | Electrochemistry | Measured OCV trace selector, opposite-conditioning comparison and source-derived voltage metrics |
+| `monsoon_city` | Understand urban rainfall, infiltration, drainage and storage | Schematic neighbourhood catchment and water-balance response |
+| `beam` | Understand how span, load and stiffness affect bending | Segmented I-section beam deflection |
+| `pendulum` | Understand swing period and finite-amplitude motion | Animated pendulum |
+| `diffusion` | Understand how concentration spreads over time | 3D concentration field in a chamber |
 
-## Headset rendering
+The four-world catalogue is defined in `scripts/catalog/mission_catalog.gd`. Supporting scenario presets are in `scripts/catalog/scenario_library.gd`.
 
-The dashboard and lab HUD are Control-based views. Desktop mode mounts them in a CanvasLayer; headset mode reparents the active view into a SubViewport shown on a world-space quad. Left/right XRController3D pointer rays map hits to viewport coordinates and inject input events. The apparatus remains a separate 3D scene.
+## Runtime flow
 
-## Offline and privacy
+```mermaid
+flowchart TD
+    A["AppRoot"] --> B["Learning hub / dashboard"]
+    B --> C["Four-world catalogue"]
+    C --> D["Learning world stage"]
+    D --> E["World-specific apparatus"]
+    D --> F["Experiment HUD"]
+    F --> G["Local science adapter"]
+    G --> E
+    F --> H["Three-question understanding check"]
+    H --> I["Local learning progress"]
+    B --> J["Device-local educator review"]
+```
 
-- No server, login or remote AI is required for the experiment workflow.
-- Source CSVs and scientific calculations run locally.
-- Blind capsules contain mission, numeric parameters, schema version and creation timestamp only.
-- No learner account identifier, location, remote telemetry or original prediction/outcome is embedded in a capsule.
+## Main code areas
 
-## Performance
+| Path | Responsibility |
+|---|---|
+| `scenes/app_root.tscn` | Application entry scene |
+| `scripts/app/app_root.gd` | App composition, world navigation and runtime setup |
+| `scripts/campus/` | Walkable learning hub and navigation |
+| `scripts/catalog/` | Curated world definitions and starting scenarios |
+| `scripts/lab/lab_environment.gd` | World stage, apparatus setup and visual response |
+| `scripts/lab/evidence_apparatus.gd` | Domain-specific 3D apparatus |
+| `scripts/lab/desktop_orbit_camera.gd` | Desktop orbit / inspection camera |
+| `scripts/science/science_adapter.gd` | Local calculations used by the learning worlds plus retained research engines |
+| `scripts/ui/` | Dashboard, controls, assessment and educator presentation |
+| `scripts/core/learning_progress.gd` | Device-local learning progress |
+| `scripts/xr/` | OpenXR session, UI pointer and teleport interaction |
+| `tests/` | Automated model, navigation, UI and screenshot checks |
 
-- Charts downsample high-volume source series for visualisation while retaining the original bundled source CSV for analysis/provenance.
-- The seismology globe uses a MultiMesh for event markers. The astronomy atlas uses actual archive records with explicitly schematic log-space placement; the electrochemistry stage displays all eight source cells and highlights the selected one.
-- Standalone XR is targeted with low-cost geometry and materials.
-- The Android Compatibility renderer is an initial platform preset, not a claim of universal headset compatibility. Validate on actual device.
+## Learning interaction
+
+1. Choose one of the four worlds.
+2. Explore the apparatus from the desktop or XR view.
+3. Change the conditions using the world controls.
+4. Run the local calculation.
+5. Observe the computed response in the 3D scene.
+6. Complete the three contextual understanding questions.
+7. Review saved progress in the local educator view.
+
+The 3D scene is driven by model outputs. It is a schematic educational representation, not a photogrammetry scan or professional digital twin.
+
+## Local data and privacy
+
+- The core learning loop does not require an account or cloud service.
+- Learning progress and educator review are device-local.
+- No named class roster, cross-device sync or remote teacher dashboard is implemented.
+- CI artifacts are stored by GitHub Actions; runtime learning progress is not uploaded by the app.
+
+## Research archive separation
+
+`data/experimental/` contains source datasets retained for internal science-engine tests and research implementations. A number of historical research engines remain in `science_adapter.gd`, but they are not selectable in the current four-world learner catalogue. Their source provenance and licence notes remain under `data/experimental/*/README.md` and in [OPEN_DATA_SOURCES.md](OPEN_DATA_SOURCES.md).
+
+## Rendering and XR
+
+- Desktop uses Godot Forward+.
+- Android uses the Compatibility renderer as a conservative starting point.
+- The Android export preset targets generic ARM64 OpenXR.
+- Passthrough is capability-gated and depends on device/runtime support.
+- The generic APK does not include a Quest/Pico vendor-specific passthrough integration.
+- No spatial anchors, room reconstruction or real-world occlusion are claimed.
+
+A successful Android export validates packaging and the OpenXR payload only. Physical headset comfort, controller behaviour and frame rate require device testing.

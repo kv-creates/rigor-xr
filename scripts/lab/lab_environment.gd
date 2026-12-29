@@ -2,6 +2,8 @@ extends Node3D
 class_name RigorLabEnvironment
 
 signal exit_requested
+signal ar_requested
+signal mastery_completed(mission_id: StringName, score: float, evidence: Dictionary)
 
 const HUDScript = preload("res://scripts/ui/experiment_hud.gd")
 const DesktopCameraScript = preload("res://scripts/lab/desktop_orbit_camera.gd")
@@ -18,11 +20,31 @@ var _science_adapter: RigorScienceAdapter
 var _prediction: Dictionary = {}
 var _file_dialog: FileDialog
 var _earthquake_globe: MeshInstance3D
+var _external_camera: Camera3D
+var _xr_enabled := false
+var _apparatus_root: Node3D
+var _room_shell: Node3D
+var _pendulum_rig: Node3D
+var _pendulum_period := 2.0
+var _pendulum_amplitude := 0.35
+var _visual_elapsed := 0.0
+var _reaction_light: OmniLight3D
+var _beam_segments: Array[Node3D] = []
+var _diffusion_particles: Array[MeshInstance3D] = []
+var _last_result: Dictionary = {}
+var _monsoon_water_surface: MeshInstance3D
+var _monsoon_storage_fill: MeshInstance3D
+var _monsoon_status_label: Label3D
+var _monsoon_rain_drops: Array[MeshInstance3D] = []
+var _monsoon_green_tiles: Array[MeshInstance3D] = []
+var _monsoon_rain_speed := 1.0
+var _surface_normal_texture: NoiseTexture2D
+var _surface_albedo_texture: NoiseTexture2D
+var _cinematic_environment: Environment
 
 
 func _ready() -> void:
     _build_lab()
-    _build_cameras()
 
     _hud_layer = CanvasLayer.new()
     _hud_layer.layer = 20
@@ -35,12 +57,32 @@ func _ready() -> void:
     _hud.run_requested.connect(_on_run_requested)
     _hud.export_protocol_requested.connect(_on_export_protocol_requested)
     _hud.import_protocol_requested.connect(_on_import_protocol_requested)
+    _hud.evidence_passport_requested.connect(_on_export_evidence_passport_requested)
+    _hud.mastery_completed.connect(func(mission_id: StringName, score: float, evidence: Dictionary) -> void: mastery_completed.emit(mission_id, score, evidence))
+    _hud.ar_requested.connect(func() -> void: ar_requested.emit())
     _science_adapter = ScienceAdapterScript.new() as RigorScienceAdapter
 
 
-func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
+func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null, desktop_camera: Camera3D = null) -> void:
     _mission = mission
+    _xr_enabled = xr_enabled
     _xr_ui_viewport = xr_ui_viewport
+    _external_camera = desktop_camera
+    _build_cameras(_external_camera)
+    if is_instance_valid(_desktop_camera):
+        match _mission.mission_id:
+            &"monsoon_city":
+                _desktop_camera.fov = 48.0
+                _desktop_camera.set_overview(Vector3(0.0, 0.75, -0.05), 8.4, 0.52, 0.12)
+            &"beam":
+                _desktop_camera.fov = 52.0
+                _desktop_camera.set_overview(Vector3(0.0, 1.32, -0.1), 5.1, 0.20, 0.0)
+            &"pendulum":
+                _desktop_camera.fov = 52.0
+                _desktop_camera.set_overview(Vector3(0.0, 1.55, -0.1), 5.1, 0.10, 0.0)
+            &"diffusion":
+                _desktop_camera.fov = 52.0
+                _desktop_camera.set_overview(Vector3(0.0, 1.55, -0.1), 5.0, 0.16, 0.0)
     if is_instance_valid(_hud):
         _hud.configure(_mission)
     if _file_dialog == null:
@@ -51,10 +93,15 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
 
 
 func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
+    _xr_enabled = enabled
     if xr_ui_viewport != null:
         _xr_ui_viewport = xr_ui_viewport
     if is_instance_valid(_desktop_camera):
         _desktop_camera.current = not enabled
+    elif is_instance_valid(_external_camera):
+        _external_camera.current = not enabled
+    elif is_instance_valid(_external_camera):
+        _external_camera.current = not enabled
     if not is_instance_valid(_hud):
         return
     _hud.set_desktop_layout(not enabled)
@@ -64,6 +111,51 @@ func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
     elif is_instance_valid(_hud_layer):
         _hud.reparent(_hud_layer)
         _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func set_ar_visual_mode(enabled: bool) -> void:
+    if is_instance_valid(_room_shell):
+        _room_shell.visible = not enabled
+    if is_instance_valid(_apparatus_root):
+        _apparatus_root.visible = true
+
+
+func get_interaction_prompt(target: Object) -> String:
+    if target is Node and (target as Node).has_meta("rigor_prompt"):
+        return str((target as Node).get_meta("rigor_prompt"))
+    return "EXPLORE THE 3D WORLD"
+
+
+func set_interaction_prompt(message: String) -> void:
+    if is_instance_valid(_hud):
+        _hud.show_notice(message if not message.is_empty() else "WORLD READY  /  EXPLORE THE 3D MODEL")
+
+
+func interact_with(target: Object) -> void:
+    if not (target is Node) or _mission == null:
+        return
+    var station := target as Node
+    var action := str(station.get_meta("rigor_station_action", ""))
+    match action:
+        "instrument":
+            _hud.show_station_sheet("Instrument console", "This station controls the active scientific instrument.\n\n1. Choose a condition from the scenario deck or adjust the parameter controls.\n2. Inspect the apparatus and source label.\n3. Write a falsifiable prediction and lock it.\n4. Run the experiment. The physical visualisation responds to the returned scientific result.\n\nA model curve is not presented as a measured experiment.")
+        "evidence":
+            var details := "MISSION  /  " + _mission.title + "\n\nEVIDENCE CLASS  /  " + _mission.evidence_note + "\n\nSOURCE  /  " + _mission.source_label
+            if not _last_result.is_empty():
+                details += "\n\nLATEST RESULT  /  " + str(_last_result.get("summary", "No successful run recorded yet."))
+                var assumptions: Array = _last_result.get("assumptions", [])
+                if not assumptions.is_empty():
+                    details += "\n\nMODEL / DATA LIMITS"
+                    for item in assumptions:
+                        details += "\n• " + str(item)
+            _hud.show_station_sheet("Evidence archive", details)
+        "replication":
+            _hud.show_station_sheet("Replication vault", "RIGOR uses blind protocol capsules.\n\nEXPORT: saves the mission ID and parameter values, but deliberately excludes your prediction and result.\n\nIMPORT: loads those conditions into another copy of the lab. The receiving learner must make and lock an independent prediction before running.\n\nUse the Export blind protocol and Import blind protocol actions at the bottom of the experiment workspace.")
+        "calibration":
+            var scenario_text := "SCENARIO / CALIBRATION BAY\n\nChoose a named source-bounded scenario from the Scenario Deck. The deck is a quick way to set a different experimental condition; it is not a source of observations.\n\nChanging conditions clears the previous prediction and requires a new lock."
+            _hud.show_station_sheet("Calibration bay", scenario_text)
+        _:
+            _hud.show_station_sheet("Laboratory station", station.name)
 
 
 func _build_file_dialog() -> void:
@@ -76,75 +168,213 @@ func _build_file_dialog() -> void:
 
 
 func _build_lab() -> void:
-    var floor_material := _material(Color("#111D2D"), 0.95)
+    _room_shell = Node3D.new()
+    _room_shell.name = "SpatialLearningStage"
+    add_child(_room_shell)
+
+    _apparatus_root = Node3D.new()
+    _apparatus_root.name = "ExperimentApparatus"
+    add_child(_apparatus_root)
+
+    # A walkable industrial floor is retained for desktop movement and XR teleport.
+    var floor_body := StaticBody3D.new()
+    floor_body.name = "WalkableLearningFloor"
+    floor_body.position = Vector3(0.0, -0.10, 0.0)
+    floor_body.collision_layer = 1
+    floor_body.collision_mask = 1
+    floor_body.add_to_group("rigor_teleportable")
     var floor := MeshInstance3D.new()
+    floor.name = "RoughConcreteFloor"
     var floor_mesh := BoxMesh.new()
-    floor_mesh.size = Vector3(14.0, 0.12, 14.0)
+    floor_mesh.size = Vector3(15.0, 0.20, 15.0)
     floor.mesh = floor_mesh
-    floor.material_override = floor_material
-    floor.position = Vector3(0.0, -0.12, 0.0)
-    add_child(floor)
+    floor.material_override = _material(Color("#303337"), 0.96)
+    floor_body.add_child(floor)
+    var floor_collision := CollisionShape3D.new()
+    floor_collision.name = "FloorCollision"
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(15.0, 0.20, 15.0)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    _room_shell.add_child(floor_body)
 
-    var grid_material := _material(Color("#24364B"), 0.82)
-    for index in range(-6, 7):
-        var x_line := MeshInstance3D.new()
-        var x_mesh := BoxMesh.new()
-        x_mesh.size = Vector3(0.008, 0.003, 12.0)
-        x_line.mesh = x_mesh
-        x_line.material_override = grid_material
-        x_line.position = Vector3(float(index), -0.057, 0.0)
-        add_child(x_line)
-        var z_line := MeshInstance3D.new()
-        var z_mesh := BoxMesh.new()
-        z_mesh.size = Vector3(12.0, 0.003, 0.008)
-        z_line.mesh = z_mesh
-        z_line.material_override = grid_material
-        z_line.position = Vector3(0.0, -0.056, float(index))
-        add_child(z_line)
+    # Low-key service-bay architecture: concrete, ribbed steel, conduits and gantries.
+    var back_wall := MeshInstance3D.new()
+    back_wall.name = "IndustrialBackWall"
+    var back_mesh := BoxMesh.new()
+    back_mesh.size = Vector3(14.0, 7.2, 0.24)
+    back_wall.mesh = back_mesh
+    back_wall.position = Vector3(0.0, 3.5, -7.0)
+    back_wall.material_override = _material(Color("#20282B"), 0.94)
+    _room_shell.add_child(back_wall)
 
-    _add_box(Vector3(3.8, 0.14, 1.55), Vector3(0.0, 0.78, 0.0), Color("#26394D"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(-1.65, 0.38, -0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(1.65, 0.38, -0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(-1.65, 0.38, 0.62), Color("#1A293B"))
-    _add_box(Vector3(0.12, 0.72, 0.12), Vector3(1.65, 0.38, 0.62), Color("#1A293B"))
+    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(-7.0, 3.35, 0.0), _material(Color("#1B2428"), 0.96), "LeftConcreteReturn")
+    _add_stage_box(Vector3(0.22, 6.9, 14.0), Vector3(7.0, 3.35, 0.0), _material(Color("#1B2428"), 0.96), "RightConcreteReturn")
 
-    var pedestal := MeshInstance3D.new()
-    var pedestal_mesh := CylinderMesh.new()
-    pedestal_mesh.top_radius = 0.72
-    pedestal_mesh.bottom_radius = 0.78
-    pedestal_mesh.height = 0.2
-    pedestal.mesh = pedestal_mesh
-    pedestal.material_override = _material(Color("#304A60"), 0.55)
-    pedestal.position = Vector3(0.0, 0.96, -0.1)
-    add_child(pedestal)
+    for index in range(8):
+        var rib_x := -6.15 + float(index) * 1.75
+        _add_stage_box(Vector3(0.10, 6.5, 0.08), Vector3(rib_x, 3.4, -6.82), _material(Color("#526067"), 0.72), "BackWallRib_%02d" % index)
+        _add_stage_box(Vector3(0.08, 6.2, 0.10), Vector3(rib_x, 3.25, -6.65), _material(Color("#131C20"), 0.9), "ShadowChannel_%02d" % index)
 
-    var accent_light := OmniLight3D.new()
-    accent_light.position = Vector3(0.0, 2.6, -0.1)
-    accent_light.light_color = Color("#66D9E8")
-    accent_light.light_energy = 0.55
-    accent_light.omni_range = 4.0
-    add_child(accent_light)
+    # Overhead I-beams and cross-bracing establish a believable room scale.
+    for beam_index in range(4):
+        var beam_z := -5.6 + float(beam_index) * 3.15
+        _add_stage_box(Vector3(14.2, 0.20, 0.22), Vector3(0.0, 6.35, beam_z), _material(Color("#303B3F"), 0.74), "CeilingGirder_%02d" % beam_index)
+        _add_stage_box(Vector3(0.18, 0.95, 0.18), Vector3(-6.1, 5.75, beam_z), _material(Color("#59686B"), 0.64), "GantryColumn_L_%02d" % beam_index)
+        _add_stage_box(Vector3(0.18, 0.95, 0.18), Vector3(6.1, 5.75, beam_z), _material(Color("#59686B"), 0.64), "GantryColumn_R_%02d" % beam_index)
 
-    var title := Label3D.new()
-    title.name = "LabSignage"
-    title.text = "RIGOR  /  EXPERIMENT STAGE"
-    title.font_size = 32
-    title.pixel_size = 0.006
-    title.modulate = Color("#B9D7E9")
-    title.position = Vector3(0.0, 2.75, -2.0)
-    add_child(title)
-    var note := Label3D.new()
-    note.name = "SchematicNote"
-    note.text = "SCHEMATIC VIEW  /  NOT TO SCALE"
-    note.font_size = 18
-    note.pixel_size = 0.005
-    note.modulate = Color("#8FA8BD")
-    note.position = Vector3(0.0, 2.43, -2.0)
-    add_child(note)
+    # Electrical conduit, pipe runs and wall-mounted service boxes.
+    _add_stage_box(Vector3(13.6, 0.10, 0.12), Vector3(0.0, 5.55, -6.55), _material(Color("#64706A"), 0.48), "BackWallConduit")
+    _add_stage_box(Vector3(0.10, 0.10, 12.8), Vector3(-6.75, 5.55, 0.0), _material(Color("#6A756F"), 0.46), "LeftWallConduit")
+    _add_stage_box(Vector3(0.10, 0.10, 12.8), Vector3(6.75, 5.55, 0.0), _material(Color("#59676A"), 0.52), "RightWallConduit")
+    for box_index in range(3):
+        _add_stage_box(Vector3(0.48, 0.68, 0.22), Vector3(-6.82, 1.4 + float(box_index) * 1.45, -3.7 + float(box_index) * 2.4), _material(Color("#303B3D"), 0.82), "ServiceCabinet_%02d" % box_index)
+        _add_stage_box(Vector3(0.02, 0.36, 0.035), Vector3(-6.70, 1.4 + float(box_index) * 1.45, -3.7 + float(box_index) * 2.4), _material(Color("#D5A65F"), 0.42, 0.12), "CabinetStatus_%02d" % box_index)
+
+    # Floor expansion joints, drain channels and worn safety markings.
+    for index in range(-5, 6):
+        _add_stage_box(Vector3(0.018, 0.004, 13.8), Vector3(float(index) * 1.25, 0.006, 0.0), _material(Color("#12191D"), 0.98), "FloorJointV_%02d" % (index + 5))
+    for index in range(6):
+        _add_stage_box(Vector3(13.5, 0.004, 0.018), Vector3(0.0, 0.006, -5.2 + float(index) * 2.05), _material(Color("#151C20"), 0.98), "FloorJointH_%02d" % index)
+
+    # Industrial plinth with a subdued brass edge; the ring remains a QA landmark.
+    var plinth := MeshInstance3D.new()
+    plinth.name = "ApparatusRevealPlinth"
+    var plinth_mesh := BoxMesh.new()
+    plinth_mesh.size = Vector3(8.15, 0.12, 6.05)
+    plinth.mesh = plinth_mesh
+    plinth.material_override = _material(Color("#41484A"), 0.86)
+    plinth.position = Vector3(0.0, 0.03, 0.0)
+    _room_shell.add_child(plinth)
+
+    _add_stage_box(Vector3(8.0, 0.035, 0.06), Vector3(0.0, 0.11, 3.01), _material(Color("#B28D5C"), 0.56, 0.03), "PlinthFrontTrim")
+    _add_stage_box(Vector3(8.0, 0.035, 0.06), Vector3(0.0, 0.11, -3.01), _material(Color("#7D8A86"), 0.60), "PlinthRearTrim")
+    for side in [-1.0, 1.0]:
+        _add_stage_box(Vector3(0.06, 0.035, 6.0), Vector3(side * 4.05, 0.11, 0.0), _material(Color("#697774"), 0.56), "PlinthSideTrim_%s" % str(side))
+        for bolt_index in range(5):
+            var bolt_x: float = side * 3.85
+            var bolt_z: float = -2.3 + float(bolt_index) * 1.15
+            var bolt := MeshInstance3D.new()
+            var bolt_mesh := CylinderMesh.new()
+            bolt_mesh.top_radius = 0.035
+            bolt_mesh.bottom_radius = 0.035
+            bolt_mesh.height = 0.018
+            bolt.mesh = bolt_mesh
+            bolt.material_override = _material(Color("#C2B08C"), 0.34, 0.04)
+            bolt.position = Vector3(bolt_x, 0.105, bolt_z)
+            _room_shell.add_child(bolt)
+
+    var ring := MeshInstance3D.new()
+    ring.name = "PlinthAccentRing"
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 3.96
+    ring_mesh.outer_radius = 4.0
+    ring_mesh.rings = 96
+    ring_mesh.ring_segments = 12
+    ring.mesh = ring_mesh
+    ring.material_override = _material(Color("#B58F5B"), 0.42, 0.12)
+    ring.position = Vector3(0.0, 0.102, 0.0)
+    _room_shell.add_child(ring)
+
+    # Hazard paint and puddled concrete provide scale cues without a graph-like grid.
+    for stripe_index in range(18):
+        var stripe_x := -3.72 + float(stripe_index) * 0.44
+        _add_stage_box(Vector3(0.20, 0.012, 0.055), Vector3(stripe_x, 0.105, 2.92), _material(Color("#C59A57") if stripe_index % 2 == 0 else Color("#20292D"), 0.86), "HazardStripe_%02d" % stripe_index)
+    for puddle_index in range(7):
+        var puddle := MeshInstance3D.new()
+        var puddle_mesh := CylinderMesh.new()
+        puddle_mesh.top_radius = 0.22 + float(puddle_index % 3) * 0.11
+        puddle_mesh.bottom_radius = puddle_mesh.top_radius
+        puddle_mesh.height = 0.006
+        puddle_mesh.radial_segments = 18
+        puddle.mesh = puddle_mesh
+        puddle.material_override = _material(Color("#253F48"), 0.18, 0.035)
+        puddle.position = Vector3(-5.4 + float(puddle_index) * 1.72, 0.009, 4.5 if puddle_index % 2 == 0 else -4.6)
+        _room_shell.add_child(puddle)
+
+    # Key and cool fill keep object silhouettes readable. These nodes retain
+    # their stable names for automated scene checks.
+    var key := SpotLight3D.new()
+    key.name = "LargeSoftboxKey"
+    key.position = Vector3(-3.7, 5.7, 3.2)
+    key.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+    key.light_color = Color("#E7C18A")
+    key.light_energy = 1.55
+    key.spot_range = 14.0
+    key.spot_angle = 70.0
+    key.shadow_enabled = true
+    key.shadow_blur = 1.5
+    add_child(key)
+
+    var fill := SpotLight3D.new()
+    fill.name = "CoolSoftboxFill"
+    fill.position = Vector3(4.0, 5.2, 1.2)
+    fill.rotation_degrees = Vector3(-54.0, 28.0, 0.0)
+    fill.light_color = Color("#91BFC2")
+    fill.light_energy = 0.58
+    fill.spot_range = 12.0
+    fill.spot_angle = 74.0
+    fill.shadow_enabled = false
+    add_child(fill)
+
+    var rim := OmniLight3D.new()
+    rim.name = "StageRimLight"
+    rim.position = Vector3(0.0, 3.7, -5.7)
+    rim.light_color = Color("#8ABDB8")
+    rim.light_energy = 0.62
+    rim.omni_range = 11.0
+    add_child(rim)
+
+    var practical := OmniLight3D.new()
+    practical.name = "AmberPracticalLight"
+    practical.position = Vector3(-5.8, 4.2, -5.8)
+    practical.light_color = Color("#E8B879")
+    practical.light_energy = 0.72
+    practical.omni_range = 5.0
+    add_child(practical)
+
+    # Caged wall lamps and hanging service lights.
+    for lamp_index in range(4):
+        var lamp_x := -4.9 + float(lamp_index) * 3.25
+        _add_stage_box(Vector3(0.46, 0.08, 0.12), Vector3(lamp_x, 5.96, -6.56), _material(Color("#8C9690"), 0.55), "CagedLightHousing_%02d" % lamp_index)
+        _add_stage_box(Vector3(0.30, 0.035, 0.07), Vector3(lamp_x, 5.90, -6.50), _material(Color("#D9B77B"), 0.28, 0.45), "CagedLightLens_%02d" % lamp_index)
+        for guard_index in range(4):
+            _add_stage_box(Vector3(0.018, 0.20, 0.018), Vector3(lamp_x - 0.18 + float(guard_index) * 0.12, 5.92, -6.43), _material(Color("#49565A"), 0.54), "LampGuard_%02d_%02d" % [lamp_index, guard_index])
+
+    _add_stage_box(Vector3(0.12, 0.10, 8.0), Vector3(-6.7, 5.55, 0.0), _material(Color("#6C7974"), 0.54), "LeftServicePipe")
+    _add_stage_box(Vector3(0.12, 0.10, 8.0), Vector3(6.7, 5.55, 0.0), _material(Color("#69767A"), 0.50), "RightServicePipe")
+
+func _add_stage_box(size: Vector3, position: Vector3, material: StandardMaterial3D, node_name: String = "") -> void:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name if not node_name.is_empty() else "StageDetail"
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    instance.mesh = mesh
+    instance.material_override = material
+    instance.position = position
+    _room_shell.add_child(instance)
+
+func _add_shell_box(size: Vector3, position: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.position = position
+    body.collision_layer = 1
+    body.collision_mask = 1
+    var instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    instance.mesh = mesh
+    instance.material_override = _material(color, 0.72)
+    body.add_child(instance)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    _room_shell.add_child(body)
 
 
 func _build_mission_apparatus() -> void:
-    if _mission == null:
+    if _mission == null or _apparatus_root == null:
         return
     match _mission.mission_id:
         &"pendulum":
@@ -156,22 +386,370 @@ func _build_mission_apparatus() -> void:
         &"diffusion":
             _build_diffusion_apparatus()
         &"climate_co2":
-            EvidenceApparatusScript.build_climate(self)
+            EvidenceApparatusScript.build_climate(_apparatus_root)
         &"earthquake_catalog":
-            _earthquake_globe = EvidenceApparatusScript.build_earthquake(self)
+            _earthquake_globe = EvidenceApparatusScript.build_earthquake(_apparatus_root)
         &"openflume_piv":
             var piv_defaults := _default_mission_parameters()
-            EvidenceApparatusScript.build_hydraulics(self, int(round(float(piv_defaults.get("gate_condition_code", 22.0)))))
+            EvidenceApparatusScript.build_hydraulics(_apparatus_root, int(round(float(piv_defaults.get("gate_condition_code", 22.0)))))
         &"exoplanet_population":
             var planet_defaults := _default_mission_parameters()
             var planet_result := _science_adapter.run_experiment(_mission.mission_id, planet_defaults)
             if str(planet_result.get("status", "")) == "ok":
-                EvidenceApparatusScript.build_exoplanet_atlas(self, planet_result.get("visualization_planets", []))
+                EvidenceApparatusScript.build_exoplanet_atlas(_apparatus_root, planet_result.get("visualization_planets", []))
         &"battery_ocv":
             var battery_defaults := _default_mission_parameters()
             var battery_result := _science_adapter.run_experiment(_mission.mission_id, battery_defaults)
             if str(battery_result.get("status", "")) == "ok":
-                EvidenceApparatusScript.build_battery_array(self, int(battery_result.get("visualization_battery_index", 1)))
+                EvidenceApparatusScript.build_battery_array(_apparatus_root, int(battery_result.get("visualization_battery_index", 1)))
+        &"monsoon_city":
+            _build_monsoon_city_apparatus()
+
+
+func _build_monsoon_city_apparatus() -> void:
+    # A hand-built schematic city block gives the model a spatial home without
+    # suggesting that its geometry comes from a surveyed neighbourhood.
+    _add_box(Vector3(6.48, 0.22, 4.50), Vector3(0.0, -0.10, -0.05), Color("#172D38"))
+    _add_box(Vector3(6.32, 0.12, 4.34), Vector3(0.0, 0.05, -0.05), Color("#77817B"))
+    _add_box(Vector3(6.2, 0.16, 4.25), Vector3(0.0, 0.14, -0.05), Color("#314A4B"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, -2.18), Color("#5D9F8A"))
+    _add_box(Vector3(6.24, 0.07, 0.07), Vector3(0.0, 0.25, 2.08), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(-3.08, 0.25, -0.05), Color("#5D9F8A"))
+    _add_box(Vector3(0.07, 0.07, 4.20), Vector3(3.08, 0.25, -0.05), Color("#5D9F8A"))
+    _add_box(Vector3(6.15, 0.055, 0.58), Vector3(0.0, 0.19, 0.0), Color("#3A4546"))
+    _add_box(Vector3(0.58, 0.055, 4.1), Vector3(0.0, 0.20, -0.05), Color("#293D4A"))
+    _add_box(Vector3(0.07, 0.025, 4.0), Vector3(-0.37, 0.23, -0.05), Color("#E2DDD0"))
+    _add_box(Vector3(0.07, 0.025, 4.0), Vector3(0.37, 0.23, -0.05), Color("#B6A987"))
+    _add_box(Vector3(6.0, 0.025, 0.045), Vector3(0.0, 0.23, 0.0), Color("#B6A987"))
+
+    var block_positions := [
+        Vector3(-1.95, 0.0, -1.25), Vector3(0.0, 0.0, -1.25), Vector3(1.95, 0.0, -1.25),
+        Vector3(-1.95, 0.0, 1.20), Vector3(0.0, 0.0, 1.20), Vector3(1.95, 0.0, 1.20)
+    ]
+    var building_heights := [1.45, 2.05, 1.62, 1.92, 1.38, 2.25]
+    var building_colours := [Color("#6D7471"), Color("#59676C"), Color("#8A7966"), Color("#536367"), Color("#77766D"), Color("#56666A")]
+    for index in range(block_positions.size()):
+        var centre: Vector3 = block_positions[index]
+        var height := float(building_heights[index])
+        var size := Vector3(1.12, height, 0.82)
+        _add_box(size, centre + Vector3(0.0, 0.25 + height * 0.5, 0.0), building_colours[index])
+        _add_box(Vector3(1.16, 0.055, 0.82), centre + Vector3(0.0, 0.28 + height, 0.0), Color("#46534B"))
+        _add_box(Vector3(0.78, 0.035, 0.055), centre + Vector3(0.0, 0.47, 0.405), Color("#C4C9C3"))
+        _add_box(Vector3(0.055, 0.31, 0.035), centre + Vector3(-0.36, 0.47, 0.41), Color("#D0D9D8"))
+        # Glazed windows, lintels and doors make each building readable at
+        # learner scale instead of leaving the city as untextured primitives.
+        var floor_count := maxi(1, floori(height / 0.25))
+        for floor_index in range(floor_count):
+            var window_y := 0.48 + float(floor_index) * 0.23
+            for window_index in range(2):
+                var window_x := -0.27 + float(window_index) * 0.54
+                _add_box(Vector3(0.19, 0.135, 0.028), centre + Vector3(window_x, window_y, 0.416), Color("#B28A5D") if (index + floor_index + window_index) % 4 == 0 else Color("#29414B"))
+                _add_box(Vector3(0.22, 0.018, 0.035), centre + Vector3(window_x, window_y + 0.078, 0.428), Color("#D6D8CE"))
+                _add_box(Vector3(0.19, 0.135, 0.028), centre + Vector3(window_x, window_y, -0.416), Color("#426574"))
+                _add_box(Vector3(0.22, 0.018, 0.035), centre + Vector3(window_x, window_y + 0.078, -0.428), Color("#D6D8CE"))
+                _add_box(Vector3(0.028, 0.135, 0.19), centre + Vector3(-0.574, window_y, -0.15 + float(window_index) * 0.30), Color("#426574"))
+                _add_box(Vector3(0.035, 0.018, 0.22), centre + Vector3(-0.588, window_y + 0.078, -0.15 + float(window_index) * 0.30), Color("#D6D8CE"))
+                _add_box(Vector3(0.028, 0.135, 0.19), centre + Vector3(0.574, window_y, -0.15 + float(window_index) * 0.30), Color("#426574"))
+        _add_box(Vector3(0.20, 0.29, 0.035), centre + Vector3(0.40, 0.395, 0.416), Color("#39494A"))
+        # Concrete sills, shallow balconies and metal guard rails add a lived-in street scale.
+        for balcony_floor in range(1, maxi(2, floor_count), 2):
+            var balcony_y := 0.38 + float(balcony_floor) * 0.23
+            _add_box(Vector3(0.70, 0.035, 0.20), centre + Vector3(-0.02, balcony_y, 0.52), Color("#555E5D"))
+            _add_box(Vector3(0.70, 0.025, 0.025), centre + Vector3(-0.02, balcony_y + 0.24, 0.62), Color("#A0A49A"))
+            _add_box(Vector3(0.025, 0.25, 0.025), centre + Vector3(-0.34, balcony_y + 0.12, 0.62), Color("#7F8985"))
+            _add_box(Vector3(0.025, 0.25, 0.025), centre + Vector3(0.30, balcony_y + 0.12, 0.62), Color("#7F8985"))
+        # External AC condenser, drain pipe and service bracket.
+        _add_box(Vector3(0.28, 0.16, 0.18), centre + Vector3(0.42, 0.75, -0.52), Color("#87918A"))
+        _add_box(Vector3(0.035, height * 0.72, 0.045), centre + Vector3(-0.48, 0.25 + height * 0.45, 0.44), Color("#6F7770"))
+        _add_box(Vector3(0.28, 0.045, 0.22), centre + Vector3(-0.30, 0.31 + height, -0.16), Color("#596B76"))
+        if index % 2 == 0:
+            _add_box(Vector3(0.38, 0.035, 0.28), centre + Vector3(0.28, 0.31 + height, -0.12), Color("#263E49"))
+            _add_box(Vector3(0.23, 0.18, 0.20), centre + Vector3(-0.34, 0.39 + height, -0.20), Color("#667879"))
+            _add_box(Vector3(0.16, 0.045, 0.18), centre + Vector3(-0.34, 0.505 + height, -0.20), Color("#BAC5BC"))
+            for panel_index in range(2):
+                var solar := MeshInstance3D.new()
+                var solar_mesh := BoxMesh.new()
+                solar_mesh.size = Vector3(0.24, 0.025, 0.16)
+                solar.mesh = solar_mesh
+                solar.material_override = _material(Color("#345A69"), 0.26, 0.02)
+                solar.position = centre + Vector3(0.12 + float(panel_index) * 0.28, 0.34 + height, 0.20)
+                solar.rotation_degrees.x = -8.0
+                _apparatus_root.add_child(solar)
+
+
+        # Roof tanks, vent stacks and cable brackets break the toy-block silhouette.
+        var rooftop_tank := MeshInstance3D.new()
+        rooftop_tank.name = "RooftopWaterTank_%02d" % index
+        var rooftop_tank_mesh := CylinderMesh.new()
+        rooftop_tank_mesh.top_radius = 0.16
+        rooftop_tank_mesh.bottom_radius = 0.16
+        rooftop_tank_mesh.height = 0.25
+        rooftop_tank_mesh.radial_segments = 10
+        rooftop_tank.mesh = rooftop_tank_mesh
+        rooftop_tank.material_override = _material(Color("#465B60"), 0.72)
+        rooftop_tank.position = centre + Vector3(0.30, 0.31 + height + 0.15, -0.20)
+        _apparatus_root.add_child(rooftop_tank)
+        _add_box(Vector3(0.22, 0.18, 0.18), centre + Vector3(-0.30, 0.37 + height, -0.19), Color("#38484B"))
+        for pipe_side in [-1.0, 1.0]:
+            _add_box(Vector3(0.025, 0.35, 0.025), centre + Vector3(pipe_side * 0.50, 0.40, -0.43), Color("#9A9A86"))
+
+    # Pedestrian crossings and linear drainage grates make the block legible.
+    for stripe in range(6):
+        var stripe_x := -0.25 + float(stripe) * 0.10
+        _add_box(Vector3(0.055, 0.018, 0.34), Vector3(stripe_x, 0.258, 0.0), Color("#D4D2C7"))
+    for drain_x in [-2.55, -1.45, 1.45, 2.55]:
+        _add_box(Vector3(0.30, 0.022, 0.07), Vector3(drain_x, 0.265, 0.34), Color("#263D46"))
+        for bar_index in range(4):
+            _add_box(Vector3(0.018, 0.024, 0.065), Vector3(drain_x - 0.11 + float(bar_index) * 0.07, 0.278, 0.34), Color("#94A6AA"))
+
+    # Low-poly street trees: trunks, faceted crowns and rain-garden edging.
+    for tree_position in [Vector3(-2.7, 0.35, 0.35), Vector3(2.72, 0.35, -0.25), Vector3(-0.92, 0.35, 1.78), Vector3(0.92, 0.35, -1.86)]:
+        _add_box(Vector3(0.14, 0.70, 0.14), tree_position + Vector3(0.0, 0.32, 0.0), Color("#665647"))
+        for crown_index in range(3):
+            var crown := MeshInstance3D.new()
+            var crown_mesh := CylinderMesh.new()
+            crown_mesh.top_radius = 0.015
+            crown_mesh.bottom_radius = 0.30 - float(crown_index) * 0.045
+            crown_mesh.height = 0.42
+            crown_mesh.radial_segments = 7
+            crown.mesh = crown_mesh
+            crown.material_override = _material(Color("#375D49").lightened(float(crown_index) * 0.08), 0.88)
+            crown.position = tree_position + Vector3(0.0, 0.70 + float(crown_index) * 0.25, 0.0)
+            _apparatus_root.add_child(crown)
+
+    _add_box(Vector3(0.62, 0.06, 0.9), Vector3(-2.75, 0.27, -1.35), Color("#5A9E7F"))
+    _add_box(Vector3(0.62, 0.06, 0.9), Vector3(2.75, 0.27, 1.30), Color("#5A9E7F"))
+    _add_box(Vector3(0.88, 0.12, 0.42), Vector3(-2.0, 0.28, 1.95), Color("#377F82"))
+    _add_box(Vector3(0.88, 0.12, 0.42), Vector3(2.0, 0.28, -2.00), Color("#377F82"))
+
+    # Small street furniture gives the neighbourhood recognisable scale.
+    _build_city_vehicle(Vector3(-2.05, 0.27, -0.02), 0.0, Color("#B56D4F"))
+    _build_city_vehicle(Vector3(2.05, 0.27, 0.02), PI, Color("#617D83"))
+    _build_city_vehicle(Vector3(0.02, 0.27, 1.45), PI * 0.5, Color("#B7B3A1"))
+    for lamp_position in [Vector3(-2.90, 0.25, -1.82), Vector3(2.90, 0.25, -1.82), Vector3(-2.90, 0.25, 1.82), Vector3(2.90, 0.25, 1.82)]:
+        _build_city_lamp(lamp_position)
+
+
+    # Utility covers, curb stones and loading-bay bollards give the block street-level scale.
+    for cover_index in range(5):
+        var cover_x := -2.45 + float(cover_index) * 1.22
+        var cover := MeshInstance3D.new()
+        var cover_mesh := CylinderMesh.new()
+        cover_mesh.top_radius = 0.105
+        cover_mesh.bottom_radius = 0.105
+        cover_mesh.height = 0.018
+        cover_mesh.radial_segments = 12
+        cover.mesh = cover_mesh
+        cover.material_override = _material(Color("#59666A"), 0.68)
+        cover.position = Vector3(cover_x, 0.292, 0.70)
+        _apparatus_root.add_child(cover)
+    for bollard_position in [Vector3(-3.0, 0.32, 1.0), Vector3(3.0, 0.32, -1.0), Vector3(-3.0, 0.32, -1.0), Vector3(3.0, 0.32, 1.0)]:
+        _add_box(Vector3(0.09, 0.42, 0.09), bollard_position, Color("#59625D"))
+        _add_box(Vector3(0.11, 0.06, 0.11), bollard_position + Vector3(0.0, 0.16, 0.0), Color("#C39A60"))
+    # Roof-to-roof utility wires, held above the street on insulators.
+    _add_segment(Vector3(-2.9, 2.85, -1.55), Vector3(2.9, 3.15, -1.55), 0.018, Color("#252D31"))
+    _add_segment(Vector3(-2.9, 2.72, 1.50), Vector3(2.9, 2.95, 1.50), 0.015, Color("#323D41"))
+
+    # A small bus-stop canopy and benches turn the empty verge into a place
+    # learners recognise, while rain-garden beds make interventions tangible.
+    _add_box(Vector3(0.72, 0.045, 0.28), Vector3(-2.65, 1.02, 1.72), Color("#566A6A"))
+    _add_box(Vector3(0.055, 0.72, 0.055), Vector3(-2.92, 0.65, 1.72), Color("#8B9690"))
+    _add_box(Vector3(0.055, 0.72, 0.055), Vector3(-2.38, 0.65, 1.72), Color("#8B9690"))
+    _add_box(Vector3(0.54, 0.10, 0.15), Vector3(-2.65, 0.43, 1.87), Color("#B1A48A"))
+    _add_box(Vector3(0.56, 0.06, 0.12), Vector3(2.62, 0.39, -1.72), Color("#B49F7F"))
+    for grass_index in range(7):
+        var grass_x := -2.95 + float(grass_index) * 0.09
+        _add_segment(Vector3(grass_x, 0.34, 1.38), Vector3(grass_x + 0.035, 0.52 + float(grass_index % 3) * 0.05, 1.40), 0.018, Color("#7EA078"))
+
+    # Eight discrete verge plots turn the green-infrastructure control into a
+    # visible land-cover intervention rather than a purely numeric slider.
+    var green_plot_positions := [
+        Vector3(-0.92, 0.28, -1.25), Vector3(0.92, 0.28, -1.25),
+        Vector3(-0.92, 0.28, 1.20), Vector3(0.92, 0.28, 1.20),
+        Vector3(-2.72, 0.28, -0.45), Vector3(-2.72, 0.28, 0.45),
+        Vector3(2.72, 0.28, -0.45), Vector3(2.72, 0.28, 0.45)
+    ]
+    for tile_index in range(green_plot_positions.size()):
+        var tile := MeshInstance3D.new()
+        tile.name = "GreenInfrastructurePlot_%02d" % (tile_index + 1)
+        var tile_mesh := BoxMesh.new()
+        tile_mesh.size = Vector3(0.62, 0.075, 0.54)
+        tile.mesh = tile_mesh
+        tile.material_override = _material(Color("#3F9467"), 0.78)
+        tile.position = green_plot_positions[tile_index]
+        tile.visible = false
+        _apparatus_root.add_child(tile)
+        _monsoon_green_tiles.append(tile)
+        var planting := MeshInstance3D.new()
+        var planting_mesh := SphereMesh.new()
+        planting_mesh.radius = 0.15
+        planting_mesh.height = 0.30
+        planting.mesh = planting_mesh
+        planting.material_override = _material(Color("#9AD58C"), 0.5)
+        planting.position = tile.position + Vector3(0.0, 0.19, 0.0)
+        planting.visible = false
+        _apparatus_root.add_child(planting)
+        tile.set_meta("planting_node", planting)
+
+    var tank := MeshInstance3D.new()
+    tank.name = "DetentionStorageTank"
+    var tank_mesh := CylinderMesh.new()
+    tank_mesh.top_radius = 0.23
+    tank_mesh.bottom_radius = 0.23
+    tank_mesh.height = 0.66
+    tank.mesh = tank_mesh
+    tank.material_override = _material(Color("#6B8290"), 0.32)
+    tank.position = Vector3(2.72, 0.63, -1.9)
+    _apparatus_root.add_child(tank)
+    _monsoon_storage_fill = MeshInstance3D.new()
+    _monsoon_storage_fill.name = "StorageVolumeIndicator"
+    var fill_mesh := CylinderMesh.new()
+    fill_mesh.top_radius = 0.19
+    fill_mesh.bottom_radius = 0.19
+    fill_mesh.height = 0.48
+    _monsoon_storage_fill.mesh = fill_mesh
+    _monsoon_storage_fill.material_override = _material(Color("#55B9CF"), 0.28, 0.3)
+    _monsoon_storage_fill.position = Vector3(2.72, 0.43, -1.9)
+    _apparatus_root.add_child(_monsoon_storage_fill)
+
+    _monsoon_water_surface = MeshInstance3D.new()
+    _monsoon_water_surface.name = "ModelledStreetWater"
+    var water_mesh := BoxMesh.new()
+    water_mesh.size = Vector3(5.75, 0.035, 3.72)
+    _monsoon_water_surface.mesh = water_mesh
+    var water_material := _material(Color(0.18, 0.57, 0.75, 0.48), 0.18, 0.22)
+    water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    water_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    _monsoon_water_surface.material_override = water_material
+    _monsoon_water_surface.position = Vector3(0.0, 0.27, -0.05)
+    _monsoon_water_surface.visible = false
+    _apparatus_root.add_child(_monsoon_water_surface)
+
+    var title := Label3D.new()
+    title.text = "CITY UNDER RAIN  /  BUILD A FLOOD-READY BLOCK"
+    title.font_size = 20
+    title.pixel_size = 0.0042
+    title.modulate = Color("#8DE0CD")
+    title.position = Vector3(0.0, 3.08, -0.18)
+    _apparatus_root.add_child(title)
+    var subtitle := Label3D.new()
+    subtitle.text = "HOMES  ·  GREEN STREETS  ·  RAIN GARDENS  ·  WATER STORAGE"
+    subtitle.font_size = 11
+    subtitle.pixel_size = 0.004
+    subtitle.modulate = Color("#BED0D8")
+    subtitle.position = Vector3(0.0, 2.82, -0.18)
+    _apparatus_root.add_child(subtitle)
+    var controls_hint := Label3D.new()
+    controls_hint.text = "LOOK AROUND  /  CHANGE THE CONDITIONS  /  TRY AGAIN"
+    controls_hint.font_size = 10
+    controls_hint.pixel_size = 0.0038
+    controls_hint.modulate = Color("#AFC7D1")
+    controls_hint.position = Vector3(0.0, 2.58, -0.18)
+    _apparatus_root.add_child(controls_hint)
+
+    _monsoon_status_label = Label3D.new()
+    _monsoon_status_label.text = "READY FOR YOUR STORM DESIGN"
+    _monsoon_status_label.font_size = 12
+    _monsoon_status_label.pixel_size = 0.004
+    _monsoon_status_label.modulate = Color("#F0CD8A")
+    _monsoon_status_label.position = Vector3(0.0, 0.40, 2.15)
+    _apparatus_root.add_child(_monsoon_status_label)
+
+    var random_seed := 241
+    for index in range(28):
+        random_seed = int((random_seed * 1103515245 + 12345) & 0x7fffffff)
+        var x := -2.85 + float(random_seed % 570) / 100.0
+        random_seed = int((random_seed * 1103515245 + 12345) & 0x7fffffff)
+        var z := -2.05 + float(random_seed % 410) / 100.0
+        var drop := MeshInstance3D.new()
+        var drop_mesh := BoxMesh.new()
+        drop_mesh.size = Vector3(0.012, 0.11, 0.012)
+        drop.mesh = drop_mesh
+        drop.material_override = _material(Color("#75CDE4"), 0.24, 0.22)
+        drop.position = Vector3(x, 1.55 + float(index % 6) * 0.17, z)
+        _apparatus_root.add_child(drop)
+        _monsoon_rain_drops.append(drop)
+
+
+func _build_city_vehicle(position: Vector3, yaw: float, body_color: Color) -> void:
+    var vehicle := Node3D.new()
+    vehicle.name = "NeighbourhoodVehicle"
+    vehicle.position = position
+    vehicle.rotation.y = yaw
+    _apparatus_root.add_child(vehicle)
+
+    _add_vehicle_box(vehicle, Vector3(0.92, 0.20, 0.42), Vector3(0.0, 0.20, 0.0), body_color)
+    _add_vehicle_box(vehicle, Vector3(0.48, 0.18, 0.35), Vector3(-0.05, 0.37, 0.0), body_color.darkened(0.10))
+    _add_vehicle_box(vehicle, Vector3(0.38, 0.015, 0.32), Vector3(-0.06, 0.47, 0.0), body_color.lightened(0.08))
+    _add_vehicle_box(vehicle, Vector3(0.035, 0.18, 0.34), Vector3(0.19, 0.38, 0.0), Color("#1C2A30"))
+    _add_vehicle_box(vehicle, Vector3(0.08, 0.11, 0.026), Vector3(0.22, 0.37, -0.17), Color("#9CB4B0"))
+    _add_vehicle_box(vehicle, Vector3(0.08, 0.11, 0.026), Vector3(0.22, 0.37, 0.17), Color("#9CB4B0"))
+
+    # Front and rear bumpers, lamps and side trim.
+    _add_vehicle_box(vehicle, Vector3(0.045, 0.07, 0.46), Vector3(0.47, 0.18, 0.0), Color("#87908B"))
+    _add_vehicle_box(vehicle, Vector3(0.045, 0.07, 0.46), Vector3(-0.47, 0.18, 0.0), Color("#4B5558"))
+    for side in [-1.0, 1.0]:
+        _add_vehicle_box(vehicle, Vector3(0.025, 0.035, 0.09), Vector3(0.49, 0.23, side * 0.13), Color("#E7D4A0"))
+        _add_vehicle_box(vehicle, Vector3(0.025, 0.045, 0.09), Vector3(-0.49, 0.23, side * 0.13), Color("#A85143"))
+        _add_vehicle_box(vehicle, Vector3(0.54, 0.018, 0.025), Vector3(-0.02, 0.24, side * 0.216), Color("#6E7775"))
+        _add_vehicle_box(vehicle, Vector3(0.045, 0.025, 0.07), Vector3(0.12, 0.26, side * 0.235), Color("#C2B38F"))
+        var wheel_root := Node3D.new()
+        wheel_root.position = Vector3(-0.27, 0.13, side * 0.21)
+        vehicle.add_child(wheel_root)
+        var wheel := MeshInstance3D.new()
+        var wheel_mesh := CylinderMesh.new()
+        wheel_mesh.top_radius = 0.095
+        wheel_mesh.bottom_radius = 0.095
+        wheel_mesh.height = 0.06
+        wheel_mesh.radial_segments = 16
+        wheel.mesh = wheel_mesh
+        wheel.rotation_degrees.x = 90.0
+        wheel.material_override = _material(Color("#161C20"), 0.94)
+        wheel_root.add_child(wheel)
+        var hub := MeshInstance3D.new()
+        var hub_mesh := CylinderMesh.new()
+        hub_mesh.top_radius = 0.044
+        hub_mesh.bottom_radius = 0.044
+        hub_mesh.height = 0.065
+        hub.mesh = hub_mesh
+        hub.rotation_degrees.x = 90.0
+        hub.material_override = _material(Color("#A1A39A"), 0.32)
+        hub_root_position(hub, side)
+        wheel_root.add_child(hub)
+        var rear_wheel := wheel.duplicate() as MeshInstance3D
+        rear_wheel.position.x = 0.54
+        wheel_root.add_child(rear_wheel)
+        var rear_hub := hub.duplicate() as MeshInstance3D
+        rear_hub.position.x = 0.54
+        wheel_root.add_child(rear_hub)
+
+func _add_vehicle_box(parent: Node3D, size: Vector3, position: Vector3, color: Color) -> void:
+    var mesh_instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mesh_instance.mesh = mesh
+    mesh_instance.material_override = _material(color, 0.42)
+    mesh_instance.position = position
+    parent.add_child(mesh_instance)
+
+
+func hub_root_position(hub: MeshInstance3D, side: float) -> void:
+    hub.position = Vector3(0.0, 0.0, side * 0.006)
+
+
+func _build_city_lamp(position: Vector3) -> void:
+    _add_sphere(0.075, position + Vector3(0.0, 0.08, 0.0), Color("#545E5C"))
+    _add_segment(position + Vector3(0.0, 0.12, 0.0), position + Vector3(0.0, 1.48, 0.0), 0.045, Color("#606E69"))
+    _add_segment(position + Vector3(0.0, 1.46, 0.0), position + Vector3(0.22, 1.52, 0.0), 0.035, Color("#78837D"))
+    _add_box(Vector3(0.30, 0.065, 0.12), position + Vector3(0.18, 1.50, 0.0), Color("#4A5D5B"))
+    _add_box(Vector3(0.24, 0.018, 0.09), position + Vector3(0.18, 1.455, 0.0), Color("#F1E5BF"))
+    var lamp_light := OmniLight3D.new()
+    lamp_light.light_color = Color("#FFE3B2")
+    lamp_light.light_energy = 0.28
+    lamp_light.omni_range = 1.2
+    lamp_light.position = position + Vector3(0.18, 1.42, 0.0)
+    _apparatus_root.add_child(lamp_light)
 
 
 func _default_mission_parameters() -> Dictionary:
@@ -186,26 +764,271 @@ func _default_mission_parameters() -> Dictionary:
 
 
 func _build_pendulum_apparatus() -> void:
-    var frame_color := Color("#50677F")
-    _add_box(Vector3(1.9, 0.1, 0.12), Vector3(0.0, 2.38, -0.1), frame_color)
-    _add_box(Vector3(0.1, 1.35, 0.12), Vector3(-0.85, 1.7, -0.1), frame_color)
-    _add_box(Vector3(0.1, 1.35, 0.12), Vector3(0.85, 1.7, -0.1), frame_color)
-    var pivot := Vector3(0.0, 2.32, -0.08)
-    var bob := Vector3(0.34, 1.35, -0.08)
-    _add_segment(pivot, bob, 0.025, Color("#B4C5D5"))
-    _add_sphere(0.045, pivot, Color("#F1C47C"), 0.12)
-    _add_sphere(0.14, bob, Color("#66D9E8"), 0.35)
+    # Precision bench-mounted rig with a rigid frame, pivot housing and
+    # graduated angle reference. The bob and rod remain physically animated.
+    _add_box(Vector3(2.25, 0.18, 0.86), Vector3(0.0, 0.13, -0.08), Color("#3D4848"))
+    _add_box(Vector3(2.05, 0.06, 0.72), Vector3(0.0, 0.25, -0.08), Color("#66736E"))
+    var frame_color := Color("#87938E")
+    _add_box(Vector3(1.92, 0.14, 0.16), Vector3(0.0, 2.43, -0.18), frame_color)
+    _add_box(Vector3(0.13, 2.05, 0.14), Vector3(-0.84, 1.43, -0.18), frame_color)
+    _add_box(Vector3(0.13, 2.05, 0.14), Vector3(0.84, 1.43, -0.18), frame_color)
+    _add_box(Vector3(0.46, 0.10, 0.42), Vector3(-0.84, 0.30, -0.18), Color("#465453"))
+    _add_box(Vector3(0.46, 0.10, 0.42), Vector3(0.84, 0.30, -0.18), Color("#465453"))
+    _add_segment(Vector3(-0.84, 0.50, -0.18), Vector3(-0.55, 0.86, -0.18), 0.045, Color("#697975"))
+    _add_segment(Vector3(0.84, 0.50, -0.18), Vector3(0.55, 0.86, -0.18), 0.045, Color("#697975"))
+
+    # Bench feet, anchor bolts and a dark equipment plinth.
+    for foot_x in [-0.88, 0.88]:
+        _add_box(Vector3(0.34, 0.12, 0.48), Vector3(foot_x, 0.08, 0.26), Color("#252F33"))
+        for bolt_z in [-0.12, 0.12]:
+            _add_sphere(0.028, Vector3(foot_x, 0.15, 0.26 + bolt_z), Color("#C0AD83"))
+    _add_box(Vector3(1.78, 0.035, 0.05), Vector3(0.0, 0.34, 0.38), Color("#B18D5B"))
+    _add_box(Vector3(0.48, 0.18, 0.20), Vector3(0.0, 1.95, 0.13), Color("#344247"))
+    _add_box(Vector3(0.32, 0.035, 0.035), Vector3(0.0, 1.95, 0.245), Color("#C0B28E"))
+    _pendulum_rig = Node3D.new()
+    _pendulum_rig.name = "AnimatedPendulumRig"
+    _pendulum_rig.position = Vector3(0.0, 2.34, -0.08)
+    _apparatus_root.add_child(_pendulum_rig)
+
+    var pivot_housing := MeshInstance3D.new()
+    var housing_mesh := CylinderMesh.new()
+    housing_mesh.top_radius = 0.105
+    housing_mesh.bottom_radius = 0.105
+    housing_mesh.height = 0.18
+    pivot_housing.mesh = housing_mesh
+    pivot_housing.material_override = _material(Color("#A3ACA4"), 0.30)
+    pivot_housing.rotation_degrees.x = 90.0
+    pivot_housing.position = Vector3(0.0, 0.0, 0.02)
+    _pendulum_rig.add_child(pivot_housing)
+
+    var pivot := MeshInstance3D.new()
+    var pivot_mesh := SphereMesh.new()
+    pivot_mesh.radius = 0.065
+    pivot_mesh.height = 0.13
+    pivot.mesh = pivot_mesh
+    pivot.material_override = _material(Color("#E0B777"), 0.20, 0.18)
+    _pendulum_rig.add_child(pivot)
+
+    var rod := MeshInstance3D.new()
+    var rod_mesh := CylinderMesh.new()
+    rod_mesh.top_radius = 0.018
+    rod_mesh.bottom_radius = 0.024
+    rod_mesh.height = 1.0
+    rod.mesh = rod_mesh
+    rod.material_override = _material(Color("#C8D0C7"), 0.24)
+    rod.position = Vector3(0.0, -0.50, 0.0)
+    _pendulum_rig.add_child(rod)
+
+    var bob := MeshInstance3D.new()
+    var bob_mesh := SphereMesh.new()
+    bob_mesh.radius = 0.17
+    bob_mesh.height = 0.34
+    bob.mesh = bob_mesh
+    bob.material_override = _material(Color("#A9B7B1"), 0.18)
+    bob.position = Vector3(0.0, -1.0, 0.0)
+    _pendulum_rig.add_child(bob)
+
+    # A fixed degree guide is deliberately behind the moving rod so the
+    # learner can read angular displacement without leaving the 3D scene.
+    for tick in range(-8, 9):
+        var angle := deg_to_rad(float(tick) * 10.0)
+        var inner := Vector3(sin(angle) * 0.46, -cos(angle) * 0.46, -0.22)
+        var outer := Vector3(sin(angle) * 0.56, -cos(angle) * 0.56, -0.22)
+        var major := tick % 2 == 0
+        _add_segment(Vector3(inner.x, inner.y + 2.34, inner.z), Vector3(outer.x, outer.y + 2.34, outer.z), 0.014 if major else 0.008, Color("#B9C5B8") if major else Color("#7D8D87"))
+    _add_segment(Vector3(-0.62, 2.33, -0.24), Vector3(0.62, 2.33, -0.24), 0.012, Color("#71837C"))
 
 
 func _build_beam_apparatus() -> void:
-    _add_box(Vector3(2.45, 0.1, 0.22), Vector3(0.0, 1.32, -0.1), Color("#7D9BB4"))
-    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(-1.08, 1.13, -0.1), Color("#D7A968"))
-    _add_box(Vector3(0.2, 0.24, 0.34), Vector3(1.08, 1.13, -0.1), Color("#D7A968"))
-    _add_segment(Vector3(0.0, 1.9, -0.1), Vector3(0.0, 1.43, -0.1), 0.055, Color("#E5A36D"))
-    _add_sphere(0.09, Vector3(0.0, 1.98, -0.1), Color("#E5A36D"), 0.22)
+    # A full-width structural test rig: dark fabricated frame, bearing blocks,
+    # a segmented steel I-section, load hanger and a physical deflection scale.
+    _add_box(Vector3(3.35, 0.18, 0.90), Vector3(0.0, 0.13, -0.10), Color("#303C3E"))
+    _add_box(Vector3(3.12, 0.055, 0.74), Vector3(0.0, 0.245, -0.10), Color("#4A5958"))
+    _add_box(Vector3(3.02, 0.025, 0.035), Vector3(0.0, 0.285, 0.355), Color("#A27E56"))
+
+    for side in [-1.0, 1.0]:
+        var support_x: float = float(side) * 1.20
+        _add_box(Vector3(0.54, 0.13, 0.58), Vector3(support_x, 0.34, -0.10), Color("#465451"))
+        _add_box(Vector3(0.36, 0.34, 0.36), Vector3(support_x, 0.58, -0.10), Color("#697A74"))
+        _add_box(Vector3(0.48, 0.075, 0.42), Vector3(support_x, 0.79, -0.10), Color("#596C67"))
+        var roller := MeshInstance3D.new()
+        var roller_mesh := CylinderMesh.new()
+        roller_mesh.top_radius = 0.105
+        roller_mesh.bottom_radius = 0.105
+        roller_mesh.height = 0.34
+        roller.mesh = roller_mesh
+        roller.rotation_degrees.x = 90.0
+        roller.position = Vector3(support_x, 0.91, -0.10)
+        roller.material_override = _material(Color("#94A19A"), 0.24)
+        _apparatus_root.add_child(roller)
+        for bolt_side in [-1.0, 1.0]:
+            _add_sphere(0.034, Vector3(support_x + bolt_side * 0.16, 0.58, 0.085), Color("#C2B9A4"), 0.04)
+        _add_box(Vector3(0.62, 0.045, 0.66), Vector3(support_x, 0.25, -0.10), Color("#394847"))
+
+    _beam_segments.clear()
+    const SEGMENTS := 24
+    var segment_length := 2.4 / float(SEGMENTS)
+    for index in range(SEGMENTS):
+        var segment := Node3D.new()
+        segment.name = "DeflectingBeamSegment_%02d" % index
+        segment.position = Vector3(-1.2 + (float(index) + 0.5) * segment_length, 1.04, -0.10)
+        _apparatus_root.add_child(segment)
+
+        var web := MeshInstance3D.new()
+        web.name = "SteelWeb"
+        var web_mesh := BoxMesh.new()
+        web_mesh.size = Vector3(segment_length + 0.009, 0.095, 0.052)
+        web.mesh = web_mesh
+        web.material_override = _material(Color("#526B70"), 0.34)
+        segment.add_child(web)
+
+        var top_flange := MeshInstance3D.new()
+        top_flange.name = "TopFlange"
+        var top_mesh := BoxMesh.new()
+        top_mesh.size = Vector3(segment_length + 0.012, 0.026, 0.25)
+        top_flange.mesh = top_mesh
+        top_flange.material_override = _material(Color("#718A87"), 0.30)
+        top_flange.position.y = 0.058
+        segment.add_child(top_flange)
+
+        var bottom_flange := MeshInstance3D.new()
+        bottom_flange.name = "BottomFlange"
+        var bottom_mesh := BoxMesh.new()
+        bottom_mesh.size = Vector3(segment_length + 0.012, 0.026, 0.25)
+        bottom_flange.mesh = bottom_mesh
+        bottom_flange.material_override = _material(Color("#465B60"), 0.36)
+        bottom_flange.position.y = -0.058
+        segment.add_child(bottom_flange)
+
+        # Small fastener heads make the segmented beam read as fabricated steel.
+        for face_side in [-1.0, 1.0]:
+            var bolt := MeshInstance3D.new()
+            var bolt_mesh := CylinderMesh.new()
+            bolt_mesh.top_radius = 0.018
+            bolt_mesh.bottom_radius = 0.018
+            bolt_mesh.height = 0.012
+            bolt.mesh = bolt_mesh
+            bolt.rotation_degrees.x = 90.0
+            bolt.material_override = _material(Color("#B3B9AD"), 0.25)
+            bolt.position = Vector3(0.0, 0.0, face_side * 0.035)
+            segment.add_child(bolt)
+
+        _beam_segments.append(segment)
+
+    # Uprights, cross-bracing and floor anchors turn the apparatus into a test-bay rig.
+    for frame_side in [-1.0, 1.0]:
+        _add_box(Vector3(0.12, 2.35, 0.12), Vector3(frame_side * 1.58, 1.28, -0.32), Color("#344246"))
+        _add_box(Vector3(0.42, 0.10, 0.52), Vector3(frame_side * 1.58, 0.22, -0.32), Color("#69746D"))
+        _add_segment(Vector3(frame_side * 1.58, 0.52, -0.32), Vector3(frame_side * 1.10, 1.04, -0.32), 0.055, Color("#8D958A"))
+        _add_box(Vector3(0.20, 0.045, 0.38), Vector3(frame_side * 1.58, 2.40, -0.32), Color("#BE985F"))
+    _add_box(Vector3(3.5, 0.12, 0.10), Vector3(0.0, 2.48, -0.32), Color("#59676A"))
+    # Central loading hanger and a machined weight stack.
+    _add_segment(Vector3(0.0, 1.82, -0.10), Vector3(0.0, 1.20, -0.10), 0.032, Color("#C49A63"))
+    _add_box(Vector3(0.42, 0.09, 0.36), Vector3(0.0, 1.86, -0.10), Color("#8B6747"))
+    for weight_index in range(3):
+        var weight := MeshInstance3D.new()
+        var weight_mesh := CylinderMesh.new()
+        weight_mesh.top_radius = 0.15 - float(weight_index) * 0.012
+        weight_mesh.bottom_radius = 0.15 - float(weight_index) * 0.012
+        weight_mesh.height = 0.10
+        weight.mesh = weight_mesh
+        weight.material_override = _material(Color("#9A7654"), 0.32)
+        weight.position = Vector3(0.0, 1.70 - float(weight_index) * 0.105, -0.10)
+        _apparatus_root.add_child(weight)
+
+    # Front datum scale and centreline pointer make the deformation inspectable.
+    _add_box(Vector3(2.62, 0.035, 0.065), Vector3(0.0, 0.91, 0.25), Color("#6D817B"))
+    for index in range(25):
+        var x := -1.20 + float(index) * 0.10
+        var major := index % 5 == 0
+        _add_box(Vector3(0.012, 0.045 if major else 0.025, 0.02), Vector3(x, 0.95, 0.25), Color("#D1B17D") if major else Color("#A7B3A8"))
+
+    # Dial indicator and rigid stand are independent of the bending member.
+    _add_box(Vector3(0.075, 0.62, 0.075), Vector3(0.0, 2.05, 0.42), Color("#52635E"))
+    _add_box(Vector3(0.55, 0.075, 0.075), Vector3(0.0, 2.36, 0.42), Color("#6E7C75"))
+    var dial := MeshInstance3D.new()
+    dial.name = "DeflectionDial"
+    var dial_mesh := CylinderMesh.new()
+    dial_mesh.top_radius = 0.15
+    dial_mesh.bottom_radius = 0.15
+    dial_mesh.height = 0.055
+    dial.mesh = dial_mesh
+    dial.rotation_degrees.x = 90.0
+    dial.position = Vector3(0.0, 2.30, 0.48)
+    dial.material_override = _material(Color("#68766F"), 0.34)
+    _apparatus_root.add_child(dial)
+    for tick_index in range(12):
+        var tick_angle := TAU * float(tick_index) / 12.0
+        var tick_position := Vector3(sin(tick_angle) * 0.115, 2.30 + cos(tick_angle) * 0.115, 0.535)
+        _add_sphere(0.009, tick_position, Color("#C9C5B1"))
+    _add_segment(Vector3(0.0, 2.30, 0.548), Vector3(0.075, 2.355, 0.548), 0.012, Color("#C58A62"))
+
+    var note := Label3D.new()
+    note.text = "MIDSPAN MOVEMENT  /  VISUAL DEFLECTION EXAGGERATED"
+    note.font_size = 10
+    note.pixel_size = 0.004
+    note.modulate = Color("#D6B27D")
+    note.position = Vector3(0.0, 2.66, -0.12)
+    _apparatus_root.add_child(note)
 
 
 func _build_reaction_apparatus() -> void:
+    var reactor_base := MeshInstance3D.new()
+    var base_mesh := CylinderMesh.new()
+    base_mesh.top_radius = 0.46
+    base_mesh.bottom_radius = 0.52
+    base_mesh.height = 0.16
+    reactor_base.mesh = base_mesh
+    reactor_base.material_override = _material(Color("#536D83"), 0.42, 0.12)
+    reactor_base.position = Vector3(1.42, 0.94, -0.3)
+    _apparatus_root.add_child(reactor_base)
+
+    var reactor_vessel := MeshInstance3D.new()
+    reactor_vessel.name = "ShockTubeReactionVessel"
+    var vessel_mesh := CylinderMesh.new()
+    vessel_mesh.top_radius = 0.34
+    vessel_mesh.bottom_radius = 0.34
+    vessel_mesh.height = 1.02
+    vessel_mesh.radial_segments = 32
+    reactor_vessel.mesh = vessel_mesh
+    var vessel_glass := _material(Color(0.28, 0.66, 0.78, 0.16), 0.2, 0.12)
+    vessel_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    vessel_glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+    vessel_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    reactor_vessel.material_override = vessel_glass
+    reactor_vessel.position = Vector3(1.42, 1.53, -0.3)
+    _apparatus_root.add_child(reactor_vessel)
+
+    var tube_top := MeshInstance3D.new()
+    var tube_mesh := CylinderMesh.new()
+    tube_mesh.top_radius = 0.16
+    tube_mesh.bottom_radius = 0.16
+    tube_mesh.height = 0.16
+    tube_top.mesh = tube_mesh
+    tube_top.material_override = _material(Color("#D1A66E"), 0.32, 0.24)
+    tube_top.position = Vector3(1.42, 2.12, -0.3)
+    _apparatus_root.add_child(tube_top)
+
+    for index in range(7):
+        var molecule := MeshInstance3D.new()
+        molecule.name = "SchematicReactantMarker_%02d" % index
+        var molecule_mesh := SphereMesh.new()
+        molecule_mesh.radius = 0.055
+        molecule_mesh.height = 0.11
+        molecule.mesh = molecule_mesh
+        var molecule_color := Color("#E7A56E") if index % 2 == 0 else Color("#67D6E4")
+        molecule.material_override = _material(molecule_color, 0.3, 0.16)
+        molecule.position = Vector3(1.22 + float(index % 3) * 0.18, 1.28 + float(index / 3) * 0.2, -0.3 + float(index % 2) * 0.08)
+        _apparatus_root.add_child(molecule)
+
+    var reactor_label := Label3D.new()
+    reactor_label.text = "ACETALDEHYDE SHOCK TUBE  /  SCHEMATIC"
+    reactor_label.font_size = 11
+    reactor_label.pixel_size = 0.0045
+    reactor_label.modulate = Color("#E7B985")
+    reactor_label.position = Vector3(1.42, 2.42, -0.3)
+    _apparatus_root.add_child(reactor_label)
+
     var graph_z := -0.13
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(1.08, 1.12, graph_z), 0.018, Color("#8295AC"))
     _add_segment(Vector3(-1.08, 1.12, graph_z), Vector3(-1.08, 2.05, graph_z), 0.018, Color("#8295AC"))
@@ -225,33 +1048,248 @@ func _build_reaction_apparatus() -> void:
         _add_segment(previous, point, 0.026, Color("#66D9E8"))
         previous = point
 
+    _reaction_light = OmniLight3D.new()
+    _reaction_light.name = "ReactionHeatIndicator"
+    _reaction_light.position = Vector3(0.0, 1.75, 0.0)
+    _reaction_light.light_color = Color("#F2A36D")
+    _reaction_light.light_energy = 0.4
+    _reaction_light.omni_range = 3.6
+    _apparatus_root.add_child(_reaction_light)
+
 
 func _build_diffusion_apparatus() -> void:
-    var chamber := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(1.9, 0.82, 0.28)
-    chamber.mesh = mesh
-    var glass := _material(Color(0.18, 0.48, 0.7, 0.16), 0.25)
+    # A glass observation chamber with a visible concentration cloud.
+    # The spheres are representative visual markers of a continuum field,
+    # not individually tracked molecules or a measured particle trajectory.
+    _diffusion_particles.clear()
+    _add_box(Vector3(2.55, 0.10, 1.18), Vector3(0.0, 0.75, -0.1), Color("#455653"))
+    _add_box(Vector3(2.42, 0.055, 1.04), Vector3(0.0, 0.82, -0.1), Color("#84948A"))
+    var glass := _material(Color("#A7D3D0", 0.13), 0.16)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    chamber.material_override = glass
-    chamber.position = Vector3(0.0, 1.57, -0.1)
-    add_child(chamber)
-    for column in range(7):
-        var progress := float(column) / 6.0
-        var particle_color := Color("#E7A56E").lerp(Color("#66D9E8"), progress)
-        for row in range(3):
-            var x := -0.72 + float(column) * 0.24
-            var y := 1.31 + float(row) * 0.25
-            _add_sphere(0.045, Vector3(x, y, -0.1), particle_color, 0.18)
+    glass.albedo_color.a = 0.12
+    glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+    var back := MeshInstance3D.new()
+    var back_mesh := BoxMesh.new()
+    back_mesh.size = Vector3(2.36, 0.80, 0.028)
+    back.mesh = back_mesh
+    back.material_override = glass
+    back.position = Vector3(0.0, 1.28, -0.60)
+    _apparatus_root.add_child(back)
+    for side in [-1.0, 1.0]:
+        var wall := MeshInstance3D.new()
+        var wall_mesh := BoxMesh.new()
+        wall_mesh.size = Vector3(0.028, 0.80, 1.05)
+        wall.mesh = wall_mesh
+        wall.material_override = glass
+        wall.position = Vector3(side * 1.18, 1.28, -0.08)
+        _apparatus_root.add_child(wall)
+    var top := MeshInstance3D.new()
+    var top_mesh := BoxMesh.new()
+    top_mesh.size = Vector3(2.36, 0.028, 1.05)
+    top.mesh = top_mesh
+    top.material_override = glass
+    top.position = Vector3(0.0, 1.69, -0.08)
+    _apparatus_root.add_child(top)
+    _add_box(Vector3(0.035, 0.90, 0.035), Vector3(-1.15, 1.25, 0.43), Color("#6C7F78"))
+    _add_box(Vector3(0.035, 0.90, 0.035), Vector3(1.15, 1.25, 0.43), Color("#6C7F78"))
+    _add_box(Vector3(2.34, 0.035, 0.035), Vector3(0.0, 1.70, 0.43), Color("#6C7F78"))
+
+    # Machined chamber clamps, corner bolts and service ports.
+    for side in [-1.0, 1.0]:
+        _add_box(Vector3(0.12, 0.98, 0.12), Vector3(side * 1.22, 1.28, -0.08), Color("#58666A"))
+        _add_box(Vector3(0.20, 0.10, 0.22), Vector3(side * 1.22, 0.78, -0.08), Color("#7B827A"))
+        _add_box(Vector3(0.20, 0.10, 0.22), Vector3(side * 1.22, 1.78, -0.08), Color("#7B827A"))
+        for vertical in [0.0, 1.0]:
+            _add_sphere(0.035, Vector3(side * 1.22, 1.77, -0.08 + (vertical - 1.0) * 0.2), Color("#C0AE88"))
+    _add_box(Vector3(2.50, 0.045, 0.13), Vector3(0.0, 0.90, 0.58), Color("#3E4E52"))
+    _add_box(Vector3(0.16, 0.32, 0.16), Vector3(1.42, 1.18, 0.30), Color("#788680"))
+    _add_box(Vector3(0.26, 0.07, 0.28), Vector3(1.42, 1.40, 0.30), Color("#C29A66"))
+    # Left-side source reservoir communicates the initial concentration step.
+    _add_box(Vector3(0.30, 0.54, 0.72), Vector3(-1.48, 1.19, -0.08), Color("#455D5C"))
+    _add_box(Vector3(0.22, 0.44, 0.58), Vector3(-1.48, 1.19, -0.08), Color("#D7A56B"))
+    for index in range(180):
+        var particle := MeshInstance3D.new()
+        particle.name = "ConcentrationMarker_%03d" % index
+        var particle_mesh := SphereMesh.new()
+        var radius := 0.018 + float(index % 4) * 0.0025
+        particle_mesh.radius = radius
+        particle_mesh.height = radius * 2.0
+        particle.mesh = particle_mesh
+        particle.material_override = _material(Color("#E9B77B"), 0.35, 0.20)
+        var x := -1.05 + float((index * 37) % 180) / 180.0 * 2.10
+        var y := 0.98 + float((index * 17) % 100) / 100.0 * 0.52
+        var z := -0.53 + float((index * 53) % 100) / 100.0 * 0.90
+        particle.position = Vector3(x, y, z)
+        particle.visible = x < 0.0
+        _apparatus_root.add_child(particle)
+        _diffusion_particles.append(particle)
+
+    var label := Label3D.new()
+    label.text = "PARTICLE SPREAD  /  REPRESENTATIVE CONCENTRATION MARKERS"
+    label.font_size = 10
+    label.pixel_size = 0.004
+    label.modulate = Color("#B9D8D0")
+    label.position = Vector3(0.0, 2.05, -0.1)
+    _apparatus_root.add_child(label)
 
 
-func _build_cameras() -> void:
+func _apply_apparatus_response(parameters: Dictionary, result: Dictionary) -> void:
+    if _mission == null:
+        return
+    if _mission.mission_id == &"pendulum":
+        _pendulum_period = float(result.metrics.get("finite_amplitude_period_s", 2.0))
+        _pendulum_amplitude = deg_to_rad(float(parameters.get("initial_angle_deg", 35.0)))
+        _visual_elapsed = 0.0
+    elif _mission.mission_id == &"reaction_landscape":
+        var rate := float(result.metrics.get("rate_constant_s_1", result.metrics.get("rate_constant_cm3_molecule_s", 0.0)))
+        var normalised := clampf((log(maxf(rate, 1e-30)) / log(10.0) + 30.0) / 30.0, 0.0, 1.0)
+        if is_instance_valid(_reaction_light):
+            _reaction_light.light_energy = 0.25 + normalised * 1.8
+    elif _mission.mission_id == &"beam":
+        _update_beam_deflection(float(result.metrics.get("midspan_deflection_mm", 0.0)))
+    elif _mission.mission_id == &"diffusion":
+        _update_diffusion_field(result.get("series", []))
+    elif _mission.mission_id == &"monsoon_city":
+        _update_monsoon_city(result)
+
+
+func _process(delta: float) -> void:
+    if is_instance_valid(_pendulum_rig) and _pendulum_period > 0.0:
+        _visual_elapsed += delta
+        _pendulum_rig.rotation.z = _pendulum_amplitude * cos(TAU * _visual_elapsed / _pendulum_period)
+    if _mission != null and _mission.mission_id == &"monsoon_city":
+        for index in range(_monsoon_rain_drops.size()):
+            var drop := _monsoon_rain_drops[index]
+            if not is_instance_valid(drop):
+                continue
+            drop.position.y -= delta * _monsoon_rain_speed * (1.2 + float(index % 4) * 0.18)
+            if drop.position.y < 0.25:
+                drop.position.y = 2.25 + float(index % 5) * 0.15
+
+
+func _update_monsoon_city(result: Dictionary) -> void:
+    if not is_instance_valid(_monsoon_water_surface):
+        return
+    var metrics: Dictionary = result.get("metrics", {})
+    var parameters: Dictionary = result.get("parameters", {})
+    var green_fraction := clampf(float(parameters.get("green_infrastructure_pct", 0.0)) / 50.0, 0.0, 1.0)
+    var green_plot_count := roundi(green_fraction * float(_monsoon_green_tiles.size()))
+    for index in range(_monsoon_green_tiles.size()):
+        var tile := _monsoon_green_tiles[index]
+        tile.visible = index < green_plot_count
+        var planting := tile.get_meta("planting_node") as MeshInstance3D
+        if is_instance_valid(planting):
+            planting.visible = tile.visible
+    var runoff := maxf(float(metrics.get("generated_runoff_m3", 0.0)), 0.0)
+    var overflow := maxf(float(metrics.get("overflow_volume_m3", 0.0)), 0.0)
+    var rainfall := maxf(float(metrics.get("rainfall_volume_m3", 1.0)), 1.0)
+    var flood_fraction := clampf(overflow / rainfall, 0.0, 0.72)
+    _monsoon_water_surface.visible = overflow > 1.0
+    _monsoon_water_surface.scale = Vector3(0.48 + flood_fraction * 0.72, 1.0, 0.48 + flood_fraction * 0.72)
+    _monsoon_water_surface.position.y = 0.27 + flood_fraction * 0.035
+    _monsoon_rain_speed = 0.8 + clampf(float(metrics.get("rainfall_volume_m3", 0.0)) / 2400.0, 0.0, 1.0) * 1.8
+    if is_instance_valid(_monsoon_storage_fill):
+        var fill_fraction := clampf(float(metrics.get("detention_fill_fraction", 0.0)), 0.0, 1.0)
+        _monsoon_storage_fill.visible = fill_fraction > 0.01
+        _monsoon_storage_fill.scale.y = maxf(fill_fraction, 0.025)
+        _monsoon_storage_fill.position.y = 0.19 + 0.24 * maxf(fill_fraction, 0.025)
+    if is_instance_valid(_monsoon_status_label):
+        _monsoon_status_label.text = str(metrics.get("model_status", "MODEL RUN COMPLETE")) + "  /  " + String.num(overflow, 0) + " m³ MODELLED OVERFLOW"
+        _monsoon_status_label.modulate = Color("#F0CD8A") if overflow > 0.0 else Color("#8DE0CD")
+
+
+func _update_beam_deflection(deflection_mm: float) -> void:
+    if _beam_segments.is_empty():
+        return
+    var amplitude := clampf(maxf(deflection_mm, 0.0) * 8.0, 0.0, 0.62)
+    var count := _beam_segments.size()
+    for index in range(count):
+        var x_fraction := (float(index) + 0.5) / float(count)
+        var curve := sin(PI * x_fraction) * amplitude
+        _beam_segments[index].position.y = 1.35 - curve
+
+
+func _update_diffusion_field(series: Array) -> void:
+    if _diffusion_particles.is_empty() or series.is_empty():
+        return
+    var points: Array = series[0].get("points", [])
+    if points.size() < 2:
+        return
+
+    # Convert the calculated concentration profile into a deterministic
+    # spatial sample. This is a visual field, not particle dynamics.
+    var cumulative: Array[float] = []
+    var total := 0.0
+    for point: Dictionary in points:
+        total += maxf(float(point.get("y", 0.0)), 0.0)
+        cumulative.append(total)
+    if total <= 0.0:
+        return
+
+    for index in range(_diffusion_particles.size()):
+        var target := (float(index) + 0.5) / float(_diffusion_particles.size()) * total
+        var sample_index := 0
+        while sample_index < cumulative.size() - 1 and cumulative[sample_index] < target:
+            sample_index += 1
+        var base_x := -1.05 + float(sample_index) / float(points.size() - 1) * 2.10
+        var jitter_y := sin(float(index) * 12.9898) * 0.24
+        var jitter_z := cos(float(index) * 7.233) * 0.42
+        var particle := _diffusion_particles[index]
+        particle.position = Vector3(
+            clampf(base_x + sin(float(index) * 2.43) * 0.025, -1.04, 1.04),
+            1.25 + jitter_y,
+            -0.08 + jitter_z
+        )
+        particle.visible = true
+
+
+func _build_cameras(external_camera: Camera3D = null) -> void:
+    var lab_environment := _get_cinematic_environment()
+    if external_camera != null and _xr_enabled:
+        _desktop_camera = null
+        external_camera.environment = lab_environment
+        external_camera.current = false
+        return
+    if external_camera != null:
+        external_camera.current = false
     _desktop_camera = DesktopCameraScript.new() as RigorDesktopOrbitCamera
     _desktop_camera.name = "DesktopOrbitCamera"
-    _desktop_camera.current = true
+    _desktop_camera.current = not _xr_enabled
+    _desktop_camera.environment = lab_environment
     add_child(_desktop_camera)
+    _desktop_camera.fov = 52.0
     _desktop_camera.focus_on(Vector3(0.0, 1.35, 0.0))
 
+
+func _get_cinematic_environment() -> Environment:
+    if _cinematic_environment != null:
+        return _cinematic_environment
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color("#10171B")
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color("#82918C")
+    environment.ambient_light_energy = 0.22
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.adjustment_enabled = true
+    environment.adjustment_brightness = 0.96
+    environment.adjustment_contrast = 1.12
+    environment.adjustment_saturation = 0.84
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.12
+    environment.fog_enabled = true
+    environment.fog_light_color = Color("#263338")
+    environment.fog_density = 0.006
+    if str(RenderingServer.get_current_rendering_method()) == "forward_plus":
+        environment.ssao_enabled = true
+        environment.ssao_radius = 1.45
+        environment.ssao_intensity = 1.85
+        environment.ssao_power = 1.35
+        environment.ssil_enabled = true
+        environment.ssil_radius = 2.6
+        environment.ssil_intensity = 0.42
+    _cinematic_environment = environment
+    return _cinematic_environment
 
 func _add_box(mesh_size: Vector3, position: Vector3, color: Color) -> void:
     var instance := MeshInstance3D.new()
@@ -260,7 +1298,7 @@ func _add_box(mesh_size: Vector3, position: Vector3, color: Color) -> void:
     instance.mesh = mesh
     instance.material_override = _material(color, 0.74)
     instance.position = position
-    add_child(instance)
+    _apparatus_root.add_child(instance)
 
 
 func _add_sphere(radius: float, position: Vector3, color: Color, emission_energy: float = 0.0) -> void:
@@ -271,7 +1309,7 @@ func _add_sphere(radius: float, position: Vector3, color: Color, emission_energy
     instance.mesh = mesh
     instance.material_override = _material(color, 0.3, emission_energy)
     instance.position = position
-    add_child(instance)
+    _apparatus_root.add_child(instance)
 
 
 func _add_segment(start: Vector3, finish: Vector3, thickness: float, color: Color) -> void:
@@ -284,7 +1322,7 @@ func _add_segment(start: Vector3, finish: Vector3, thickness: float, color: Colo
     instance.mesh = mesh
     instance.material_override = _material(color, 0.5, 0.08)
     instance.position = (start + finish) * 0.5
-    add_child(instance)
+    _apparatus_root.add_child(instance)
     instance.look_at(finish, Vector3.FORWARD)
 
 
@@ -292,17 +1330,60 @@ func _material(color: Color, roughness: float, emission_energy: float = 0.0) -> 
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = roughness
+    material.metallic = clampf((0.62 - roughness) * 0.22, 0.0, 0.14)
+    material.uv1_triplanar = true
+    material.uv1_triplanar_sharpness = 3.0
+    material.uv1_scale = Vector3(1.55, 1.55, 1.55)
+
+    if _surface_albedo_texture == null:
+        var albedo_noise := FastNoiseLite.new()
+        albedo_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+        albedo_noise.frequency = 0.075
+        albedo_noise.fractal_octaves = 4
+        albedo_noise.fractal_lacunarity = 2.0
+        var albedo_ramp := Gradient.new()
+        albedo_ramp.set_color(0, Color("#9B9B93"))
+        albedo_ramp.set_color(1, Color("#E3E0D6"))
+        var albedo_texture := NoiseTexture2D.new()
+        albedo_texture.width = 256
+        albedo_texture.height = 256
+        albedo_texture.noise = albedo_noise
+        albedo_texture.color_ramp = albedo_ramp
+        albedo_texture.generate_mipmaps = true
+        _surface_albedo_texture = albedo_texture
+
+    if _surface_normal_texture == null:
+        var noise := FastNoiseLite.new()
+        noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+        noise.frequency = 0.12
+        noise.fractal_octaves = 4
+        noise.fractal_lacunarity = 2.1
+        var normal_texture := NoiseTexture2D.new()
+        normal_texture.width = 256
+        normal_texture.height = 256
+        normal_texture.noise = noise
+        normal_texture.as_normal_map = true
+        normal_texture.bump_strength = 0.62
+        normal_texture.generate_mipmaps = true
+        _surface_normal_texture = normal_texture
+
+    material.albedo_texture = _surface_albedo_texture
+    material.normal_enabled = true
+    material.normal_texture = _surface_normal_texture
+    material.normal_scale = 0.038
+    material.clearcoat_enabled = true
+    material.clearcoat = 0.035
+    material.clearcoat_roughness = 0.74
     if emission_energy > 0.0:
         material.emission_enabled = true
         material.emission = color
         material.emission_energy_multiplier = emission_energy
     return material
 
-
 func _update_signage() -> void:
     var sign := get_node_or_null("LabSignage") as Label3D
     if sign != null and _mission != null:
-        sign.text = _mission.discipline + "  /  " + _mission.title.to_upper()
+        sign.text = _mission.title.to_upper()
 
 
 func _on_back_requested() -> void:
@@ -331,12 +1412,15 @@ func _on_run_requested(mission_id: StringName, parameters: Dictionary) -> void:
     if mission_id == &"earthquake_catalog" and is_instance_valid(_earthquake_globe):
         EvidenceApparatusScript.update_earthquake_markers(_earthquake_globe, result.get("visualization_events", []))
     elif mission_id == &"openflume_piv":
-        EvidenceApparatusScript.draw_openflume_profile(self, int(round(float(parameters.get("gate_condition_code", 22.0)))))
+        EvidenceApparatusScript.draw_openflume_profile(_apparatus_root, int(round(float(parameters.get("gate_condition_code", 22.0)))))
+    result["parameters"] = parameters.duplicate(true)
+    _last_result = result.duplicate(true)
     _hud.show_result(result)
+    _apply_apparatus_response(parameters, result)
     if mission_id == &"exoplanet_population":
-        EvidenceApparatusScript.build_exoplanet_atlas(self, result.get("visualization_planets", []))
+        EvidenceApparatusScript.build_exoplanet_atlas(_apparatus_root, result.get("visualization_planets", []))
     elif mission_id == &"battery_ocv":
-        EvidenceApparatusScript.build_battery_array(self, int(result.get("visualization_battery_index", 1)))
+        EvidenceApparatusScript.build_battery_array(_apparatus_root, int(result.get("visualization_battery_index", 1)))
 
 
 func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionary) -> void:
@@ -354,6 +1438,98 @@ func _on_export_protocol_requested(mission_id: StringName, parameters: Dictionar
         _hud.show_notice("BLIND PROTOCOL EXPORTED  /  " + path)
     else:
         _hud.show_notice("CAPSULE EXPORT FAILED  /  " + str(saved.get("message", "Unknown error.")))
+
+
+func _on_export_evidence_passport_requested() -> void:
+    if _mission == null or _last_result.is_empty() or str(_last_result.get("status", "")) != "ok":
+        _hud.show_notice("RUN A VALID INVESTIGATION BEFORE EXPORTING ITS EVIDENCE PASSPORT.")
+        return
+    var directory := "user://evidence_passports"
+    var absolute_directory := ProjectSettings.globalize_path(directory)
+    var make_dir_error := DirAccess.make_dir_recursive_absolute(absolute_directory)
+    if make_dir_error != OK and make_dir_error != ERR_ALREADY_EXISTS:
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  " + error_string(make_dir_error))
+        return
+
+    var created_at := Time.get_datetime_string_from_system(true)
+    var safe_timestamp := created_at.replace(":", "-").replace("+", "_")
+    var base_path := directory.path_join(String(_mission.mission_id) + "_" + safe_timestamp)
+    var metrics: Dictionary = _last_result.get("metrics", {})
+    var assumptions: Array = _last_result.get("assumptions", [])
+    var passport := {
+        "schema": "rigor-xr.evidence-passport",
+        "schema_version": "1.0.0",
+        "created_at": created_at,
+        "mission": {
+            "id": String(_mission.mission_id),
+            "title": _mission.title,
+            "discipline": _mission.discipline,
+            "learning_outcome": _mission.learning_outcome
+        },
+        "prediction": _prediction.duplicate(true),
+        "conditions": _last_result.get("parameters", _default_mission_parameters()).duplicate(true),
+        "result": {
+            "status": _last_result.get("status", ""),
+            "summary": _last_result.get("summary", ""),
+            "metrics": metrics.duplicate(true),
+            "assumptions": assumptions.duplicate(true),
+            "evidence_source": _last_result.get("evidence_source", ""),
+            "model_version": _last_result.get("model_version", "")
+        }
+    }
+
+    var json_path := base_path + ".json"
+    var json_file := FileAccess.open(json_path, FileAccess.WRITE)
+    if json_file == null:
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  " + error_string(FileAccess.get_open_error()))
+        return
+    json_file.store_string(JSON.stringify(passport, "\t") + "\n")
+    json_file.close()
+    if not FileAccess.file_exists(json_path):
+        _hud.show_notice("PASSPORT EXPORT FAILED  /  JSON FILE WAS NOT CREATED.")
+        return
+
+    var report := PackedStringArray()
+    report.append("# RIGOR XR — Evidence Passport")
+    report.append("")
+    report.append("Created: " + created_at)
+    report.append("Mission: " + _mission.title + " (" + String(_mission.mission_id) + ")")
+    report.append("Discipline: " + _mission.discipline)
+    report.append("")
+    report.append("## Prediction")
+    report.append(str(_prediction.get("statement", "No prediction recorded.")))
+    report.append("")
+    report.append("## Conditions")
+    for key: Variant in passport.conditions:
+        report.append("- " + str(key).replace("_", " ") + ": " + str(passport.conditions[key]))
+    report.append("")
+    report.append("## Result")
+    report.append(str(passport.result.summary))
+    report.append("")
+    report.append("## Reported metrics")
+    for key: Variant in metrics:
+        var value: Variant = metrics[key]
+        if not (value is Array or value is Dictionary):
+            report.append("- " + str(key).replace("_", " ") + ": " + str(value))
+    report.append("")
+    report.append("## Evidence source")
+    report.append(str(passport.result.evidence_source))
+    report.append("")
+    report.append("## Model version")
+    report.append(str(passport.result.model_version))
+    report.append("")
+    report.append("## Assumptions and limits")
+    for assumption: Variant in assumptions:
+        report.append("- " + str(assumption))
+
+    var text_path := base_path + ".txt"
+    var text_file := FileAccess.open(text_path, FileAccess.WRITE)
+    if text_file != null:
+        text_file.store_string("\n".join(report) + "\n")
+        text_file.close()
+        _hud.show_notice("EVIDENCE PASSPORT SAVED  /  JSON + TEXT  /  " + json_path)
+    else:
+        _hud.show_notice("EVIDENCE PASSPORT SAVED AS JSON  /  TEXT SIDECAR FAILED  /  " + json_path)
 
 
 func _on_import_protocol_requested() -> void:

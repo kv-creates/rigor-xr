@@ -1,7 +1,7 @@
 extends SceneTree
 
 const AppScene = preload("res://scenes/app_root.tscn")
-const MISSION_IDS: Array[StringName] = [&"pendulum", &"beam", &"reaction_landscape", &"diffusion", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
+const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion"]
 
 var _output_dir := ""
 var _capture_failures := 0
@@ -22,7 +22,17 @@ func _run_capture_suite() -> void:
     await process_frame
     await process_frame
     await RenderingServer.frame_post_draw
-    _capture("00-dashboard")
+    _capture("00-expedition-dashboard")
+    app.call("_toggle_directory")
+    await process_frame
+    await RenderingServer.frame_post_draw
+    _capture("01-research-campus")
+    app.call("_toggle_directory")
+    await process_frame
+    await RenderingServer.frame_post_draw
+    _capture("02-mission-directory")
+    app.call("_toggle_directory")
+    await process_frame
 
     for mission_id: StringName in MISSION_IDS:
         app.call("_open_mission", mission_id)
@@ -55,7 +65,7 @@ func _run_capture_suite() -> void:
         push_error("RIGOR XR screenshot capture failed: " + str(_capture_failures) + " image(s) were not created.")
         quit(1)
         return
-    print("RIGOR XR screenshot capture: PASS (dashboard plus nine mission workspaces).")
+    print("RIGOR XR screenshot capture: PASS (spatial learning dashboard, immersive campus and four guided learning worlds).")
     quit(0)
 
 

@@ -1,58 +1,49 @@
-# QA and release gates
+# QA and release boundaries
 
-## Automated CI matrix
+## Automated GitHub Actions pipeline
 
-The pinned Godot 4.8.0 pipeline performs:
-1. project import and headless parse;
-2. scientific/data/capsule/application smoke suite;
-3. Windows x86_64 desktop export and executable presence check;
-4. Android ARM64 generic OpenXR debug APK export;
-5. APK signature, package ID, ARM64 native runtime, and bundled OpenXR action-map inspection;
-6. SHA-256 generation and artifact upload.
+The `Validate and build RIGOR XR` workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
 
-The smoke suite covers nine catalogue tracks, reference calculations for analytical models, source-row integrity for the real datasets, source-value regression checks, all nine mission entries, evidence panels, headset UI construction, and blind protocol round-trip.
+| Job | What it verifies |
+|---|---|
+| `godot-smoke-tests` | Godot 4.8.0 project import, headless startup, science/model regression checks, four-world catalogue, interaction and assessment logic |
+| `windows-desktop-export` | Windows x86_64 export, executable presence and SHA-256 manifest |
+| `android-openxr-debug-export` | Generic Android ARM64 OpenXR debug export, APK signature, package ID, native library and action-map payload |
+| `application-screenshot-capture` | Software-rendered desktop screenshots of the dashboard, learning hub, directory and four worlds |
 
-## Local validation commands
+The screenshot-publishing workflow copies the successful main-branch screenshot artifact into `docs/screenshots/`. These images are repeatable software-rendered desktop captures, not headset photographs.
 
-    godot --headless --xr-mode off --editor --path . --quit
-    godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+## Reproduce locally
 
-## Manual desktop acceptance
+```bash
+godot --headless --xr-mode off --editor --path . --quit
+godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+```
 
-- [ ] Fresh clone imports using Godot 4.8.0 Standard.
-- [ ] Dashboard search and discipline filter narrow the catalogue correctly.
-- [ ] Nine mission cards show the source/evidence description.
-- [ ] Every mission opens and returns to the dashboard.
-- [ ] Prediction must be entered and locked before running.
-- [ ] All parameter controls change the intended source filters or model inputs.
-- [ ] Result metrics, assumptions, source labels and charts are readable.
-- [ ] Source measurements and calculated model curves remain distinct.
-- [ ] PIV profile shows source standard deviations and states the row-order axis limitation.
-- [ ] NASA archive filters produce non-empty source-derived population results and annual counts.
-- [ ] Battery cell, conditioning and SOC selectors load source traces and reject missing combinations.
-- [ ] Capsule export/import works for all nine mission IDs and keeps prediction/outcome blind.
-- [ ] No network is required for mission execution.
+Windows and Android exports require matching Godot 4.8.0 templates and their respective SDK toolchains.
 
-## Build outputs
+## Evidence available in the repository
 
-- [ ] Windows x86_64 executable/PCK exports and is present in the CI artifact.
-- [ ] Android ARM64 generic OpenXR APK exports and has a valid debug signature.
-- [ ] APK package ID, ARM64 Godot runtime library, and OpenXR action map are present.
-- [ ] ZIP artifacts include SHA-256 checksums.
-- [ ] Windows executable launches outside the editor.
+- The [README gallery](../README.md#explore-the-worlds) shows the most recent main-branch software-rendered screenshots.
+- [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml) contains job logs and downloadable build artifacts.
+- Windows packages include executable/PCK checksums.
+- Android packages include an APK checksum; CI verifies the debug APK signature and expected OpenXR/ARM64 payload.
 
-## Visual evidence output
+## Physical-device tests — not covered by CI
 
-CI generates ten source-data PNG charts and a landscape RIGOR-XR-Evidence-Preview-Report.pdf from the committed experiment CSVs/reference tables. A separate Xvfb/Mesa job launches the Godot app and captures the dashboard plus all nine mission workspaces. These are actual desktop application captures, not headset-camera footage. Verify each screenshot and PDF before using them in a competition submission.
+- [ ] Install and cold-launch on the intended headset.
+- [ ] Verify head and both controller tracking.
+- [ ] Test controller pointing, selection, teleport and snap turn.
+- [ ] Review text readability, panel reach and interaction comfort.
+- [ ] Complete all four worlds and all understanding checks in headset mode.
+- [ ] Verify passthrough only on runtimes that expose the required support.
+- [ ] Profile frame rate and thermal behaviour during a sustained session.
+- [ ] Record headset model, runtime version, build checksum, test date and findings.
 
-## Physical Android headset acceptance
+## Known limitations
 
-CI cannot emulate a real OpenXR headset. On the target device, record the headset model/runtime, Godot version, APK SHA-256 and renderer, then test:
-- [ ] cold launch and OpenXR session initialization;
-- [ ] head pose and left/right controller tracking;
-- [ ] world-space panel placement, legibility, controller ray hits and trigger clicks;
-- [ ] all nine labs open/exit without app loss;
-- [ ] sustained ten-minute thermal and frame-rate test;
-- [ ] APK installation and offline run.
-
-Do not label the project device-certified until these physical checks have been completed.
+- The Android package is a generic debug build, not a store release.
+- No physical headset session or headset-specific performance result is claimed by CI.
+- Passthrough may need a vendor-specific OpenXR extension, plugin and permission.
+- The educator view is device-local; there are no named accounts, class rosters or cloud synchronisation.
+- The four worlds use educational models and schematic geometry, not calibrated engineering or environmental digital twins.
