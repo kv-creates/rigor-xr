@@ -1,7 +1,7 @@
 <div align="center">
-  <h1>RIGOR XR</h1>
-  <p><strong>SPATIAL LEARNING STUDIO</strong></p>
-  <p>Step inside science. Change a condition. See the world respond.</p>
+  <h1>RIGOR: AFTERHOURS</h1>
+  <p><strong>RESTORE THE INSTITUTE. PROVE THE SCIENCE.</strong></p>
+  <p>A first-person science mystery where every powered wing is earned through experiment.</p>
   <p>
     <img src="docs/screenshots/00-expedition-dashboard.png" alt="RIGOR XR expedition dashboard" width="92%">
   </p>
@@ -23,7 +23,9 @@
 
 ## The idea
 
-**RIGOR XR is a first-person science game built around doing, not just reading.** Enter a walkable learning hub, step into a laboratory, operate its physical instrument controls and run a local scientific model. The apparatus changes in response to the conditions you choose, turning abstract ideas into spatial, observable experiments.
+**RIGOR: Afterhours is a first-person science mystery built around doing, not just reading.** A science institute has gone dark. Explore its walkable halls, enter the laboratories and restore each wing by proving that you understand the science inside it. Operate physical instruments, run offline scientific models and watch the apparatus respond to your choices. The atmosphere is original and school-appropriate: environmental clues and unusual machinery, not chase monsters or copied game characters.
+
+The Chemistry wing is the first detailed Afterhours rebuild. Its furnished laboratory is authored from original Blender geometry and is being integrated into the existing Reaction Kinetics mission; the remaining learning loop and other wings continue to be validated independently.
 
 The experience is designed for Windows desktop and a generic Android OpenXR headset build. Its core learning loop runs locally and does not require an account or a cloud service.
 
