@@ -46,10 +46,22 @@ The committed source of truth is tools/blender/build_reaction_kinetics_lab.py. C
 
 The latest recorded manifest contains 32 unique model builders, 95 placed props and 193 exported mesh objects. A count of exported mesh objects is not the same as a count of unique or independently interactive props.
 
+## Visual evidence
+
+These fixed-camera images are captured from the running Godot room scene, not Blender preview renders:
+
+<p align="center">
+  <img src="screenshots/chemistry-lab-cam-a-entry-wide.png" alt="Chemistry Wing entry-wide room view" width="32%">
+  <img src="screenshots/chemistry-lab-cam-b-hero-bench.png" alt="Chemistry Wing hero-bench apparatus view" width="32%">
+  <img src="screenshots/chemistry-lab-cam-c-opposite-corner.png" alt="Chemistry Wing opposite-corner work-zone view" width="32%">
+</p>
+
+The [main-branch workflow](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Amain) retains original full-resolution capture artifacts for completed builds.
+
 ## QA status and boundaries
 
-Automated checks cover project import, science tests, the physical prediction gate, beaker pour interactions, PATCH station presence, room asset generation, screenshot capture and Windows / Android export.
+Automated checks cover project import, science tests, the physical prediction gate, beaker pour interactions, PATCH station presence, room asset generation, fixed-camera and application screenshot capture, and Windows / Android export.
 
-The successful baseline is [GitHub Actions run #251](https://github.com/kv-creates/rigor-xr/actions/runs/52610166998). Its generated Chemistry room and screenshot artifacts are linked in [QA and Release Boundaries](QA_RELEASE.md). Check the live branch workflow for validation of later commits.
+Use the [live main-branch workflow history](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml?query=branch%3Amain) to verify the current commit. A passing workflow is automated evidence only; it does not replace a hands-on Windows interaction pass or physical Android/OpenXR headset acceptance.
 
-The captures are software-rendered CI evidence. **No physical Android/OpenXR headset session or target-device performance result is claimed.** Complete the device checklist in [QA and Release Boundaries](QA_RELEASE.md) before describing the Chemistry wing as headset-accepted.
+The captures are software-rendered CI evidence. **No physical Android/OpenXR headset session or target-device performance result is claimed.**

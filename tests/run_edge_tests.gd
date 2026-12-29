@@ -178,5 +178,10 @@ func _test_hud_and_chart_edge_cases() -> void:
     # Check integer count formatting (14477 should NOT be formatted as 1.4477e+04)
     var formatted_count := str(hud.call("_format_metric_value", 14477))
     _check(formatted_count == "14477", "integer metric 14477 should format cleanly without scientific notation (got: " + formatted_count + ")")
+
+    # Long mission names must remain readable in the compact HUD header.
+    hud.configure(MissionCatalogScript.get_by_id(&"reaction_landscape"))
+    var chemistry_title := hud.find_child("MissionTitle", true, false) as Label
+    _check(chemistry_title != null and chemistry_title.text == "Chemistry Wing", "Chemistry HUD must retain its complete mission title")
     chart.free()
     hud.queue_free()
