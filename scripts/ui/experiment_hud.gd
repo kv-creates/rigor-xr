@@ -370,10 +370,11 @@ func _build() -> void:
     title.name = "MissionTitle"
     title.text = _mission.title if _mission != null else "LAB"
     title.add_theme_color_override("font_color", TEXT_MAIN)
-    var heading_font_size := 14 if _mission != null and _mission.title.length() > 12 else 15
+    var heading_font_size := 13 if _mission != null and _mission.title.length() > 20 else 14 if _mission != null and _mission.title.length() > 12 else 15
     title.add_theme_font_size_override("font_size", heading_font_size)
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    title.max_lines_visible = 1
+    title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title.max_lines_visible = 2
     title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     top.add_child(title)
 
