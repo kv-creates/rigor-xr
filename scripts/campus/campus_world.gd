@@ -113,10 +113,12 @@ func _build_atrium() -> void:
 
     _add_wall_text("RIGOR XR", Vector3(0.0, 2.92, 7.8), 0.018, Color("#E9F2FA"))
     _add_wall_text("SPATIAL LEARNING STUDIO  /  LEARN BY DOING", Vector3(0.0, 2.36, 7.78), 0.0055, Color("#92B1C6"))
-    _add_box(Vector3(6.4, 0.18, 1.8), Vector3(0.0, 0.98, 5.2), Color("#263D52"), true, 0.45)
-    _add_box(Vector3(5.9, 0.06, 1.4), Vector3(0.0, 1.1, 5.2), Color("#0B1624"), true, 0.0)
-    _add_wall_text("LEARNING WORLDS", Vector3(0.0, 1.78, 4.2), 0.0085, Color("#69D9E6"))
-    _add_wall_text("STEP INSIDE   /   TRY IT   /   SHOW MASTERY", Vector3(0.0, 1.34, 4.2), 0.0048, Color("#A9BBC9"))
+    # A compact physical welcome plinth keeps the atrium open instead of
+    # throwing a giant hard-edged shadow across the learner's approach.
+    _add_box(Vector3(4.6, 0.14, 0.88), Vector3(0.0, 0.56, 5.2), Color("#34464D"), true, 0.22)
+    _add_box(Vector3(4.25, 0.055, 0.72), Vector3(0.0, 0.66, 5.2), Color("#17262D"), true, 0.0)
+    _add_wall_text("FOUR WORLDS", Vector3(0.0, 1.52, 4.72), 0.0085, Color("#69D9E6"))
+    _add_wall_text("EXPLORE  /  BUILD  /  DISCOVER", Vector3(0.0, 1.22, 4.72), 0.0048, Color("#A9BBC9"))
 
     # Restrained architectural lighting frames the atrium instead of leaving
     # the welcome wall as a floating title in a dark void.
@@ -139,6 +141,91 @@ func _build_atrium() -> void:
     for pillar_x in [-8.7, 8.7]:
         for pillar_z in [2.4, 8.0]:
             _add_static_box(Vector3(0.42, 3.45, 0.42), Vector3(pillar_x, 1.55, pillar_z), WALL_LIGHT)
+
+    # Layered concrete-and-steel arrival court. These details give the learner
+    # real spatial landmarks before they reach the four laboratory doors.
+    _add_box(Vector3(3.35, 0.022, 10.8), Vector3(0.0, -0.038, 2.85), Color("#273840"))
+    for edge_x in [-1.72, 1.72]:
+        _add_box(Vector3(0.026, 0.012, 10.2), Vector3(edge_x, -0.022, 2.85), Color("#6BAEAA"), false, 0.32)
+    for tile_index in range(15):
+        var tile_z := -1.55 + float(tile_index) * 0.62
+        _add_box(Vector3(3.05, 0.014, 0.018), Vector3(0.0, -0.020, tile_z), Color("#43535A"))
+
+    # Exposed canopy beams and suspended practicals frame the entry without
+    # turning the entire space into a flat, empty hall.
+    for beam_index in range(3):
+        var beam_z := -1.25 + float(beam_index) * 4.7
+        _add_box(Vector3(18.0, 0.13, 0.24), Vector3(0.0, 3.47, beam_z), Color("#35474E"))
+        _add_box(Vector3(18.0, 0.026, 0.045), Vector3(0.0, 3.37, beam_z + 0.16), Color("#A78559"), false, 0.20)
+        var canopy_light := OmniLight3D.new()
+        canopy_light.name = "AtriumPractical_%02d" % beam_index
+        canopy_light.position = Vector3(0.0, 3.0, beam_z)
+        canopy_light.light_color = Color("#D8C09A")
+        canopy_light.light_energy = 0.42
+        canopy_light.omni_range = 7.0
+        canopy_light.shadow_enabled = false
+        add_child(canopy_light)
+
+    # Planters and broadleaf low-poly trees break up the side walls and give
+    # the otherwise clean atrium believable human scale.
+    for side in [-1.0, 1.0]:
+        var planter_x := side * 7.15
+        _add_static_box(Vector3(1.55, 0.36, 2.85), Vector3(planter_x, 0.10, 2.15), Color("#34423E"))
+        _add_box(Vector3(1.43, 0.08, 2.68), Vector3(planter_x, 0.31, 2.15), Color("#52634F"))
+        for tree_index in range(3):
+            var tree_z := 1.15 + float(tree_index) * 1.0
+            var trunk := MeshInstance3D.new()
+            var trunk_mesh := BoxMesh.new()
+            trunk_mesh.size = Vector3(0.13, 0.92, 0.13)
+            trunk.mesh = trunk_mesh
+            trunk.position = Vector3(planter_x, 0.83, tree_z)
+            trunk.material_override = _material(Color("#655441"))
+            add_child(trunk)
+            var crown := MeshInstance3D.new()
+            var crown_mesh := SphereMesh.new()
+            crown_mesh.radius = 0.48
+            crown_mesh.height = 0.82
+            crown_mesh.radial_segments = 9
+            crown_mesh.rings = 5
+            crown.mesh = crown_mesh
+            crown.position = Vector3(planter_x, 1.48, tree_z)
+            crown.material_override = _material(Color("#526B50"))
+            add_child(crown)
+            var crown_highlight := MeshInstance3D.new()
+            var highlight_mesh := SphereMesh.new()
+            highlight_mesh.radius = 0.31
+            highlight_mesh.height = 0.54
+            highlight_mesh.radial_segments = 8
+            highlight_mesh.rings = 4
+            crown_highlight.mesh = highlight_mesh
+            crown_highlight.position = Vector3(planter_x - side * 0.18, 1.70, tree_z - 0.12)
+            crown_highlight.material_override = _material(Color("#708267"))
+            add_child(crown_highlight)
+
+        # Low utility benches and warm bollard lights sit outside the clear
+        # central route so they decorate the scene without blocking movement.
+        var bench_x := side * 5.15
+        _add_box(Vector3(2.2, 0.10, 0.42), Vector3(bench_x, 0.48, 5.35), Color("#6B6658"))
+        _add_box(Vector3(2.2, 0.08, 0.10), Vector3(bench_x, 0.83, 5.18), Color("#46575A"))
+        for leg_side in [-1.0, 1.0]:
+            _add_box(Vector3(0.10, 0.42, 0.10), Vector3(bench_x + leg_side * 0.82, 0.26, 5.35), Color("#39484B"))
+        for lamp_index in range(2):
+            var lamp_z := 0.35 + float(lamp_index) * 3.3
+            _add_box(Vector3(0.12, 0.72, 0.12), Vector3(side * 5.95, 0.34, lamp_z), Color("#48575A"))
+            _add_box(Vector3(0.24, 0.045, 0.24), Vector3(side * 5.95, 0.73, lamp_z), Color("#D0A96F"), false, 0.75)
+            var path_light := OmniLight3D.new()
+            path_light.position = Vector3(side * 5.95, 0.84, lamp_z)
+            path_light.light_color = Color("#D4B17B")
+            path_light.light_energy = 0.24
+            path_light.omni_range = 2.7
+            add_child(path_light)
+
+    # Ribbed metal fins and glazing add a readable skyline to the atrium.
+    for side in [-1.0, 1.0]:
+        for fin_index in range(5):
+            var fin_z := -0.9 + float(fin_index) * 2.05
+            _add_box(Vector3(0.12, 2.9, 0.18), Vector3(side * 9.45, 1.78, fin_z), Color("#4A5C60"))
+            _add_box(Vector3(0.035, 2.55, 0.055), Vector3(side * 9.35, 1.82, fin_z), Color("#6D9DA0"), false, 0.18)
 
 
 func _build_corridor() -> void:
