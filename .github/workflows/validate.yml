@@ -16,11 +16,11 @@ jobs:
       - name: Install Blender for authored room assets
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate Reaction Kinetics shell asset
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-exit-code 1 \
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
@@ -50,11 +50,11 @@ jobs:
       - name: Install Blender for authored room assets
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate Reaction Kinetics shell asset
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-exit-code 1 \
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
@@ -90,11 +90,11 @@ jobs:
       - name: Install Blender for authored room assets
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate Reaction Kinetics shell asset
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-exit-code 1 \
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
@@ -155,11 +155,11 @@ jobs:
       - name: Install Blender for authored room assets
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate Reaction Kinetics shell asset
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-exit-code 1 \
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
@@ -195,12 +195,12 @@ jobs:
       - name: Install Blender and software display
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender xvfb libgl1-mesa-dri libegl1
+          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri libegl1
           blender --version
       - name: Generate original Reaction Kinetics room shell
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-exit-code 1 \
+          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_shell.py -- \
             --output assets/models/reaction_kinetics/reaction_room_shell.glb
           test -s assets/models/reaction_kinetics/reaction_room_shell.glb
