@@ -628,7 +628,7 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
         selected_answers.append(str(response.get("selected_answer", "")))
     var evidence_metrics: Dictionary = _last_result.get("metrics", {})
     var evidence := {
-        "prediction": _last_prediction_statement,
+        "prediction": _last_prediction_statement if not _last_prediction_statement.is_empty() else "No explicit prediction; outcome explored through hands-on trial.",
         "parameters": _parameter_values.duplicate(true),
         "observation": str(_last_result.get("summary", "")),
         "metrics": evidence_metrics.duplicate(true),
