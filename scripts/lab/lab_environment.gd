@@ -181,7 +181,7 @@ func _add_afterhours_chemistry_lights() -> void:
     key.name = "AfterhoursChemistryKey"
     key.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
     key.light_color = Color("#FFF3DF")
-    key.light_energy = 1.15
+    key.light_energy = 0.78
     key.shadow_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
     _room_shell.add_child(key)
 
@@ -189,7 +189,7 @@ func _add_afterhours_chemistry_lights() -> void:
     fill.name = "AfterhoursChemistryFill"
     fill.rotation_degrees = Vector3(-32.0, 145.0, 0.0)
     fill.light_color = Color("#D8F0FF")
-    fill.light_energy = 0.48
+    fill.light_energy = 0.28
     fill.shadow_enabled = false
     _room_shell.add_child(fill)
 
@@ -204,7 +204,7 @@ func _add_afterhours_chemistry_lights() -> void:
         light.name = "ChemistryBenchSoftFill_%02d" % index
         light.position = positions[index]
         light.light_color = Color("#E7F5FF") if index % 2 == 0 else Color("#FFE9D2")
-        light.light_energy = 1.1
+        light.light_energy = 0.58
         light.omni_range = 7.0
         light.shadow_enabled = false
         _room_shell.add_child(light)
@@ -1859,7 +1859,7 @@ func _get_cinematic_environment() -> Environment:
     environment.background_color = Color("#DCEAF1") if afterhours_chemistry else Color("#1A2528")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color("#D5E4E9") if afterhours_chemistry else Color("#AEB8AC")
-    environment.ambient_light_energy = 0.82 if afterhours_chemistry else 0.46
+    environment.ambient_light_energy = 0.58 if afterhours_chemistry else 0.46
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.adjustment_enabled = true
     environment.adjustment_brightness = 1.02 if afterhours_chemistry else 1.04
