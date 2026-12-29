@@ -572,6 +572,8 @@ func _change_game_parameter(control: Node) -> void:
     _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
+    if is_instance_valid(_hud.get("_passport_button")):
+        (_hud.get("_passport_button") as Button).disabled = true
     _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(next_value, str(definition.get("unit", ""))) + "  /  R TO RUN")
     var button_mesh := control.get_node_or_null("PhysicalButton") as MeshInstance3D
     if is_instance_valid(button_mesh):
@@ -613,6 +615,8 @@ func _reset_game_parameters() -> void:
     _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
+    if is_instance_valid(_hud.get("_passport_button")):
+        (_hud.get("_passport_button") as Button).disabled = true
     _hud.show_notice("INSTRUMENTS RESET  /  R TO RUN")
 
 
