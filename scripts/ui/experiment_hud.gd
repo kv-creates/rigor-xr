@@ -49,6 +49,7 @@ var _assessment_title: Label
 var _assessment_copy: Label
 var _assessment_feedback: Label
 var _assessment_progress: Label
+var _last_patch_hint := ""
 var _assessment_repair_button: Button
 var _assessment_options: VBoxContainer
 var _assessment_steps: VBoxContainer
@@ -814,6 +815,7 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
             var question: Dictionary = _assessment_questions[_assessment_question_index]
             var hints: Array = question.get("misconception_hints", [])
             var hint := str(hints[index]) if index >= 0 and index < hints.size() else "Recheck the instrument setting and evidence before trying again."
+            _last_patch_hint = hint
             _assessment_feedback.text = "PATCH  /  " + hint
         else:
             _assessment_feedback.text = "Not quite. Look again and retry."
@@ -870,9 +872,16 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     mastery_completed.emit(_mission.mission_id, 1.0, evidence)
 
 
+func get_patch_hint_summary() -> String:
+    if not _last_patch_hint.is_empty():
+        return "MISCONCEPTION DETECTED  /  " + _last_patch_hint + "\n\nPATCH IS OFFLINE AND RULE-BASED. Use the physical bench controls to set up a new temperature trial, make a fresh prediction and run the model again."
+    return "NO ACTIVE MISCONCEPTION  /  PATCH IS READY. Make a prediction, run the NIST-bounded model and complete the explanation and transfer checks.\n\nPATCH does not use a cloud service or send learner data anywhere."
+
+
 func _on_repair_trial_requested() -> void:
     if _mission == null or _mission.mission_id != &"reaction_landscape":
         return
+    _last_patch_hint = ""
     var current_temperature := float(_parameter_values.get("temperature_k", 1450.0))
     var next_temperature := current_temperature + 50.0
     if next_temperature > 1650.0:
