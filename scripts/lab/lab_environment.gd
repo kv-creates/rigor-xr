@@ -143,6 +143,9 @@ func interact_with(target: Object) -> void:
         return
     var station := target as Node
     var action := str(station.get_meta("rigor_station_action", ""))
+    if action == "parameter_change":
+        _change_game_parameter(station)
+        return
     match action:
         "parameter_change":
             _change_game_parameter(station)
@@ -679,6 +682,7 @@ func _change_game_parameter(control: Node) -> void:
     var maximum := float(definition.get("max", 1.0))
     var current := float(_game_parameters[parameter_id])
     var delta := float(control.get_meta("rigor_delta", 0.0))
+    print("RIGOR HAND CONTROL  /  ", _mission.mission_id, " / ", parameter_id, " / ", current, " + ", delta)
     var next_value := clampf(current + delta, minimum, maximum)
 
     # Source-bounded condition codes are discrete, not continuous sliders.
