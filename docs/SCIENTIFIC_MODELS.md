@@ -1,6 +1,6 @@
 # Learning-world models and research boundaries
 
-This document describes the four worlds visible in the current student-facing RIGOR XR catalogue. It intentionally does not present the preserved research archive as additional learning worlds.
+This document describes the ten worlds visible in the current student-facing RIGOR XR catalogue. The latter six use bundled source datasets or source-bounded models. Each visualisation retains the evidence boundary described below.
 
 ## 1. City Under Rain — simplified urban water balance
 
@@ -52,6 +52,42 @@ where \(C\) is concentration, \(t\) is time, \(D\) is diffusivity and \(x\) is p
 
 **Boundaries:** the chamber is schematic and the visual markers represent the calculated concentration field. They are not individual tracked particles, microscopy data or live sensor readings.
 
+## 5. Reaction Kinetics — temperature-dependent reaction rate
+
+Learners change the chamber temperature within the range covered by the source kinetics fit. The science adapter evaluates the fitted Arrhenius-style relation and updates the reaction-rate indicator.
+
+**Boundaries:** the chamber is a schematic, not a live chemical reaction or a safety prediction. The rate constants follow the bundled source table/fit and its stated units; they are not a universal chemistry engine.
+
+## 6. The CO₂ Record — NOAA atmospheric observations
+
+Learners select a baseline year and compare its Mauna Loa station record with the latest bundled monthly observation. The source visualisation also distinguishes the station series from NOAA's global marine-surface monthly mean.
+
+**Boundaries:** the world reports observations from a fixed bundled dataset. Mauna Loa is a station record, not a global average; this is not a climate projection or a live NOAA connection.
+
+## 7. Earthquake Atlas — historical event catalogue
+
+Learners choose a starting year and minimum magnitude. The adapter filters the bundled USGS-ComCat-derived snapshot and updates the globe markers and event summary.
+
+**Boundaries:** the source is a historical catalogue snapshot, not an earthquake prediction or hazard forecast. Detection, review practices, magnitude scales and global network coverage change across the time series.
+
+## 8. OpenFlume Flow — measured PIV profile
+
+Learners select one of the seven source condition codes. The adapter reads the 58 measured horizontal-velocity samples for that condition and redraws the profile.
+
+**Boundaries:** the x-axis is source sample order because the supplied CSV has no physical coordinate field. The error values are source-reported standard deviations, not confidence intervals or standard errors. No synthetic CFD field is generated.
+
+## 9. Exoplanet Archive — confirmed planet population
+
+Learners filter a fixed NASA Exoplanet Archive PSCompPars snapshot by discovery year, method, planet radius and orbital period. The atlas selects representative real catalogue rows.
+
+**Boundaries:** PSCompPars is a composite table and some parameters within a planet row can come from different literature references. The archive has discovery and detection biases; the illustrative 3D planet sizes and orbital positions are not to scale.
+
+## 10. Battery Recovery — measured OCV relaxation
+
+Learners select a cell, charge/discharge conditioning and a SOC trace that exists in the selected source CSV. The adapter reads the one-minute samples across the 24-hour open-circuit-voltage relaxation record.
+
+**Boundaries:** only measured cell/SOC/conditioning combinations are allowed. Missing traces are rejected, not interpolated. The data do not estimate state of health, remaining useful life or battery safety.
+
 ## Model integrity
 
 - A computed value is not an experimental measurement.
@@ -61,6 +97,6 @@ where \(C\) is concentration, \(t\) is time, \(D\) is diffusivity and \(x\) is p
 
 ## Preserved research engines and datasets
 
-The repository also retains earlier specialist science engines and their sourced datasets under `data/experimental/`. These files support internal regression checks and preserve source provenance; they are not selectable student-facing worlds in the current four-world catalogue. The historical modules are deliberately distinguished from the current product.
+The repository also retains earlier specialist science engines and their sourced datasets under `data/experimental/`. These files support internal regression checks and preserve source provenance; they are used by the ten playable student-facing worlds or by their internal reference/validation paths. The historical modules are deliberately distinguished from the current product.
 
 See [Open Data Sources](OPEN_DATA_SOURCES.md) for dataset provenance, transformations and licence notes. Each dataset subfolder includes its own source README and any applicable licence file.
