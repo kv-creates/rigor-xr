@@ -31,7 +31,7 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import and parse project (desktop/headless)
-        run: godot --headless --xr-mode off --editor --path . --import --quit
+        run: godot --headless --xr-mode off --editor --path . --quit
       - name: Run science, capsule, and XR UI smoke tests
         run: |
           set -o pipefail
@@ -65,7 +65,7 @@ jobs:
           use-dotnet: false
           include-templates: true
       - name: Import project assets before export
-        run: godot --headless --xr-mode off --editor --path . --import --quit
+        run: godot --headless --xr-mode off --editor --path . --quit
       - name: Create export directory
         run: mkdir -p dist/windows
       - name: Export Windows desktop build
@@ -174,7 +174,7 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import project and register global script classes
-        run: godot --headless --xr-mode off --editor --path . --import --quit
+        run: godot --headless --xr-mode off --editor --path . --quit
       - name: Capture learning dashboard, immersive campus and ten first-person science worlds
         run: |
           mkdir -p artifacts/app-screenshots
@@ -213,7 +213,7 @@ jobs:
       - name: Import authored room asset and parse scene
         run: |
           set -o pipefail
-          godot --headless --xr-mode off --editor --path . --import --quit 2>&1 | tee reaction-shell-import.log
+          godot --headless --xr-mode off --editor --path . --quit 2>&1 | tee reaction-shell-import.log
           if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-import.log; then
             echo "::error::Godot import emitted an error."
             exit 1
