@@ -568,6 +568,7 @@ func _change_game_parameter(control: Node) -> void:
         _hud.show_notice("CONTROL AT ITS LIMIT")
         return
     _game_parameters[parameter_id] = next_value
+    _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
     _hud.show_notice(str(definition.get("label", parameter_id)).to_upper() + "  /  " + _format_game_value(next_value, str(definition.get("unit", ""))) + "  /  R TO RUN")
@@ -598,6 +599,7 @@ func _update_console_readouts() -> void:
 
 func _reset_game_parameters() -> void:
     _game_parameters = _default_mission_parameters()
+    _hud.set_parameter_values(_game_parameters)
     _update_console_readouts()
     _last_result.clear()
     _hud.show_notice("INSTRUMENTS RESET  /  R TO RUN")
