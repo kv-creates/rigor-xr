@@ -500,6 +500,8 @@ func _test_application_flow() -> void:
                     if prediction_child is Area3D and (prediction_child as Area3D).is_in_group("rigor_interactable"):
                         prediction_switch_count += 1
             _check(prediction_switch_count == 3, "Chemistry must offer three physical prediction switches on the workbench.")
+            var patch_robot_area := apparatus.get_node_or_null("PatchRobotInteraction") as Area3D
+            _check(patch_robot_area != null and patch_robot_area.is_in_group("rigor_interactable") and str(patch_robot_area.get_meta("rigor_station_action", "")) == "patch_hint", "The PATCH repair robot must expose an interactable offline hint station.")
             _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
             _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.55 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use its bright, low-fog lab environment.")
         else:
@@ -665,6 +667,7 @@ func _test_application_flow() -> void:
                     if is_afterhours_chemistry:
                         var repair_button := hud.get("_assessment_repair_button") as Button
                         _check(repair_button != null and repair_button.visible, "A Chemistry misconception should trigger a PATCH repair-trial action.")
+                        _check(str(hud.call("get_patch_hint_summary")).contains("MISCONCEPTION DETECTED"), "PATCH must provide a targeted, offline rule-based misconception hint.")
                 current_options = hud.get("_assessment_options") as VBoxContainer
                 correct_answer_index = int(hud.get("_assessment_correct_index"))
                 (current_options.get_child(correct_answer_index) as Button).pressed.emit()
