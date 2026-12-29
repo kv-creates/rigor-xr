@@ -1,7 +1,7 @@
 extends SceneTree
 
 const AppScene = preload("res://scenes/app_root.tscn")
-const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion", &"reaction_landscape"]
+const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion", &"reaction_landscape", &"climate_co2", &"earthquake_catalog", &"openflume_piv", &"exoplanet_population", &"battery_ocv"]
 
 var _output_dir := ""
 var _capture_failures := 0
