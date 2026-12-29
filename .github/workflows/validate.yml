@@ -212,25 +212,54 @@ jobs:
           version: 4.8.0
           use-dotnet: false
           include-templates: false
-      - name: Import authored room asset and parse scene
+      - name: Prepare isolated Godot project for the room scene
+        run: |
+          set -euo pipefail
+          STAGE_PROJECT="$RUNNER_TEMP/rigor-reaction-stage1"
+          mkdir -p "$STAGE_PROJECT/assets/models/reaction_kinetics" \
+            "$STAGE_PROJECT/scenes/lab" "$STAGE_PROJECT/scripts/lab" "$STAGE_PROJECT/tests"
+          cp assets/models/reaction_kinetics/reaction_room_shell.glb \
+            "$STAGE_PROJECT/assets/models/reaction_kinetics/"
+          cp scenes/lab/reaction_kinetics_room_shell.tscn "$STAGE_PROJECT/scenes/lab/"
+          cp scripts/lab/reaction_kinetics_room_shell.gd "$STAGE_PROJECT/scripts/lab/"
+          cp tests/capture_reaction_kinetics_shell.gd "$STAGE_PROJECT/tests/"
+          cat > "$STAGE_PROJECT/project.godot" <<'EOF'
+          config_version=5
+
+          [application]
+          config/name="RIGOR XR Reaction Kinetics Stage 1"
+          run/main_scene="res://scenes/lab/reaction_kinetics_room_shell.tscn"
+          config/features=PackedStringArray("4.8")
+
+          [display]
+          window/size/viewport_width=1600
+          window/size/viewport_height=1000
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          echo "STAGE_PROJECT=$STAGE_PROJECT" >> "$GITHUB_ENV"
+      - name: Import authored room asset and parse isolated scene
         run: |
           set -o pipefail
-          godot --headless --xr-mode off --editor --path . --quit 2>&1 | tee reaction-shell-import.log
+          godot --headless --xr-mode off --editor --path "$STAGE_PROJECT" --quit 2>&1 | tee reaction-shell-import.log
           if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-import.log; then
-            echo "::error::Godot import emitted an error."
+            echo "::error::Godot room import emitted an error."
             exit 1
           fi
       - name: Capture three fixed cameras from the running Godot scene
         run: |
           set -o pipefail
           xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 \
-            godot --path . --resolution 1600x1000 --rendering-method gl_compatibility \
+            godot --path "$STAGE_PROJECT" --resolution 1600x1000 --rendering-method gl_compatibility \
             --audio-driver Dummy --xr-mode off \
             --script res://tests/capture_reaction_kinetics_shell.gd 2>&1 | tee reaction-shell-capture.log
           if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-capture.log; then
-            echo "::error::Godot runtime capture emitted an error."
+            echo "::error::Godot room runtime capture emitted an error."
             exit 1
           fi
+          mkdir -p artifacts
+          cp -R "$STAGE_PROJECT/artifacts/reaction-kinetics-stage-1" artifacts/
       - name: Upload Stage 1 authored GLB and Blender source
         uses: actions/upload-artifact@v4
         with:
