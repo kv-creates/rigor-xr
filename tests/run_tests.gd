@@ -395,7 +395,7 @@ func _test_application_flow() -> void:
         await process_frame
     if player != null:
         var initial_forward := -(player.global_basis.z)
-        _check(initial_forward.dot(Vector3(0.0, 0.0, 1.0)) > 0.95, "The walkable campus should open facing the welcome atrium.")
+        _check(initial_forward.dot(Vector3(0.0, 0.0, -1.0)) > 0.95, "The walkable campus should open facing the four learning-world entrances.")
     if campus != null:
         var door_count := 0
         for child in campus.get_children():
