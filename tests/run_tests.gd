@@ -581,8 +581,13 @@ func _test_application_flow() -> void:
         _check(prediction_choices != null and prediction_choices.get_child_count() == 3, "Each world should offer three tap-to-select prediction choices.")
         _check(not prediction_input.visible, "The prediction flow should not require typing into a text field.")
         var assessment_panel := hud.get("_assessment_panel") as PanelContainer
-        _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should replace the graph dashboard for " + String(mission_id))
-        _check(assessment_panel != null and assessment_panel.custom_minimum_size.x <= 280.0, "The mastery check should remain compact so the spatial model stays the visual focus.")
+        _check(assessment_panel != null and assessment_panel.name == "LearningAssessmentPanel", "A learner mastery panel should exist for each world.")
+        _check(assessment_panel != null and assessment_panel.custom_minimum_size.x <= 280.0, "The mastery check must remain compact so the spatial model stays the visual focus.")
+        _check(assessment_panel != null and not assessment_panel.visible, "Running the model must not force the field-check quiz open.")
+        var field_check_button := hud.get("_assessment_toggle_button") as Button
+        _check(field_check_button != null and not field_check_button.disabled, "A successful model run should unlock an optional field check.")
+        hud.call("_toggle_assessment")
+        _check(assessment_panel != null and assessment_panel.visible, "The field check should open only when the learner requests it.")
         _check(hud.has_signal("mastery_completed"), "Every world should emit a mastery-completed event.")
         var assessment_options := hud.get("_assessment_options") as VBoxContainer
         var assessment_questions: Array = hud.get("_assessment_questions")
