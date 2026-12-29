@@ -51,6 +51,13 @@ static func get_all() -> Array[RigorMissionDefinition]:
             {"id":"elapsed_s","label":"Time passing","unit":"s","min":0.1,"max":120.0,"step":0.1,"default":10.0}
         ], "PARTICLE MOVEMENT CHALLENGE", "Educational diffusion model; the 3D field is calculated, not a live microscopic recording.", "8 MIN CHALLENGE"))
 
+    missions.append(_create_mission(&"reaction_landscape", "Tune a chemical reaction", "CHEMISTRY",
+        "Work inside a reaction-analysis bay. Raise or lower the chamber temperature, run the reaction model and watch the reaction-rate indicator respond.",
+        "Explore how temperature changes the rate constant in an Arrhenius-style reaction model.",
+        [
+            {"id":"temperature_k","label":"Reaction temperature","unit":"K","min":1250.0,"max":1650.0,"step":50.0,"default":1450.0}
+        ], "REACTION KINETICS CHALLENGE", "Educational Arrhenius fit to a sourced kinetics table; the chamber is a schematic visualisation, not a live chemical experiment.", "8 MIN CHALLENGE"))
+
     return missions
 
 
