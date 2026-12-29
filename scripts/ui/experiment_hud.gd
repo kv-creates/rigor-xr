@@ -12,7 +12,7 @@ const WORLD_PROMPTS := {
     &"beam": "Change the load. Watch the span.",
     &"pendulum": "Set the swing. Find its period.",
     &"diffusion": "Release particles. Watch them spread.",
-    &"reaction_landscape": "Tune the temperature. Observe the reaction rate.",
+    &"reaction_landscape": "Predict the rate. Restore the wing.",
     &"climate_co2": "Pick a baseline. Read the measured record.",
     &"earthquake_catalog": "Filter real events. Explore the globe.",
     &"openflume_piv": "Change the gate record. Inspect measured flow.",
