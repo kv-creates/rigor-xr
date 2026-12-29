@@ -1703,7 +1703,7 @@ func _build_reaction_apparatus() -> void:
     tube_mesh.height = 1.48
     tube_mesh.radial_segments = 40
     tube.mesh = tube_mesh
-    var glass := _material(Color(0.60, 0.82, 0.90, 0.40), 0.14, 0.0)
+    var glass := _material(Color(0.60, 0.82, 0.90, 0.48), 0.18, 0.0)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
     glass.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1725,7 +1725,7 @@ func _build_reaction_apparatus() -> void:
         coupler.mesh = coupler_mesh
         coupler.rotation_degrees.z = 90.0
         coupler.position = Vector3(x, 1.43, -0.30)
-        coupler.material_override = _material(Color("#687C8A"), 0.28, 0.03)
+        coupler.material_override = _material(Color("#8A9BA2"), 0.28, 0.03)
         _apparatus_root.add_child(coupler)
 
         var cap := MeshInstance3D.new()
@@ -1737,7 +1737,7 @@ func _build_reaction_apparatus() -> void:
         cap.mesh = cap_mesh
         cap.rotation_degrees.z = 90.0
         cap.position = Vector3(x + side * 0.085, 1.43, -0.30)
-        cap.material_override = _material(Color("#203C56"), 0.28, 0.02)
+        cap.material_override = _material(Color("#365B78"), 0.28, 0.02)
         _apparatus_root.add_child(cap)
 
         var collar := MeshInstance3D.new()
@@ -1815,7 +1815,7 @@ func _build_reaction_apparatus() -> void:
     tube_label.font_size = 14
     tube_label.pixel_size = 0.0036
     tube_label.modulate = Color("#27465C")
-    tube_label.position = Vector3(0.0, 1.93, -0.30)
+    tube_label.position = Vector3(0.0, 2.14, -0.30)
     _apparatus_root.add_child(tube_label)
 
     var temperature_label := Label3D.new()
@@ -1942,7 +1942,7 @@ func _build_patch_robot_station() -> void:
     # connects the visible robot to its offline misconception-repair guidance.
     var area := Area3D.new()
     area.name = "PatchRobotInteraction"
-    area.position = Vector3(0.36, 1.18, -0.30)
+    area.position = Vector3(1.0, 1.16, -0.30)
     area.collision_layer = 2
     area.collision_mask = 1
     area.add_to_group("rigor_interactable")
@@ -1961,7 +1961,7 @@ func _build_patch_robot_station() -> void:
     label.font_size = 9
     label.pixel_size = 0.004
     label.modulate = Color("#245A91")
-    label.position = Vector3(0.36, 1.54, -0.30)
+    label.position = Vector3(1.0, 1.52, -0.30)
     label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _apparatus_root.add_child(label)
 
