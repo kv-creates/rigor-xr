@@ -277,47 +277,64 @@ func _build_hands() -> void:
 func _make_hand(hand_name: String, side: float) -> Node3D:
     var hand := Node3D.new()
     hand.name = hand_name
-    hand.position = Vector3(side * 0.40, -0.53, -0.72)
-    hand.rotation_degrees = Vector3(-8.0, side * -9.0, side * -4.0)
+    hand.position = Vector3(side * 0.34, -0.63, -0.64)
+    hand.rotation_degrees = Vector3(-5.0, side * -6.0, side * -3.0)
     _camera.add_child(hand)
 
     var sleeve_material := StandardMaterial3D.new()
-    sleeve_material.albedo_color = Color("#303D42")
-    sleeve_material.roughness = 0.88
+    sleeve_material.albedo_color = Color("#29383A")
+    sleeve_material.roughness = 0.92
     var glove_material := StandardMaterial3D.new()
-    glove_material.albedo_color = Color("#B3A58D")
-    glove_material.roughness = 0.74
+    glove_material.albedo_color = Color("#8F9A86")
+    glove_material.roughness = 0.94
 
+    # Rounded workwear cuffs replace the old rectangular forearm blocks.
     var sleeve := MeshInstance3D.new()
     sleeve.name = "WorkwearSleeve"
-    var sleeve_mesh := BoxMesh.new()
-    sleeve_mesh.size = Vector3(0.13, 0.15, 0.31)
+    var sleeve_mesh := CylinderMesh.new()
+    sleeve_mesh.top_radius = 0.050
+    sleeve_mesh.bottom_radius = 0.067
+    sleeve_mesh.height = 0.30
+    sleeve_mesh.radial_segments = 12
     sleeve.mesh = sleeve_mesh
     sleeve.material_override = sleeve_material
-    sleeve.position = Vector3(0.0, -0.015, 0.09)
+    sleeve.rotation_degrees.x = 90.0
+    sleeve.position = Vector3(0.0, 0.0, 0.075)
     hand.add_child(sleeve)
 
-    var glove := MeshInstance3D.new()
-    glove.name = "GripGlove"
-    var glove_mesh := SphereMesh.new()
-    glove_mesh.radius = 0.074
-    glove_mesh.height = 0.14
-    glove.mesh = glove_mesh
-    glove.material_override = glove_material
-    glove.position = Vector3(0.0, 0.0, -0.105)
-    hand.add_child(glove)
+    # A compact palm sits just beyond the cuff, with distinct fingers and a thumb.
+    var palm := MeshInstance3D.new()
+    palm.name = "GripGlove"
+    var palm_mesh := SphereMesh.new()
+    palm_mesh.radius = 0.070
+    palm_mesh.height = 0.125
+    palm.mesh = palm_mesh
+    palm.material_override = glove_material
+    palm.position = Vector3(0.0, -0.005, -0.115)
+    hand.add_child(palm)
 
-    for finger_index in range(3):
+    for finger_index in range(4):
         var finger := MeshInstance3D.new()
         finger.name = "GloveFinger_%02d" % finger_index
         var finger_mesh := CapsuleMesh.new()
-        finger_mesh.radius = 0.017
-        finger_mesh.height = 0.075
+        finger_mesh.radius = 0.015
+        finger_mesh.height = 0.072
         finger.mesh = finger_mesh
         finger.material_override = glove_material
-        finger.position = Vector3(-0.033 + float(finger_index) * 0.033, -0.034, -0.164)
-        finger.rotation_degrees.x = -20.0
+        finger.position = Vector3(-0.043 + float(finger_index) * 0.029, -0.060, -0.177)
+        finger.rotation_degrees.x = -7.0
         hand.add_child(finger)
+
+    var thumb := MeshInstance3D.new()
+    thumb.name = "GloveThumb"
+    var thumb_mesh := CapsuleMesh.new()
+    thumb_mesh.radius = 0.018
+    thumb_mesh.height = 0.077
+    thumb.mesh = thumb_mesh
+    thumb.material_override = glove_material
+    thumb.position = Vector3(side * -0.073, -0.037, -0.145)
+    thumb.rotation_degrees = Vector3(12.0, 0.0, side * -42.0)
+    hand.add_child(thumb)
     return hand
 
 
@@ -327,8 +344,8 @@ func _animate_hand(right_hand: bool) -> void:
         return
     if is_instance_valid(_hand_tween):
         _hand_tween.kill()
-    var rest := Vector3(0.40 if right_hand else -0.40, -0.53, -0.72)
-    var reach := Vector3(0.25 if right_hand else -0.25, -0.35, -1.02)
+    var rest := Vector3(0.34 if right_hand else -0.34, -0.63, -0.64)
+    var reach := Vector3(0.22 if right_hand else -0.22, -0.42, -1.02)
     _hand_tween = create_tween()
     _hand_tween.tween_property(hand, "position", reach, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     _hand_tween.tween_interval(0.05)
