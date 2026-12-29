@@ -344,7 +344,7 @@ func _build() -> void:
     content.add_child(goal)
 
     var controls_hint := Label.new()
-    controls_hint.text = "WASD MOVE   ·   MOUSE LOOK\nE / CLICK USE   ·   SHIFT SPRINT   ·   R RUN"
+    controls_hint.text = "WASD MOVE  ·  MOUSE LOOK\nE USE  ·  F GRAB / THROW  ·  R RUN"
     controls_hint.add_theme_color_override("font_color", Color("#88A69B"))
     controls_hint.add_theme_font_size_override("font_size", 8)
     controls_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
