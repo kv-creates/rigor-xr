@@ -1,7 +1,7 @@
 extends SceneTree
 
 const AppScene = preload("res://scenes/app_root.tscn")
-const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion"]
+const MISSION_IDS: Array[StringName] = [&"monsoon_city", &"beam", &"pendulum", &"diffusion", &"reaction_landscape"]
 
 var _output_dir := ""
 var _capture_failures := 0
@@ -48,8 +48,8 @@ func _run_capture_suite() -> void:
             _capture_failures += 1
             push_error("Screenshot capture could not find HUD: " + String(mission_id))
             continue
-        (hud.get("_prediction_input") as LineEdit).text = "The selected parameters will produce the displayed result."
-        hud.call("_on_lock_prediction")
+        # Run directly from the mission's instrument state; gameplay does not
+        # require typing or locking a prediction before the model can respond.
         hud.call("_on_run_experiment")
         await process_frame
         await process_frame
