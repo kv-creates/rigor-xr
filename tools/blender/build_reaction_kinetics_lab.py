@@ -280,9 +280,13 @@ def add_architecture():
     add_room_box("BackWall", (0, -4.94, 2.0), (ROOM_X, 0.18, 4.0), wall_ice, 0.035)
     add_room_box("LeftWall", (-5.94, 0, 2.0), (0.18, ROOM_Y, 4.0), wall_white, 0.035)
     add_room_box("RightWall", (5.94, 0, 2.0), (0.18, ROOM_Y, 4.0), wall_ice, 0.035)
-    add_room_box("FrontWallLeft", (-4.6, 4.94, 2.0), (2.8, 0.18, 4.0), wall_ice, 0.035)
-    add_room_box("FrontWallRight", (4.6, 4.94, 2.0), (2.8, 0.18, 4.0), wall_ice, 0.035)
-    add_room_box("FrontHeader", (0, 4.94, 3.65), (6.4, 0.18, 0.7), wall_ice, 0.035)
+    # A normal-width entry portal; do not leave a six-metre black opening
+    # behind a narrow leaf. The door is a deliberate readable focal point.
+    add_room_box("FrontWallLeft", (-3.55, 4.94, 2.0), (4.7, 0.18, 4.0), wall_ice, 0.035)
+    add_room_box("FrontWallRight", (3.55, 4.94, 2.0), (4.7, 0.18, 4.0), wall_ice, 0.035)
+    add_room_box("FrontHeader", (0, 4.94, 3.42), (2.4, 0.18, 1.16), wall_ice, 0.035)
+    add_room_box("DoorFrameLeft", (-1.02, 4.84, 1.46), (0.10, 0.22, 2.92), steel, 0.018)
+    add_room_box("DoorFrameRight", (1.02, 4.84, 1.46), (0.10, 0.22, 2.92), steel, 0.018)
     add_room_box("Ceiling", (0, 0, 4.04), (ROOM_X, ROOM_Y, 0.12), ceiling, 0.025)
 
     # Ceiling grid, recessed light panels and service duct runs.
@@ -309,9 +313,9 @@ def add_architecture():
             cylinder("Socket", (x + socket, -4.745, 1.16), 0.035, 0.025, dark, 16, 0.004)
 
     # Door and safety lane; keeps clear circulation around the central island.
-    add_room_box("DoorLeaf", (0, 4.83, 1.55), (1.25, 0.06, 3.1), MATERIALS["CabinetWhite"], 0.035)
-    add_room_box("DoorWindow", (0, 4.78, 2.15), (0.70, 0.025, 0.58), MATERIALS["GlassBlue"], 0.018)
-    add_room_box("DoorPushBar", (0, 4.72, 1.15), (0.8, 0.035, 0.04), steel, 0.012)
+    add_room_box("DoorLeaf", (0, 4.83, 1.40), (1.82, 0.06, 2.80), MATERIALS["CabinetWhite"], 0.035)
+    add_room_box("DoorWindow", (0, 4.78, 1.98), (1.15, 0.025, 0.72), MATERIALS["GlassBlue"], 0.018)
+    add_room_box("DoorPushBar", (0, 4.72, 1.02), (1.20, 0.035, 0.04), steel, 0.012)
     add_room_box("SafetyLaneMark", (0, 3.75, 0.015), (2.0, 0.06, 0.012), MATERIALS["Yellow"], 0.002)
 
 
@@ -671,10 +675,10 @@ def place_all_props():
     place("SafetyGlasses", (-2.2, 0.8, 1.0))
     place("FireExtinguisher", (5.35, 3.65, 0.0))
     place("EyewashStation", (-5.15, 3.15, 0.0))
-    place("SafetyPoster", (-4.65, -4.78, 1.0))
-    place("SafetyPoster", (4.65, -4.78, 1.0))
-    place("PeriodicTable", (0.0, -4.77, 1.25))
-    place("WallClock", (-5.4, -4.74, 3.0))
+    place("SafetyPoster", (-4.65, 4.77, 1.0), rotation_z=180)
+    place("SafetyPoster", (4.65, 4.77, 1.0), rotation_z=180)
+    place("PeriodicTable", (0.0, 4.77, 1.25), rotation_z=180)
+    place("WallClock", (-5.4, 4.74, 3.0), rotation_z=180)
 
 
 def verify_scene():
