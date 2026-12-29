@@ -27,12 +27,8 @@ func _run_capture_suite() -> void:
     await process_frame
     await RenderingServer.frame_post_draw
     _capture("01-research-campus")
-    app.call("_toggle_directory")
-    await process_frame
-    await RenderingServer.frame_post_draw
-    _capture("02-mission-directory")
-    app.call("_toggle_directory")
-    await process_frame
+    # The ten-world directory is already presented on the launch dashboard.
+    # Continue from the campus into the individual first-person lab captures.
 
     for mission_id: StringName in MISSION_IDS:
         app.call("_open_mission", mission_id)
