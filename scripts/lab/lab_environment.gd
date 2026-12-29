@@ -682,7 +682,6 @@ func _change_game_parameter(control: Node) -> void:
     var maximum := float(definition.get("max", 1.0))
     var current := float(_game_parameters[parameter_id])
     var delta := float(control.get_meta("rigor_delta", 0.0))
-    print("RIGOR HAND CONTROL  /  ", _mission.mission_id, " / ", parameter_id, " / ", current, " + ", delta)
     var next_value := clampf(current + delta, minimum, maximum)
 
     # Source-bounded condition codes are discrete, not continuous sliders.
@@ -700,7 +699,8 @@ func _change_game_parameter(control: Node) -> void:
         elif parameter_id == "impervious_pct":
             next_value = maxf(next_value, float(_game_parameters.get("green_infrastructure_pct", minimum)))
 
-    if is_equal_approx(next_value, current):
+    var unchanged_tolerance := maxf(1e-15, absf(current) * 0.000001)
+    if absf(next_value - current) <= unchanged_tolerance:
         _hud.show_notice("CONTROL AT ITS LIMIT")
         return
 
@@ -736,7 +736,7 @@ func _battery_soc_options(battery_index: int, conditioning_code: int) -> Array[f
 
 
 func _format_game_value(value: float, unit: String) -> String:
-    var digits := 9 if absf(value) < 0.001 else 2 if absf(value) < 10.0 else 0
+    var digits := 12 if absf(value) < 0.000001 else 4 if absf(value) < 0.001 else 2 if absf(value) < 10.0 else 0
     return String.num(value, digits) + (" " + unit if not unit.is_empty() else "")
 
 
