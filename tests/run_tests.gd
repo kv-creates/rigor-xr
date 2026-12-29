@@ -500,7 +500,7 @@ func _test_application_flow() -> void:
                     if prediction_child is Area3D and (prediction_child as Area3D).is_in_group("rigor_interactable"):
                         prediction_switch_count += 1
             _check(prediction_switch_count == 3, "Chemistry must offer three physical prediction switches on the workbench.")
-            var patch_robot_area := apparatus.get_node_or_null("PatchRobotInteraction") as Area3D
+            var patch_robot_area := lab.get_node_or_null("ExperimentApparatus/PatchRobotInteraction") as Area3D
             _check(patch_robot_area != null and patch_robot_area.is_in_group("rigor_interactable") and str(patch_robot_area.get_meta("rigor_station_action", "")) == "patch_hint", "The PATCH repair robot must expose an interactable offline hint station.")
             _check(room_shell != null and room_shell.get_node_or_null("AfterhoursChemistryKey") is DirectionalLight3D and room_shell.get_node_or_null("AfterhoursChemistryFill") is DirectionalLight3D, "Afterhours Chemistry must use its pale softbox lighting rig.")
             _check(cinematic_test_camera != null and cinematic_test_camera.environment.ambient_light_energy >= 0.55 and not cinematic_test_camera.environment.fog_enabled, "Afterhours Chemistry must use its bright, low-fog lab environment.")
