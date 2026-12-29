@@ -30,8 +30,7 @@ The experience is designed for Windows desktop and a generic Android OpenXR head
 ## Experience
 
 <p align="center">
-  <img src="docs/screenshots/01-research-campus.png" alt="The walkable RIGOR XR research campus" width="48%">
-  <img src="docs/screenshots/02-mission-directory.png" alt="The ten-world mission directory" width="48%">
+  <img src="docs/screenshots/01-research-campus.png" alt="The walkable RIGOR XR research campus" width="72%">
 </p>
 
 ### A hands-on experiment loop
@@ -218,7 +217,7 @@ Source provenance, snapshot dates, transformations and licence notes are documen
 │   └── dashboard/             Original artwork for the ten science worlds
 ├── data/experimental/         Bundled datasets and source/attribution notes
 ├── docs/
-│   ├── screenshots/           Dashboard, campus and ten gameplay captures
+│   ├── screenshots/           Dashboard, campus and ten distinct world captures
 │   ├── ARCHITECTURE.md        Runtime layers and component responsibilities
 │   ├── BUILD_WINDOWS_ANDROID.md
 │   ├── OPEN_DATA_SOURCES.md   Data provenance and source terms
