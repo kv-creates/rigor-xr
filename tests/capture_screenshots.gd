@@ -45,15 +45,15 @@ func _run_capture_suite() -> void:
             push_error("Screenshot capture could not find HUD: " + String(mission_id))
             continue
         if mission_id == &"reaction_landscape":
-            # Screenshot-only framing for the Chemistry bench. This does not
-            # change the actual mission spawn used during normal gameplay.
+            # Screenshot-only framing from the front side of the apparatus labels.
+            # This does not change the mission spawn used during gameplay.
             var player := app.get("_player") as Node3D
             if player == null:
                 _capture_failures += 1
                 push_error("Chemistry screenshot capture could not find the first-person player.")
                 continue
 
-            var camera_local := Vector3(-1.8, 0.0, -4.15)
+            var camera_local := Vector3(-1.8, 0.0, 3.35)
             var target_local := Vector3(0.8, 1.40, -0.30)
             var facing_local := target_local - camera_local
             var facing_world := (lab.global_transform.basis * Vector3(facing_local.x, 0.0, facing_local.z)).normalized()
