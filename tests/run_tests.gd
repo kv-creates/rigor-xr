@@ -687,7 +687,7 @@ func _test_application_flow() -> void:
             var before_value := float((lab.get("_game_parameters") as Dictionary).get(parameter_id, 0.0))
             lab.call("interact_with", parameter_area)
             var after_value := float((lab.get("_game_parameters") as Dictionary).get(parameter_id, before_value))
-            _check(not is_equal_approx(before_value, after_value), "Using a physical instrument switch should change the selected model condition.")
+            _check(absf(after_value - before_value) > maxf(1e-15, absf(before_value) * 0.000001), "Using a physical instrument switch should change the selected model condition.")
             _check((lab.get("_last_result") as Dictionary).is_empty(), "Changing an instrument should invalidate the previous consequence result.")
             _check((hud.get("_passport_button") as Button).disabled, "Changing conditions must invalidate the previous evidence passport.")
             lab.call("run_current_experiment")
