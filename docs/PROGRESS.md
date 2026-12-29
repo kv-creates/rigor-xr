@@ -116,3 +116,13 @@ Read this file and docs/PLAN.md at the start of the next session. Refresh main, 
 - Live Reaction Kinetics remains a dark bay with one schematic shock-tube vessel, minimal supporting props, large HUD panel and pale unrigged first-person hands. The visual mismatch against the furnished references remains substantial.
 - Merged shell CAM A is bright and correctly establishes pale wall panels, terracotta tile grid and a ceiling-light layout, but has no benches, storage, apparatus, instruments or lab props.
 - The next chemistry iteration must connect this shell to the real mission and furnish it; do not create a separate disconnected showcase scene.
+
+## Step 1 — Chemistry asset foundation (in progress)
+
+- Created `tools/blender/build_reaction_kinetics_lab.py` on branch `chemistry/stage-1-furnished-live-lab`.
+- The generator defines an original 12 × 10 × 4 m bright lab interior, tiled floor, pale walls, ceiling grid and recessed panel lighting, service ducts, a door and organised work zones.
+- It defines 31 distinct model builders, including benches, red drawer units, shelves, stools, sink, fume hood, blue hotplate/stirrers, balances, glassware, reagent bottles, test-tube racks, retort stands, pipettes, burettes, microscope, fire extinguisher and eyewash.
+- Placement declarations are designed to exceed the 60-prop minimum. The script aborts if the model/placement thresholds are not met and emits a JSON manifest.
+- Added a CI asset-generation step in the isolated Reaction Kinetics capture job. It will generate the GLB and manifest, assert at least 25 unique models and 60 placed props, then upload the asset preview.
+- **Not yet verified:** Blender has not run on this branch. The script has not yet passed CI or produced a runtime capture. The model is not wired into the live Reaction Kinetics scene; no glass/liquid behaviour or learning-loop changes are claimed.
+- Local Blender remains unavailable in this environment; the first executable test is the branch's GitHub Actions run.
