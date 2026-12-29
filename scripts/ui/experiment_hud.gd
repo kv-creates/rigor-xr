@@ -369,7 +369,8 @@ func _build() -> void:
     var title := Label.new()
     title.text = _mission.title if _mission != null else "LAB"
     title.add_theme_color_override("font_color", TEXT_MAIN)
-    title.add_theme_font_size_override("font_size", 15)
+    var heading_font_size := 12 if _mission != null and _mission.mission_id == &"reaction_landscape" else 15
+    title.add_theme_font_size_override("font_size", heading_font_size)
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     title.max_lines_visible = 1
     title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
