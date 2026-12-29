@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — delivery plan
 
 **Audit date:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline:** `main` @ `ad2b38dda7fa3137031cb7348976baed362d4550`  
+**Main baseline:** `main` @ `6625280c738774f10c7d2c9b56f4000c7742b60f`  
 **Current status:** Step 0 audit and delivery plan. Chemistry is not yet a completed wing.
 
 ## Product direction
@@ -66,28 +66,28 @@ The inspected HUD already provides Prediction choice/lock and a Run Experiment a
 
 ## Repository, branch and PR audit
 
-Current main tree: **214 entries** (172 files and 42 directories), with no truncated tree response. Fifteen branches were discovered (main plus fourteen side branches). The following ahead/behind counts compare side-branch refs against main at `ad2b38d`; they are graph distances, not recommendations to merge.
+Current main tree: **214 entries** (172 files and 42 directories), with no truncated tree response. Fifteen branches were discovered (main plus fourteen side branches). The following ahead/behind counts compare side-branch refs against main at `6625280`; they are graph distances, not recommendations to merge.
 
 | Branch | Ahead / behind main | Disposition |
 |---|---:|---|
-| `build/experiential-rework` | 22 / 60 | Diverged; inspect specific science/test changes only |
-| `build/merge-main-into-redesign` | 0 / 61 | Behind only; no unique diff |
-| `docs/afterhours-step0-audit` | 17 / 27 | This PR's documentation branch; must be synced to current main before merge |
-| `docs/release-polish` | 1 / 58 | Stale; documentation outcome was merged through PR #6 |
-| `fix/restore-mainline-smoke-after-assets` | 3 / 28 | Merged hotfix work in PR #15; stale branch ref |
-| `fix/stabilize-godot-csv-import` | 2 / 0 | Open PR #16; single-thread import safety and regression assertion |
-| `gameplay/first-person-lab-interaction` | 74 / 48 | Stale ref; gameplay outcome was merged through PR #11 |
-| `reaction-kinetics/stage-1-room-shell` | 0 / 10 | PR #12 is merged; branch is now behind main. The merged result is an isolated shell only |
-| `rebuild/spatial-learning-studio` | 13 / 59 | Diverged; inspect selectively, no whole-branch merge |
-| `redesign/edu01-experiential-platform` | 7 / 82 | Research/blueprint/Monsoon City specification only; not current implementation |
-| `testing/functional-validation` | 0 / 29 | PR #13 was merged; branch is stale |
-| `visual/gritty-city-facade-pass` | 4 / 50 | Stale ref; visual outcome represented by PR #10 |
-| `visual/immersive-atrium-and-lab-pass` | 8 / 52 | Stale ref; visual outcome represented by PR #9 |
-| `visual/spatial-cinema-overhaul` | 3 / 55 | Stale ref; visual outcome represented by PR #8 |
+`build/experiential-rework` | 22 / 61 | Diverged; inspect specific science/test changes only |
+`build/merge-main-into-redesign` | 0 / 62 | Behind only; no unique diff |
+`docs/afterhours-step0-audit` | 19 / 28 | This audit PR branch; sync before merge, only five intended paths differ |
+`docs/release-polish` | 1 / 59 | Stale; docs outcome already merged through PR #6 |
+`fix/restore-mainline-smoke-after-assets` | 3 / 29 | Stale branch for merged PR #15 hotfix |
+`fix/stabilize-godot-csv-import` | 2 / 1 | PR #16's fix is merged; stale branch ref |
+`gameplay/first-person-lab-interaction` | 74 / 49 | Stale ref; gameplay outcome was merged through PR #11 |
+`reaction-kinetics/stage-1-room-shell` | 0 / 11 | PR #12 is merged; branch behind main, shell preview only |
+`rebuild/spatial-learning-studio` | 13 / 60 | Diverged; inspect selectively, no whole-branch merge |
+`redesign/edu01-experiential-platform` | 7 / 83 | Research/blueprint/Monsoon City specification only; not current implementation |
+`testing/functional-validation` | 0 / 30 | PR #13 was merged; stale branch |
+`visual/gritty-city-facade-pass` | 4 / 51 | Stale ref; visual outcome represented by PR #10 |
+`visual/immersive-atrium-and-lab-pass` | 8 / 53 | Stale ref; visual outcome represented by PR #9 |
+`visual/spatial-cinema-overhaul` | 3 / 56 | Stale ref; visual outcome represented by PR #8 |
 
 PR #13 ("Testing/functional validation") merged on 29 December 2026 as commit `5a579cf`. It adds a bundled chemistry set, glassware, an arm rig, three audio clips and six mission images. The incoming `Assests_audios/ASSET_LICENSES.md` incorrectly grouped all three sounds as CC0. The chemistry-reaction clip by OGsoundFX is CC BY 4.0, not CC0; this audit corrects that entry and adds per-file provenance in `assets/LICENSES.csv`.
 
-PR #13 (asset bundle) and PR #15 (Godot smoke/Android export hotfix) are merged. PR #12 was subsequently merged on 29 December 2026 as commit `ad2b38dda7fa3137031cb7348976baed362d4550`; its description and review report are explicit that it is a standalone shell preview, not the live Reaction Kinetics mission. PR #14 (this Step 0 documentation) and PR #16 (single-threaded Godot import workaround) are currently open. PR #12's merged change should be treated as a useful architectural base, not as a completed chemistry room.
+PR #13 (asset bundle) and PR #15 (Godot smoke/Android export hotfix) are merged. PR #12 was subsequently merged on 29 December 2026 as commit `ad2b38dda7fa3137031cb7348976baed362d4550`; its description and review report are explicit that it is a standalone shell preview, not the live Reaction Kinetics mission. PR #14 is now the only open PR. PR #16's single-threaded Godot import workaround has merged into main as `6625280c738774f10c7d2c9b56f4000c7742b60f`. PR #12's merged change should be treated as a useful architectural base, not as a completed chemistry room.
 
 ### PR #12 merged shell evidence and current status
 
@@ -95,7 +95,7 @@ PR #13 (asset bundle) and PR #15 (Godot smoke/Android export hotfix) are merged.
 - Workflow run [52584811958](https://github.com/kv-creates/rigor-xr/actions/runs/52584811958), attempt 1, passed Godot smoke, Blender shell generation, three-camera capture, Windows export and application screenshots. Android failed before export because the Godot 4.8.0 download returned HTTP 403 after a cache miss.
 - Attempt 2 of the same run subsequently passed the shell capture, smoke, Windows and screenshot jobs, but the Android job remained in `Install Blender for authored room assets`; no APK was produced by that retry. PR #12 was later merged as noted above.
 - The separate hotfix run [52589893758](https://github.com/kv-creates/rigor-xr/actions/runs/52589893758) passed all four jobs (Godot smoke, Windows export, Android OpenXR ARM64 debug export and application screenshot capture). It produced Android artifact `18173723654`, Windows artifact `18173708682` and screenshot artifact `18172619486`. PR #15 was squash-merged to main as `9c5e1c5`. The hotfix removed the duplicate HUD heading, excluded the source-only Blender asset folder from Godot import, and made Android export run the explicit editor import already used by the passing Windows/screenshot jobs.
-- After PR #12 merged, the PR #16 validation run `52591514682` successfully passed Godot smoke tests and the isolated Stage 1 shell generation/capture. At the last check its desktop screenshot and Android jobs were running; Windows export had passed. This run is testing the PR #16 single-thread import workaround on top of the merged shell.
+- After PR #12 merged, the PR #16 validation run [52591514682](https://github.com/kv-creates/rigor-xr/actions/runs/52591514682) passed all five jobs: Godot smoke, isolated shell generation/three-camera capture, Windows export, Android OpenXR ARM64 export and full application screenshot capture. It produced fresh Windows artifact `18175900317`, Android artifact `18174058201`, Stage 1 captures `18174057986` / GLB `18173324307`, and desktop screenshots `18176080056`. PR #16 was squash-merged to main as `6625280`.
 
 ### Inspection of the three fixed-camera PR #12 screenshots
 
