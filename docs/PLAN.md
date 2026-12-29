@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — delivery plan
 
 **Audit date:** 30 December 2026 (Asia/Kolkata)  
-**Main baseline:** `main` @ `5a579cf1257c615ea96858bb88430922f8bfdbc3`  
+**Main baseline:** `main` @ `9c5e1c5ed5d33e796ce0f2dbaf248afcfff4a744`  
 **Current status:** Step 0 audit and delivery plan. Chemistry is not yet a completed wing.
 
 ## Product direction
