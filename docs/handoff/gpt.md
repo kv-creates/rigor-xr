@@ -14,13 +14,13 @@ The Chemistry-first integration is merged to `main`. Graphics were merged before
 | #23 | Nemotron audio/Sense Layer integration, full gameplay, tests, cleanup and release docs | Merged |
 
 Repository: https://github.com/kv-creates/rigor-xr  
-Main release validation: https://github.com/kv-creates/rigor-xr/actions/runs/52715000858  
+Main release validation: https://github.com/kv-creates/rigor-xr/actions/runs/52715710336  
 Integration merge commit: `d020fe717bc2a60eb634eafdc4e8873f4fffd9a4`  
-Screenshot gallery commit (images-only): `f759b4d4de635bfa2c84d279c93099d00127345b`
+Screenshot gallery commit (images-only): `221bba2d7ca7e2a3ea49302f87b051ea1c1f0772`
 
 ## CI evidence
 
-The main-push run `52715000858` completed with conclusion **success** on the integration merge commit. All three jobs passed:
+The latest main-push run `52715710336` completed with conclusion **success** on source commit `c8c16cf908ca2078c39b5558ec92a278635ecd70`. It revalidated the handoff update as well as the same release code. The earlier main-push run `52715000858` on integration merge commit `d020fe717bc2a60eb634eafdc4e8873f4fffd9a4` also completed successfully. All three jobs passed on both runs:
 
 - Godot 4.8 import, unit and scene tests.
 - Full automated Chemistry playthrough, including prediction, hands-on beaker grab/release, safe waft technique, Arrhenius run, PATCH hint, explanation, 1700 K transfer case, local save, relay restoration, report export, captions, seated mode, pause/resume and restart.
@@ -31,7 +31,7 @@ The full-playthrough log recorded:
 `{"explanation":5,"hint_provided":1,"hint_requested":1,"prediction":1,"restored":1,"run_completed":1,"run_started":1,"technique":1,"transfer_pass":1}`
 and ended with `FULL PLAYTHROUGH: PASS`.
 
-CI captured five real game screenshots at 1440×900 from the running main scene. They were uploaded as artifact `18225452611` and committed to `docs/screenshots/gameplay/` on main:
+CI captured five real game screenshots at 1440×900 from the running main scene. They were uploaded as artifact `18226422022` and committed to `docs/screenshots/gameplay/` on main (images-only commit `221bba2d7ca7e2a3ea49302f87b051ea1c1f0772`):
 - `00-field-brief.png`
 - `01-prediction-and-bench.png`
 - `02-reaction-evidence.png`
@@ -46,12 +46,12 @@ Artifacts from the successful main run `52715000858`:
 
 | Package | Artifact ID | Verification |
 |---|---:|---|
-| Windows x86_64 | `18225863365` | `RIGOR-XR.exe` and matching `.pck`; both SHA-256 checks passed |
-| Android ARM64 OpenXR debug APK | `18225148157` | APK signature, package ID `org.rigorxr.lab`, ARM64 Godot library, OpenXR action map and SHA-256 checks passed |
-| Live screenshots + logs | `18225452611` | Five 1440×900 PNGs and test/capture logs |
+| Windows x86_64 | `18226990248` | `RIGOR-XR.exe` and matching `.pck`; both SHA-256 checks passed |
+| Android ARM64 OpenXR debug APK | `18226212084` | APK signature, package ID `org.rigorxr.lab`, ARM64 Godot library, OpenXR action map and SHA-256 checks passed |
+| Live screenshots + logs | `18226422022` | Five 1440×900 PNGs and test/capture logs |
 
 Verified local APK SHA-256:
-`52c19292c97e704f127c94eb0091d4af521ffc808298992d63e9b8f22b70ab36`
+`e70844767ebdbe07829fa4b5fe626f51a4f179c934e5229241301d4941faf06b`
 
 Android output is a generic debug-signed development APK, not a Play Store / production-signed package. Windows and Android exports are CI-verified builds; CI has not run on a physical end-user PC or headset.
 
