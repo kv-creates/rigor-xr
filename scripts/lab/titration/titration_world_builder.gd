@@ -10,19 +10,17 @@ static func build(parent: Node3D) -> Dictionary:
     _station(parent, "SafetyGoggles", "wear_goggles", "E  /  PUT ON SAFETY GOGGLES", Vector3(-2.25, 1.00, 0.12), Color("#3F91B7"), Vector3(0.34, 0.16, 0.24))
     _station(parent, "LabGloves", "wear_gloves", "E  /  PUT ON LAB GLOVES", Vector3(-1.78, 1.00, 0.12), Color("#58A5A0"), Vector3(0.34, 0.16, 0.24))
     _station(parent, "BuretteRinse", "rinse_burette", "E  /  RINSE THE BURETTE WITH NaOH", Vector3(-1.33, 1.00, 0.12), Color("#5B9BBA"), Vector3(0.25, 0.20, 0.22))
-    _station(parent, "Funnel", "insert_funnel", "E  /  PLACE THE FUNNEL IN THE BURETTE", Vector3(-0.86, 1.34, 0.12), Color("#B1D9E2"), Vector3(0.22, 0.22, 0.22), "cylinder")
-    _station(parent, "NaOHStockBottle", "fill_burette", "E  /  FILL FROM 0.100 mol/L NaOH STOCK", Vector3(-0.35, 1.00, 0.12), Color("#7BA6C4"), Vector3(0.24, 0.34, 0.24), "cylinder")
-    _station(parent, "FunnelRemoval", "remove_funnel", "E  /  REMOVE THE FUNNEL", Vector3(-0.86, 1.57, 0.12), Color("#9BCBD3"), Vector3(0.20, 0.12, 0.20))
+    refs["funnel"] = _station(parent, "Funnel", "insert_funnel", "PLACE FUNNEL IN BURETTE", Vector3(-0.86, 0.98, 0.12), Color("#B1D9E2"), Vector3(0.22, 0.22, 0.22), "cylinder", true, 0.18)
+    _station(parent, "NaOHStockBottle", "fill_burette", "E  /  FILL FROM 0.100 mol/L NaOH STOCK", Vector3(-0.35, 1.00, 0.12), Color("#7BA6C4"), Vector3(0.24, 0.34, 0.24), "cylinder", true, 0.35)
     _station(parent, "TipFlush", "flush_bubble", "E  /  FLUSH THE TIP UNTIL THE AIR BUBBLE IS GONE", Vector3(-0.35, 0.76, 0.12), Color("#78C8D6"), Vector3(0.24, 0.14, 0.18))
     _station(parent, "MeniscusReader", "read_meniscus", "E  /  READ THE MENISCUS AT EYE LEVEL", Vector3(-0.78, 1.66, -0.12), Color("#F1C779"), Vector3(0.20, 0.10, 0.18))
 
-    _station(parent, "PipetteFiller", "collect_pipette_filler", "E  /  TAKE THE PIPETTE FILLER", Vector3(0.55, 0.925, 0.12), Color("#5C91B7"), Vector3(0.22, 0.20, 0.22), "cylinder")
-    _station(parent, "VolumetricPipette", "pipette_sample", "E  /  DELIVER 25.0 mL OF UNKNOWN HCl", Vector3(0.96, 1.09, 0.12), Color("#B5D4DA"), Vector3(0.12, 0.48, 0.12), "cylinder")
-    _station(parent, "PhenolphthaleinDropper", "add_indicator", "E  /  ADD PHENOLPHTHALEIN", Vector3(1.06, 0.95, -0.02), Color("#C17DAB"), Vector3(0.16, 0.30, 0.16), "cylinder")
+    _station(parent, "PipetteFiller", "collect_pipette_filler", "E  /  TAKE THE PIPETTE FILLER", Vector3(0.55, 0.925, 0.12), Color("#5C91B7"), Vector3(0.22, 0.20, 0.22), "cylinder", true, 0.16)
+    _station(parent, "VolumetricPipette", "pipette_sample", "E  /  DELIVER 25.0 mL OF UNKNOWN HCl", Vector3(0.96, 1.09, 0.12), Color("#B5D4DA"), Vector3(0.12, 0.48, 0.12), "cylinder", true, 0.12)
+    _station(parent, "PhenolphthaleinDropper", "add_indicator", "E  /  ADD PHENOLPHTHALEIN", Vector3(1.06, 0.95, -0.02), Color("#C17DAB"), Vector3(0.16, 0.30, 0.16), "cylinder", true, 0.14)
     _station(parent, "FlaskRinseTap", "rinse_flask", "E  /  RINSE THE FLASK WITH DISTILLED WATER", Vector3(-1.08, 0.95, 0.32), Color("#5EA5BB"), Vector3(0.22, 0.20, 0.22))
-    _station(parent, "WaterBottle", "add_flask_water", "E  /  ADD WATER TO THE FLASK  ·  THEN EXPLAIN WHY TITRE IS UNCHANGED", Vector3(0.76, 0.98, 0.24), Color("#70B8D0"), Vector3(0.18, 0.34, 0.18), "cylinder")
+    _station(parent, "WaterBottle", "add_flask_water", "E  /  ADD WATER TO THE FLASK  ·  THEN EXPLAIN WHY TITRE IS UNCHANGED", Vector3(0.76, 0.98, 0.24), Color("#70B8D0"), Vector3(0.18, 0.34, 0.18), "cylinder", true, 0.24)
     refs["stopcock"] = _station(parent, "StopcockHandle", "stopcock_rotate", "E  /  ROTATE THE STOPCOCK: FAST → DROPWISE → CLOSED", Vector3(-0.35, 0.76, 0.42), Color("#E1B36A"), Vector3(0.34, 0.10, 0.12))
-    _station(parent, "FlaskSwirlGrip", "swirl_flask", "E  /  SWIRL THE TITRATION FLASK", Vector3(0.12, 1.00, 0.35), Color("#CA91C4"), Vector3(0.20, 0.16, 0.20))
     _station(parent, "PrepareNextTrial", "prepare_repeat", "E  /  PREPARE A CLEAN FLASK FOR THE NEXT TITRE", Vector3(-0.92, 0.94, -0.32), Color("#9DB9A3"), Vector3(0.24, 0.18, 0.22))
 
     _station(parent, "WaterQuestionMoles", "answer_water_moles", "E  /  WATER DILUTES; IT DOES NOT REMOVE HCl MOLES", Vector3(0.32, 0.94, -0.34), Color("#4DAD8E"), Vector3(0.48, 0.16, 0.18))
@@ -71,6 +69,7 @@ static func _build_burette(parent: Node3D, refs: Dictionary) -> void:
     liquid_mesh.height = 1.20
     liquid.mesh = liquid_mesh
     liquid.position.y = 0.66
+    liquid.visible = false
     liquid.material_override = _material(Color("#77B6D6"), 0.24, 0.08)
     rig.add_child(liquid)
 
@@ -94,6 +93,7 @@ static func _build_burette(parent: Node3D, refs: Dictionary) -> void:
     rig.add_child(tip)
 
     refs["burette_liquid"] = liquid
+    refs["burette_liquid_base_y"] = liquid.position.y - liquid_mesh.height * 0.5
     refs["burette_rig"] = rig
 
 
@@ -102,11 +102,15 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     flask.name = "TitrationFlask"
     flask.position = Vector3(0.12, 0.94, 0.12)
     flask.mass = 0.42
-    flask.gravity_scale = 0.0
-    flask.freeze = true
-    flask.collision_layer = 2
-    flask.collision_mask = 0
+    flask.gravity_scale = 1.0
+    flask.linear_damp = 0.35
+    flask.angular_damp = 1.8
+    flask.continuous_cd = true
+    flask.freeze = false
+    flask.collision_layer = 4
+    flask.collision_mask = 5
     flask.add_to_group("rigor_interactable")
+    flask.add_to_group("rigor_grabbable")
     flask.set_meta("rigor_station_action", "swirl_flask")
     flask.set_meta("rigor_prompt", "E  /  SWIRL THE TITRATION FLASK")
     parent.add_child(flask)
@@ -138,6 +142,7 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     liquid_mesh.height = 0.12
     liquid.mesh = liquid_mesh
     liquid.position.y = 0.10
+    liquid.visible = false
     liquid.material_override = _material(Color("#E8F0E9"), 0.2, 0.0)
     flask.add_child(liquid)
 
@@ -181,12 +186,26 @@ static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
     _station(board, "Key_Clear", "keypad_clear", "E  /  CLEAR", Vector3(0.0, 0.055, 0.195), Color("#A56F6F"), Vector3(0.24, 0.045, 0.065))
 
 
-static func _station(parent: Node3D, node_name: String, action: String, prompt: String, position: Vector3, tint: Color, size: Vector3, shape_kind: String = "box") -> StaticBody3D:
-    var body := StaticBody3D.new()
+static func _station(parent: Node3D, node_name: String, action: String, prompt: String, position: Vector3, tint: Color, size: Vector3, shape_kind: String = "box", grabbable: bool = false, mass: float = 0.25) -> CollisionObject3D:
+    var body: CollisionObject3D
+    if grabbable:
+        var rigid := RigidBody3D.new()
+        rigid.mass = mass
+        rigid.continuous_cd = true
+        rigid.linear_damp = 0.30
+        rigid.angular_damp = 1.65
+        body = rigid
+        body.collision_layer = 4
+        body.collision_mask = 5
+        body.add_to_group("rigor_grabbable")
+    else:
+        var stationary := StaticBody3D.new()
+        body = stationary
+        body.collision_layer = 2
+        body.collision_mask = 0
+
     body.name = node_name
     body.position = position
-    body.collision_layer = 2
-    body.collision_mask = 0
     body.add_to_group("rigor_interactable")
     body.set_meta("rigor_station_action", action)
     body.set_meta("rigor_prompt", prompt)
@@ -208,9 +227,15 @@ static func _station(parent: Node3D, node_name: String, action: String, prompt: 
     body.add_child(mesh_instance)
 
     var collision := CollisionShape3D.new()
-    var box := BoxShape3D.new()
-    box.size = size
-    collision.shape = box
+    if shape_kind == "cylinder":
+        var cylinder_shape := CylinderShape3D.new()
+        cylinder_shape.radius = minf(size.x, size.z) * 0.5
+        cylinder_shape.height = size.y
+        collision.shape = cylinder_shape
+    else:
+        var box := BoxShape3D.new()
+        box.size = size
+        collision.shape = box
     body.add_child(collision)
 
     var label := Label3D.new()
@@ -222,7 +247,6 @@ static func _station(parent: Node3D, node_name: String, action: String, prompt: 
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     body.add_child(label)
     return body
-
 
 static func _material(colour: Color, roughness: float, emission: float = 0.0) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()

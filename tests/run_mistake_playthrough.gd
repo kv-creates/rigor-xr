@@ -34,10 +34,14 @@ func _run_suite() -> void:
         return
 
     _reset()
-    _use("FunnelRemoval")
+    _use("Funnel")
+    _use("Funnel")
     _expect("funnel_sequence")
 
     _reset()
+    var reset_funnel := _apparatus.get_node("Funnel") as RigidBody3D
+    _check(str(reset_funnel.get_meta("rigor_station_action", "")) == "insert_funnel", "Retry restores the physical funnel's place action")
+    _check(reset_funnel.position.distance_to(Vector3(-0.86, 0.98, 0.12)) < 0.001, "Retry restores the funnel to its bench position")
     _use("WaterQuestionVolume")
     _expect("water_misconception")
 
@@ -146,7 +150,7 @@ func _prepare_burette() -> void:
     _use("BuretteRinse")
     _use("Funnel")
     _use("NaOHStockBottle")
-    _use("FunnelRemoval")
+    _use("Funnel")
     _use("TipFlush")
 
 

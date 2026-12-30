@@ -90,11 +90,11 @@ func _ready() -> void:
 
     _prompt = Label.new()
     _prompt.name = "InteractionPrompt"
-    _prompt.text = "Look at a laboratory object to see its interaction prompt."
-    _prompt.anchor_left = 0.24
-    _prompt.anchor_top = 0.845
-    _prompt.anchor_right = 0.76
-    _prompt.anchor_bottom = 0.895
+    _prompt.text = "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP"
+    _prompt.anchor_left = 0.15
+    _prompt.anchor_top = 0.905
+    _prompt.anchor_right = 0.85
+    _prompt.anchor_bottom = 0.985
     _prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     _prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -110,8 +110,8 @@ func _ready() -> void:
     _notice_panel.name = "NoticePanel"
     _notice_panel.anchor_left = 0.26
     _notice_panel.anchor_right = 0.74
-    _notice_panel.anchor_top = 0.83
-    _notice_panel.anchor_bottom = 0.83
+    _notice_panel.anchor_top = 0.77
+    _notice_panel.anchor_bottom = 0.77
     _notice_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
     _notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _notice_panel.visible = false

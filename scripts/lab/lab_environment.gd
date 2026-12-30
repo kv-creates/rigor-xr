@@ -93,7 +93,7 @@ func _build_room_mounts() -> void:
     var floor_body := StaticBody3D.new()
     floor_body.name = "WalkableLearningFloor"
     floor_body.collision_layer = 1
-    floor_body.collision_mask = 1
+    floor_body.collision_mask = 5
     floor_body.add_to_group("rigor_teleportable")
     _room_shell.add_child(floor_body)
     _add_chemistry_collision_box(floor_body, "FallbackFloor", Vector3(12.0, 0.20, 10.0), Vector3(0.0, -0.10, 0.0))
@@ -173,14 +173,22 @@ func set_wing_powered(mission_id: StringName, powered: bool) -> void:
 
 
 func get_interaction_prompt(target: Object) -> String:
-    if target is Node and (target as Node).has_meta("rigor_prompt"):
-        return str((target as Node).get_meta("rigor_prompt"))
-    return "E  /  INTERACT WITH LAB OBJECT"
+    if not (target is Node):
+        return ""
+    var node := target as Node
+    var description := str(node.get_meta("rigor_prompt", "LAB OBJECT")).strip_edges()
+    description = description.trim_prefix("E  /  ").trim_prefix("E / ").trim_prefix("USE  /  ")
+    var use_hint := "TRIGGER  USE" if _xr_enabled else "E  USE"
+    if node is RigidBody3D and node.is_in_group("rigor_grabbable"):
+        var pickup_hint := "GRIP  PICK UP" if _xr_enabled else "F  PICK UP"
+        return description + "\n" + use_hint + "   ·   " + pickup_hint
+    return description + "   ·   " + use_hint
 
 
 func set_interaction_prompt(message: String) -> void:
     if is_instance_valid(_hud):
-        _hud.set_prompt(message if not message.is_empty() else "Look at a laboratory object to see its interaction prompt.")
+        var fallback := "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP" if not _xr_enabled else "POINT TO TARGET   ·   TRIGGER USE   ·   GRIP PICK UP"
+        _hud.set_prompt(message if not message.is_empty() else fallback)
 
 
 func interact_with(target: Object) -> void:

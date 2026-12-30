@@ -14,6 +14,14 @@ The room is bright and used rather than horror-themed: cool pale walls, ceiling 
 - Editable source and manifest: assets/models/chemistry_lab/.
 - Glass, liquid and vapour shader source: shaders/.
 
+## First-person motion and interaction
+
+The desktop controller uses a capsule body, grounded acceleration and braking, low-amplitude camera bob, a brief landing response and a separate soft-follow pivot for the glove hands. Reach animations use short cubic easing and separate left/right timelines so one action cannot cancel the other hand.
+
+Selected bench instruments are live rigid bodies with gravity and room collision. A damped spring holds a prop near the hand while preserving its world collision shape; F drops and G deliberately throws on desktop. Other small interaction targets remain ray-only and do not block the player capsule.
+
+This pass improves weight and physical continuity but does not claim full-body skeletal animation or motion matching. The visible hands remain procedural glove meshes.
+
 ## Interface direction
 
 The lab is the dominant view. A compact crosshair and short interaction prompts guide the player; learning content appears when a physical station or the Field Check is used. The field brief and system menu use dark graphite/navy surfaces with restrained teal highlights.
