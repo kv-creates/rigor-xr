@@ -1,45 +1,65 @@
-# Player quick start — The Mystery Bottle
+# Player guide — RIGOR XR
 
-RIGOR XR opens directly into a first-person analytical chemistry lab. The mission is to find the concentration of the unknown HCl using 0.100 mol/L NaOH.
+RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and the optional **Station B — Liquid–Liquid Separation**. Use highlighted laboratory objects; mission steps are not operated from the pause panel.
 
-## Desktop controls
+## Desktop and OpenXR controls
 
-| Input | Action |
-|---|---|
-| W / A / S / D | Walk |
-| Mouse movement | Look around |
-| E or left click | Interact with the highlighted laboratory object |
-| F | Grab or release a grabbable object |
-| N + mouse movement | Rotate a held object |
-| Esc | Pause / accessibility settings / resume |
+| Action | Windows desktop | Android OpenXR |
+|---|---|---|
+| Move / look | WASD / mouse | Head tracking |
+| Interact | E or left click | Controller trigger |
+| Grab / release | F | Controller grip |
+| Rotate held object | Hold N + move mouse | Controller hand pose |
+| Step titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
+| Pause / accessibility | Esc | Right-controller menu |
 
-The HUD only shows the mission objective, the current interaction prompt and live chemistry status. Use the objects in the room to perform the titration.
+The pause panel contains caption, seated/lower-camera and virtual-hand smoothing preferences.
 
-## The practical
+## Station A — The Mystery Bottle
 
-1. Interact with the goggles and gloves.
-2. Rinse the burette with NaOH. Put the funnel in, fill from the stock bottle, then remove the funnel.
-3. Flush the burette tip to clear the air bubble.
-4. Read the meniscus with your eye level aligned to the bottom of the curve.
-5. Take the pipette filler and deliver 25.0 mL from the Mystery Bottle into the flask.
-6. Add phenolphthalein. You may add distilled water to the flask; water dilutes the solution but does not remove acid moles.
-7. Rotate the stopcock to open flow. Swirl the flask while titrant enters; change to dropwise flow as the indicator approaches pale pink. Rotate again to close the stopcock.
-8. Record the final meniscus. Prepare a fresh flask and repeat until two successive titres differ by no more than 0.10 mL.
-9. Use the 3D bench keypad to enter your calculated HCl concentration in mol/L. A correct answer restores lab power.
-10. Start the transfer bottle, ask the repair robot to diagnose its hidden fault and complete a second titration.
-11. Sort acid, base and neutralised waste, clean the glassware and use the physical clipboard to export the teacher report.
+The task is to determine the unknown HCl concentration using 0.100 mol/L NaOH.
 
-## Understanding the readout
+1. Put on goggles and gloves.
+2. Rinse the burette with NaOH, place the funnel, fill the burette and remove the funnel.
+3. Flush the tip to clear the air bubble, then read the meniscus at eye level.
+4. Use the pipette filler and 25.0 mL volumetric pipette to deliver HCl. Add phenolphthalein.
+5. Swirl while titrating. Use fast flow away from the endpoint and dropwise delivery near pale pink. Close the stopcock promptly.
+6. Read the final meniscus. Rinse the flask and repeat until two successive titres agree within 0.10 mL.
+7. Calculate the concentration and enter it on the physical keypad. Correct entry restores the Chemistry Wing power relay.
+8. Start the Transfer Bottle. Ask PATCH to diagnose the hidden fault from the current case history, flush the tip, repeat the titration and enter the new concentration.
+9. Sort acid, base and neutralised waste. Clean the apparatus and export the teacher report from the physical clipboard.
 
-- The numeric pH is derived from the current acid moles, hydroxide moles and total flask volume.
-- Phenolphthalein is pink in the simulation from approximately pH 8.2.
-- Residual burette water, an air bubble, a funnel left in place, a dirty flask, parallax, an incorrect aliquot and overshooting can all change the measured result.
-- The last two titres must agree within 0.10 mL before the keypad accepts a result.
+### Understanding the titration readout
 
-## Pause and accessibility
+- pH is calculated from current acid moles, hydroxide moles and total flask volume.
+- Phenolphthalein is modelled as pink from approximately pH 8.2.
+- Added water changes concentration and instantaneous pH but does not change HCl moles or the equivalence titre.
+- Residual burette water, an air bubble, a funnel left in place, a dirty flask, parallax, a short aliquot and endpoint overshoot affect the simulated result.
 
-Esc on desktop or the right-controller menu button in OpenXR opens the pause panel. It only contains caption, seated/lower-camera and hand-smoothing preferences; mission actions remain in the room.
+## Station B — Liquid–Liquid Separation
+
+The optional station contains two immiscible liquids: water (reference density about 0.998 g/mL) and vegetable oil (about 0.910 g/mL). Oil is less dense and forms the upper phase.
+
+1. Choose the prediction that places oil above water.
+2. Secure the stopper and check that the stopcock is closed.
+3. Invert the separating funnel while holding the stopper.
+4. Vent briefly with the outlet pointed away from people. Never vent toward the operator.
+5. Return the funnel upright and wait until the interface is clear.
+6. Remove the stopper, position the aqueous receiver and open the stopcock.
+7. Watch the boundary and close the stopcock as soon as the interface reaches the tap. Leaving it open contaminates the lower receiver with oil.
+8. Pour the remaining upper oil layer through the top into its separate receiver.
+
+Use the station reset control to repeat after a technique mistake. Density values and settling/drain timing are simplified teaching assumptions.
+
+## Accessibility and sensory boundaries
+
+Captions and comfort settings are optional. Haptics are cue pulses only. **The game trains procedure, observation and judgement, not real stopcock or pipette feel.** It does not reproduce valve torque, seal friction, pipette-filler resistance or physical liquid forces. Both stations require supervised real-world practice for tactile proficiency.
 
 ## Teacher report
 
-The clipboard writes mystery_bottle_teacher_report.csv and .html under the local Godot user:// directory. The report contains the recorded technique steps, mistakes, viewing angle and reading error, titres, entered concentration, calculated concentration and final relative error.
+The Station A clipboard writes these local files:
+
+- `user://mystery_bottle_teacher_report.csv`
+- `user://mystery_bottle_teacher_report.html`
+
+The report contains technique steps, mistakes, meniscus-view angles, reading errors, titres, entered/calculated concentration and final relative error.
