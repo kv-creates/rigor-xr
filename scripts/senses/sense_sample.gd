@@ -17,9 +17,9 @@ signal wafted()
 signal sniffed(direct: bool)
 signal stopcock_turned()
 
-@export var odour_name: String = "Sample"
-@export var odour_description: String = "a faint chemical vapour"
-@export var odour_caption: String = "Detected by wafting."
+@export var odour_name: String = "Simulated vapour cue"
+@export var odour_description: String = "visual training cue; no real chemical is present"
+@export var odour_caption: String = "Simulated cue only. Waft gently from a distance; no real vapour is present."
 @export var vapour_color: Color = Color(0.5, 0.4, 0.8, 0.45)
 @export var heat_level: float = 0.0        # 0..1
 @export var dangerous_to_sniff: bool = true
