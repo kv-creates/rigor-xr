@@ -183,7 +183,7 @@ func _sync_tutorial_guide() -> void:
         title = "Secure the stopper"
         instruction = "Seat the stopper and confirm the stopcock is closed before lifting or inverting the separating funnel."
         step = 2
-    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)):
+    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)) and not bool(_state.get("vented_safely", false)):
         target = "SeparatingFunnelStation/SeparationFunnelGrip"
         title = "Invert the funnel"
         instruction = "Hold the stopper in place and invert the funnel. Keep the stopcock closed during the turn."
