@@ -72,7 +72,7 @@ func _run() -> void:
     var original_layer := prop.collision_layer
     var original_mask := prop.collision_mask
     var interacted: Array = []
-    player.interact_requested.connect(func(target: Object) -> void: interacted.append(target))
+    player.connect("interact_requested", func(target: Object) -> void: interacted.append(target))
     player.call("_use_hand", prop, false)
     _check(interacted.size() == 1 and interacted[0] == prop, "E-style use dispatches the flask interaction")
     _check(player.get("_held_body") == null, "Using a grabbable flask does not silently pick it up")
@@ -87,7 +87,9 @@ func _run() -> void:
     for _frame in range(48):
         await physics_frame
 
-    var hand_target: Vector3 = player.get_camera().to_global(player.get("held_local_offset"))
+    var held_offset: Vector3 = player.get("held_local_offset")
+    var player_camera := player.get_node("FirstPersonCamera") as Camera3D
+    var hand_target: Vector3 = player_camera.to_global(held_offset)
     _check(prop.global_position.distance_to(hand_target) < 0.38, "Damped hand constraint brings the prop to the hand socket")
 
     player.call("_release_held_body", false)
