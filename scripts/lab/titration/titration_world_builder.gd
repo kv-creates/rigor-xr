@@ -107,7 +107,9 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     flask.angular_damp = 0.18
     flask.continuous_cd = true
     flask.freeze = false
-    flask.collision_layer = 2
+    # Layer 3 (bit 4) is reserved for live movable props. Interaction-only
+    # bench controls remain on layer 2 and do not block player movement.
+    flask.collision_layer = 4
     flask.collision_mask = 1
     flask.add_to_group("rigor_interactable")
     flask.add_to_group("rigor_grabbable")
