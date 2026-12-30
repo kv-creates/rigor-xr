@@ -1,50 +1,57 @@
-# Antigravity handoff — chemistry lab graphics, lighting, physics & hands
+# Antigravity handoff — RIGOR XR / The Mystery Bottle
 
-## Status — Ready for PR review (`anti/final`)
+## Current integration contract
 
-- **Branch**: `anti/final` (created from `origin/main` at `abfbae0` after PR #19 merge)
-- **Isolated worktree**: `D:\rigor-anti` (kept clean and separate from concurrent Nemotron work in main folder)
-- **Owned folders edited**: `assets/models/chemistry_lab/`, `assets/textures/pbr/`, `assets/textures/graphics/`, `shaders/`, `scripts/interaction/`, `scenes/lab/`, `assets/licenses/antigravity.csv`, `docs/handoff/antigravity.md`.
-- **`.gitignore`**: added `reference_private/` so private target screenshots are never committed.
-- **No GPT, Nemotron, or legacy read-only files modified.**
+The active experience is now **The Mystery Bottle**, a first-person volumetric titration practical. The former reaction-kinetics lesson, 1700 K transfer prompt, shock-tube lesson apparatus and RISE/FALL/SAME prediction pad are no longer part of gameplay.
 
-## Deliverables
+Antigravity owns:
+- scenes/
+- assets/models/
+- assets/textures/
+- shaders/
+- scripts/interaction/
 
-1. **High-detail Chemistry Lab GLB** (`assets/models/chemistry_lab/rigor_chemistry_lab.glb`, built by `build_antigravity_lab.py` in Blender 4.3.2):
-   - **45 unique beveled/UV-mapped/PBR models** (exceeds ≥30 target)
-   - **114 placed grounded props**, **459 exported meshes** (exceeds ≥80 target)
-   - Real metric scale: **8.8 × 8.8 × 3.2 m**
-   - CC0 PBR maps logged in `assets/licenses/antigravity.csv`: Poly Haven `terracotta_floor_tiles`, ambientCG `Plaster001`, `Metal049A`, `Cardboard002`, `Wood095`.
-   - Original generated graphics: IUPAC Periodic Table, Acetaldehyde Kinetics Chalkboard, Caution Poster, Wafting Safety Poster, Shock-Tube Schematic Poster, Acoustic Ceiling Grid, Instrument LCD readout, Field Protocol Clipboard.
-2. **Live Godot Shaders** (`shaders/`):
-   - `lab_glass.gdshader` — Fresnel rim reflection, thin-wall borosilicate transparency
-   - `lab_liquid.gdshader` — Smooth seam-free swirling purple/pink/blue/mint liquid, rising micro-bubbles, emissive reaction glow
-   - `lab_vapour.gdshader` — Additive swirling vapour ribbons + particle sparks
-3. **Runtime Integration** (`scripts/interaction/chemistry_lab_environment.gd` + `scenes/lab/lab_environment.tscn`):
-   - Subclasses `RigorLabEnvironment` to preserve every `AGENTS.md` node path, signal, and `tests/run_tests.gd` assertion.
-   - Desktop Forward+ lighting: ACES filmic tonemapping, SSAO, FXAA, orthogonal directional shadows, restrained glow, 3 balanced ceiling fills, purple hero-flask bounce light, `ReflectionProbe`.
-   - Mobile/Android preset automatically disables SSAO and reduces particle/glow cost.
-   - 3 fixed quality-loop cameras: `CAM_A_EntryWide`, `CAM_B_HeroBench`, `CAM_C_OppositeCorner`.
+GPT owns the mission state and the ExperimentApparatus world-object builder. Nemotron owns audio and senses. Keep those ownership boundaries; coordinate node or signal changes against docs/TITRATION_SPEC.md.
 
-## Quality Loop Results (Real GPU — NVIDIA GeForce MX110, Vulkan 1.4.312, Forward+)
+## Furnished room retained
 
-| Round | Avg FPS (1440×900) | Grab/Pour Trials | Key fixes applied |
-|---|---|---|---|
-| Round 1 | 14.5 FPS | 20/20 passed | Initial GLB + shaders + lighting; identified overexposure, backwards hero-bench riser, floating shelf props, misaligned shock-tube island |
-| Round 2 | 9.5 FPS | 20/20 passed | Fixed hero-bench rotation (+90°) and shelf prop alignment, centered central island bench, raised periodic table, tuned darker PBR albedos & lighting contrast |
-| Round 3 | **21.1 FPS** | **20/20 passed** | Rewrote `lab_liquid.gdshader` (smooth seam-free swirl), warmed terracotta floor tint, switched to orthogonal shadow map + FXAA (2.2× FPS gain) |
+The current furnished room asset remains:
+- assets/models/chemistry_lab/rigor_chemistry_lab.glb
+- Source: assets/models/chemistry_lab/build_antigravity_lab.py
+- Runtime scene: scenes/lab/lab_environment.tscn
+- Runtime subclass: scripts/interaction/chemistry_lab_environment.gd
 
-All 6 required `AGENTS.md` runtime paths verified present:
-- `Lab/SpatialLearningStage/AfterhoursFurnishedChemistryRoom`
-- `Lab/ExperimentApparatus/ReactionPredictionPad`
-- `Lab/ExperimentApparatus/ShockTubeReactionVessel`
-- `Lab/ExperimentApparatus/ChemistryPrepBeaker`
-- `Lab/ExperimentApparatus/PatchRobotInteraction`
-- `Lab/SpatialLearningStage/ChemistryPowerRelay`
+The model is still the high-detail Chemistry room described in the original Antigravity handoff. The GPT-owned host currently hides the imported ChalkboardPanel and SafetyPoster_Schematic parent nodes so the old kinetics lesson graphics do not appear in the titration build. The caution and general safety artwork remain visible.
 
-## Remaining differences vs target references
+## New gameplay interface
 
-- Legacy `ShockTubeReactionVessel` floating `Label3D` text appears mirrored from the entry angle because it is owned by read-only `scripts/lab/lab_environment.gd`.
-- Legacy `ChemistryPrepBeaker` sits beside the central island corner (reachable and passes 20/20 grab/pour trials).
-- `LightmapGI` static bake and full physical OpenXR headset acceptance remain future passes (no physical headset attached on this machine).
-- FPS measured on entry-level laptop GPU (NVIDIA GeForce MX110, 2 GB VRAM) at 1440×900 Forward+: 21.1 avg FPS.
+Lab/ExperimentApparatus is populated by GPT at runtime. Important children include:
+- BuretteAssembly
+- SafetyGoggles, LabGloves, BuretteRinse, Funnel, NaOHStockBottle, FunnelRemoval, TipFlush, MeniscusReader
+- PipetteFiller, VolumetricPipette, PhenolphthaleinDropper
+- TitrationFlask, StopcockHandle, FlaskSwirlGrip
+- BenchKeypad, RepairRobot, TransferBottle, TeacherClipboard
+- AcidWasteBin, BaseWasteBin, NeutralWasteBin, GlasswareCleaningSink
+
+Each target is a physical interaction object and must retain its rigor_interactable group, rigor_station_action metadata and rigor_prompt metadata. The exact contract is in docs/TITRATION_SPEC.md.
+
+The _chemistry_beaker property in the shared host now points to the titration flask, not the former training beaker. The mission uses a calibrated 25.0 mL HCl aliquot and 0.100 mol/L NaOH. The stopcock is a visible rotating object; the bench keypad is the only answer-entry device.
+
+## Scene and runtime integration rules
+
+The Antigravity child script continues to extend RigorLabEnvironment and should preserve:
+- _room_shell
+- _apparatus_root
+- _chemistry_beaker
+- _mission
+- _reaction_rate_visual
+- _build_afterhours_chemistry_room()
+- _build_chemistry_power_relay()
+- _add_chemistry_collision_box()
+- _material()
+
+The base host's _process(delta) remains available because the Antigravity child calls super._process(delta). Keep the furnished room named AfterhoursFurnishedChemistryRoom; keep the power relay under SpatialLearningStage.
+
+## Suggested next visual pass
+
+The runtime props are intentionally simple blockout geometry until Antigravity refines them. The next visual pass should make the burette markings/meniscus, pipette, filler, stopcock, conical flask, indicator bottle, bench keypad, transfer bottle and labelled waste bins visually legible and tactile. Do not reintroduce a reaction tube, temperature controller, prediction pad or old kinetics chalkboard. No fake gameplay screenshot is acceptable; only capture the running Godot scene.

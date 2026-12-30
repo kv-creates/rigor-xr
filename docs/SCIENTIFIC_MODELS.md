@@ -1,28 +1,47 @@
-# Scientific model — Chemistry Wing
+# Scientific model — volumetric titration
 
-## Active model
+## Reaction and stoichiometry
 
-Only one scientific mission is exposed in the current build: first-order acetaldehyde decomposition using a source-bounded Arrhenius fit.
+The active mission models a monoprotic strong acid titrated with a strong base:
 
-[
-k(T) = A e^{-E_a/(RT)}
-]
+\[
+\mathrm{HCl + NaOH \longrightarrow NaCl + H_2O}
+\]
 
-- Reaction: CH₃CHO → CH₃· + HCO·.
-- Source: NIST Chemical Kinetics Database, SRD 17, record 2008BEN/STR6120-6124:2.
-- Paper: Bentz, T.; Striebel, F.; Olzmann, M. (2008), *The Journal of Physical Chemistry A*, 112, 6120–6124.
-- Source interval: 1250–1650 K at 2.90 bar.
-- (A = 2.8 	imes 10^{14};s^{-1}).
-- (E_a = 309049;J,mol^{-1}).
-- (R = 8.314462618;J,mol^{-1},K^{-1}).
-- The bundled 17-point reference series contains values NIST labels as calculated from the Arrhenius expression; they are not independent raw detector readings.
+The stoichiometric ratio is 1:1. At equivalence:
 
-Source record: [NIST 2008BEN/STR6120-6124:2](https://kinetics.nist.gov/kinetics/Detail?id=2008BEN%2FSTR6120-6124%3A2).
+\[
+n_{\mathrm{HCl,initial}} = n_{\mathrm{NaOH,delivered}}
+\]
 
-## Model use in the game
+and:
 
-The player changes temperature only within 1250–1650 K. The science adapter rejects values outside that fit range. The 1700 K Field Check question is not passed to the model; it tests whether the learner recognises extrapolation beyond the evidence.
+\[
+C_{\mathrm{HCl}} =
+\frac{C_{\mathrm{NaOH}}V_{\mathrm{eq}}}{V_{\mathrm{HCl}}}
+\]
 
-## Limits
+The calibrated aliquot is 25.0 mL and the standard NaOH concentration is 0.100 mol/L.
 
-This is an educational fit, not a validated universal reaction solver, process-control tool or chemical safety assessment. The 3D shock tube is a schematic visualisation and does not represent a live experiment. See [Open Data Sources](OPEN_DATA_SOURCES.md) and [Known Limits](KNOWN_LIMITS.md).
+## Dynamic pH
+
+scripts/science/titration_chemistry.gd calculates pH from the acid moles and hydroxide moles currently in the titration flask and the actual total liquid volume. It uses the excess strong-acid concentration before equivalence, neutral pH at ideal equivalence and excess hydroxide concentration after equivalence. The pH calculation runs as titrant is delivered; the liquid colour changes when phenolphthalein crosses the model transition pH of 8.2.
+
+Water added to the flask appears in the total-volume term. It does not alter the acid-mole term. Consequently dilution changes instantaneous concentration and pH but cannot change the amount of NaOH required for equivalence.
+
+## Measurement model
+
+The burette delivers at the nominal stock concentration only when it has been conditioned. The simulation explicitly models:
+- residual water diluting the effective NaOH concentration;
+- a tip bubble consuming burette displacement before liquid reaches the flask;
+- liquid draining from a funnel left in place after the initial reading;
+- a basic residue in an unclean flask;
+- view-angle-dependent meniscus parallax;
+- a short aliquot when the pipette filler is not used;
+- excess hydroxide when the endpoint is overshot.
+
+A titre is the difference between final and initial indicated burette readings. The result requires two successive titres whose absolute difference is at most 0.10 mL. Final error is the relative difference between the calculated concentration and the simulated bottle value.
+
+## Assumptions and limitations
+
+This teaching model assumes ideal strong-electrolyte behaviour and a 25 °C reference condition. It does not apply activity coefficients, a full equilibrium solver, CO₂ uptake, temperature variation, real glass calibration uncertainty or a measured phenolphthalein absorbance curve. The 8.2 transition is a simplified visual endpoint rule. The hidden transfer fault and numerical error magnitudes are designed to make technique consequences observable in the learning experience; they are not empirical failure distributions.

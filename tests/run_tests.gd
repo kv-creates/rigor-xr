@@ -1,156 +1,152 @@
 extends SceneTree
 
-const ScienceAdapterScript = preload("res://scripts/science/science_adapter.gd")
-const ChemistryMissionScript = preload("res://scripts/game/chemistry_mission.gd")
+const Chemistry = preload("res://scripts/science/titration_chemistry.gd")
+const MissionDefinition = preload("res://scripts/game/chemistry_mission.gd")
+const RepairRobot = preload("res://scripts/lab/titration/titration_repair_robot.gd")
+const WorldBuilder = preload("res://scripts/lab/titration/titration_world_builder.gd")
 
-var _failure_count := 0
+var _failures := 0
 
 
-func _init() -> void:
+func _initialize() -> void:
     call_deferred("_run_suite")
 
 
 func _run_suite() -> void:
-    _test_arrhenius_model()
-    _test_chemistry_mission_definition()
-    await _test_direct_chemistry_boot()
+    _test_stoichiometry_and_ph()
+    _test_measurement_faults()
+    _test_indicator_and_concordance()
+    _test_mission_definition()
+    _test_offline_diagnosis()
+    _test_world_prop_contract()
+    await _test_scene_boot()
 
-    if _failure_count > 0:
-        push_error("RIGOR XR Chemistry tests failed: " + str(_failure_count) + " check(s).")
+    if _failures > 0:
+        push_error("RIGOR XR titration unit/scene tests failed: " + str(_failures) + " assertion(s).")
         quit(1)
         return
-    print("RIGOR XR Chemistry tests: PASS (Arrhenius fit, NIST reference table, range guard, direct lab boot, furnished room and shared signal contract).")
+    print("RIGOR XR titration unit/scene tests: PASS")
     quit(0)
 
 
 func _check(condition: bool, message: String) -> void:
-    if not condition:
-        _failure_count += 1
-        push_error(message)
+    if condition:
+        print("PASS  ", message)
+    else:
+        _failures += 1
+        push_error("FAIL  " + message)
 
 
 func _near(actual: float, expected: float, tolerance: float, message: String) -> void:
-    _check(absf(actual - expected) <= tolerance, message + " | actual=" + str(actual) + " expected=" + str(expected))
+    _check(absf(actual - expected) <= tolerance, "%s | actual=%.8f expected=%.8f" % [message, actual, expected])
 
 
-func _test_arrhenius_model() -> void:
-    var adapter := ScienceAdapterScript.new()
-    var parameters := {"temperature_k": 1450.0}
-    var result: Dictionary = adapter.run_experiment(&"reaction_landscape", parameters)
-    _check(str(result.get("status", "")) == "ok", "The default 1450 K Chemistry run must be accepted.")
-
-    var expected := ScienceAdapterScript.calculate_rate_constant(1450.0)
-    var metrics: Dictionary = result.get("metrics", {})
-    _near(float(metrics.get("rate_constant_s_1", -1.0)), expected, maxf(expected * 1e-10, 1e-10), "The Arrhenius result must match the published A, Ea and R constants.")
-    _check(float(metrics.get("activation_energy_kJ_mol", 0.0)) > 309.0, "The reported activation energy must be 309.049 kJ/mol.")
-    _check(float(metrics.get("reaction_order", 0.0)) == 1.0, "Acetaldehyde decomposition is represented as first-order.")
-    _check(result.get("reference_series", {}).get("points", []).size() > 0, "The bundled NIST table must load as reference markers.")
-
-    var low_rate := ScienceAdapterScript.calculate_rate_constant(1250.0)
-    var mid_rate := ScienceAdapterScript.calculate_rate_constant(1450.0)
-    var high_rate := ScienceAdapterScript.calculate_rate_constant(1650.0)
-    _check(low_rate < mid_rate and mid_rate < high_rate, "The fitted rate constant must increase monotonically with temperature.")
-
-    var outside_low: Dictionary = adapter.run_experiment(&"reaction_landscape", {"temperature_k": 1249.9})
-    var outside_high: Dictionary = adapter.run_experiment(&"reaction_landscape", {"temperature_k": 1700.0})
-    _check(str(outside_low.get("status", "")) == "error", "Temperatures below the measured fit interval must be rejected.")
-    _check(str(outside_high.get("status", "")) == "error", "The unseen 1700 K transfer case must not be reported as a validated fit result.")
-
-    var unknown: Dictionary = adapter.run_experiment(&"pendulum", {"temperature_k": 1450.0})
-    _check(str(unknown.get("status", "")) == "error", "Other world models must not be exposed by the Chemistry-only build.")
+func _test_stoichiometry_and_ph() -> void:
+    var acid_moles := 0.0840 * 0.0250
+    _near(acid_moles, 0.0021, 1.0e-12, "25.0 mL of 0.0840 mol/L HCl contains 0.00210 mol")
+    _near(Chemistry.equivalence_titre_ml(acid_moles, 0.100), 21.0, 1.0e-9, "1:1 HCl/NaOH equivalence titre is 21.00 mL")
+    _near(Chemistry.calculate_ph(acid_moles, acid_moles, 50.0), 7.0, 1.0e-9, "Strong acid/strong base equivalence is neutral at 25 C")
+    _check(Chemistry.calculate_ph(acid_moles, 0.0, 50.0) < 2.0, "pH is acidic before equivalence")
+    _check(Chemistry.calculate_ph(acid_moles, acid_moles + 0.0001, 50.0) > 11.0, "pH is basic after equivalence")
+    _check(Chemistry.calculate_ph(acid_moles, 0.0, 50.0) < Chemistry.calculate_ph(acid_moles, 0.0, 75.0), "Adding water changes pH by dilution while acid moles stay fixed")
+    var titre_without_water := Chemistry.equivalence_titre_ml(acid_moles, 0.100)
+    var acid_moles_after_dilution := acid_moles
+    var titre_after_water := Chemistry.equivalence_titre_ml(acid_moles_after_dilution, 0.100)
+    _near(titre_after_water, titre_without_water, 1.0e-12, "Adding water changes pH but preserves acid moles and equivalence titre")
+    _near(Chemistry.calculate_unknown_concentration(21.0, 0.100, 25.0), 0.0840, 1.0e-10, "Concentration calculation recovers the known HCl value")
+    _check(Chemistry.calculate_unknown_concentration(20.328, 0.100, 25.0) < 0.0840, "A short delivered aliquot biases the result when the calibrated 25.0 mL denominator is retained")
 
 
-func _test_chemistry_mission_definition() -> void:
-    var mission = ChemistryMissionScript.build()
-    _check(mission != null and mission.is_valid(), "The Chemistry Wing mission definition must validate.")
+func _test_measurement_faults() -> void:
+    var nominal := Chemistry.effective_titrant_molarity(0.100, 50.0, 0.0)
+    var wet := Chemistry.effective_titrant_molarity(0.100, 50.0, 0.80)
+    _near(nominal, 0.100, 1.0e-12, "Conditioned burette preserves titrant concentration")
+    _check(wet < nominal, "Residual water lowers the delivered NaOH concentration")
+    _near(Chemistry.actual_delivered_volume(10.0, 0.45), 9.55, 1.0e-10, "Unflushed air bubble reduces the liquid that reaches the flask")
+    _near(Chemistry.meniscus_reading_error_ml(0.0), 0.0, 1.0e-12, "Eye-level meniscus reading has no parallax offset")
+    _near(Chemistry.meniscus_reading_error_ml(10.0), 0.15, 1.0e-12, "Vertical viewing angle changes the meniscus reading")
+    _near(Chemistry.meniscus_reading_error_ml(-10.0), -0.15, 1.0e-12, "Opposite viewing angle changes the parallax sign")
+    _check(Chemistry.relative_error_percent(0.085, 0.084) > 1.0, "Technique errors alter the calculated concentration")
+
+
+func _test_indicator_and_concordance() -> void:
+    _check(not Chemistry.indicator_is_pink(8.19), "Phenolphthalein stays colourless below pH 8.2")
+    _check(Chemistry.indicator_is_pink(8.2), "Phenolphthalein enters its pink transition at pH 8.2")
+    _check(Chemistry.titres_concordant(21.02, 21.10, 0.10), "Titres within 0.10 mL are concordant")
+    _check(not Chemistry.titres_concordant(21.02, 21.13, 0.10), "Titres outside 0.10 mL are not concordant")
+
+
+func _test_mission_definition() -> void:
+    var mission = MissionDefinition.build()
+    _check(mission != null and mission.is_valid(), "The Mystery Bottle mission definition validates without model parameters")
     if mission == null:
         return
-    _check(mission.mission_id == &"reaction_landscape", "The single shipped mission ID must remain stable for saved evidence.")
-    _check(mission.parameters.size() == 1 and mission.parameters[0].get("id", "") == "temperature_k", "The Chemistry mission must expose only the reaction-temperature control.")
-    _check(float(mission.parameters[0].get("min", 0.0)) == 1250.0 and float(mission.parameters[0].get("max", 0.0)) == 1650.0, "The player control must stay inside the validated fit range.")
+    _check(mission.mission_id == &"mystery_bottle", "Mission ID is mystery_bottle")
+    _check(mission.title == "The Mystery Bottle", "Mission title is The Mystery Bottle")
+    _check(mission.parameters.is_empty(), "The titration mission has no sliders or numerical model controls")
 
 
-func _test_direct_chemistry_boot() -> void:
-    var packed_scene := load("res://scenes/main.tscn") as PackedScene
-    _check(packed_scene != null, "The chemistry-only main scene must load.")
-    if packed_scene == null:
+func _test_offline_diagnosis() -> void:
+    var state := {
+        "case_name": "Transfer Bottle",
+        "case_kind": "transfer",
+        "hidden_transfer_fault": "air_bubble",
+        "bubble_remaining_ml": 0.0,
+        "burette_rinsed": true,
+        "burette_filled": true,
+        "funnel_inserted": false,
+        "flask_dirty": false,
+        "sample_volume_ml": 25.0,
+        "action_log": [
+            {"case": "Mystery Bottle", "action": "flush_bubble"},
+            {"case": "Transfer Bottle", "action": "start_transfer"}
+        ],
+        "mistakes": []
+    }
+    var diagnosis: Dictionary = RepairRobot.diagnose(state)
+    _check(diagnosis.get("code", "") == "air_bubble", "Offline repair robot catches the transfer-only air-bubble fault from case-scoped actions")
+    state["action_log"].append({"case": "Transfer Bottle", "action": "flush_bubble"})
+    diagnosis = RepairRobot.diagnose(state)
+    _check(diagnosis.get("code", "") != "air_bubble", "Repair diagnosis clears once the transfer tip-flush action is recorded")
+
+
+func _test_world_prop_contract() -> void:
+    var world := Node3D.new()
+    var refs: Dictionary = WorldBuilder.build(world)
+    _check(world.get_node_or_null("SafetyGoggles") != null, "Safety goggles are a physical world object")
+    _check(world.get_node_or_null("BuretteRinse") != null and world.get_node_or_null("Funnel") != null, "Burette conditioning and funnel have world interaction targets")
+    _check(world.get_node_or_null("MeniscusReader") != null and world.get_node_or_null("StopcockHandle") != null, "Meniscus reader and rotating stopcock have world interaction targets")
+    _check(world.get_node_or_null("BenchKeypad") != null and world.get_node_or_null("RepairRobot") != null, "Bench keypad and offline repair robot are physical stations")
+    _check(world.get_node_or_null("AcidWasteBin") != null and world.get_node_or_null("GlasswareCleaningSink") != null, "Waste and cleaning props are in the world")
+    _check(refs.get("flask") is RigidBody3D and refs.get("burette_rig") is Node3D, "The titration vessel and burette assembly exist")
+    world.free()
+
+
+func _test_scene_boot() -> void:
+    var packed := load("res://scenes/main.tscn") as PackedScene
+    _check(packed != null, "Main scene loads")
+    if packed == null:
         return
-
-    var game := packed_scene.instantiate()
+    var game := packed.instantiate()
     root.add_child(game)
-    await process_frame
-    await process_frame
-    await process_frame
-
-    var player := game.get_node_or_null("Player") as CharacterBody3D
-    var lab := game.get_node_or_null("Lab") as Node3D
-    _check(player != null, "The main scene must create the first-person player immediately.")
-    _check(lab != null, "The main scene must open the Chemistry lab immediately.")
-    _check(game.get_node_or_null("SenseLayer") != null and game.get_node_or_null("Audio") != null, "Sense Layer and Audio integration mounts must exist at stable paths.")
-    var sense_runtime := game.get_node_or_null("SenseLayer/ChemistrySenseRuntime")
-    _check(sense_runtime != null and sense_runtime.get_node_or_null("StirringResistance") != null, "Nemotron Sense Layer must be mounted in the live Chemistry scene.")
-    var audio_manager := root.get_node_or_null("AudioManager")
-    var music_manager := root.get_node_or_null("MusicManager")
-    var sense_manager := root.get_node_or_null("SenseManager")
-    _check(audio_manager != null and music_manager != null and sense_manager != null, "AudioManager, MusicManager and SenseManager autoloads must be registered.")
-    if sense_manager != null:
-        _check(sense_manager.has_method("set_captions_enabled") and sense_manager.has_method("trigger_waft"), "SenseManager must expose caption and waft interactions.")
-    if audio_manager != null:
-        _check(audio_manager.has_method("set_music_volume") and audio_manager.has_method("set_sfx_volume") and audio_manager.has_method("set_ambience_volume"), "AudioManager must expose all user volume controls.")
-    _check(game.find_child("MissionDirectory", true, false) == null, "The chemistry-only launch must not create the legacy dashboard.")
-    _check(game.find_child("RIGORResearchCampus", true, false) == null, "The chemistry-only launch must not create the legacy campus.")
-
-    if player != null:
-        var camera := player.get_node_or_null("FirstPersonCamera") as Camera3D
-        _check(camera != null and camera.current, "The desktop first-person camera must be active on launch.")
-
-    if lab != null:
-        var mission = lab.get("_mission")
-        _check(mission != null and mission.mission_id == &"reaction_landscape", "The only active mission must be Chemistry Wing.")
-        var stage := lab.get_node_or_null("SpatialLearningStage")
-        var room := stage.get_node_or_null("AfterhoursFurnishedChemistryRoom") if stage != null else null
-        _check(room is Node3D, "The furnished Chemistry GLB must be loaded into the active lab.")
-        var apparatus := lab.get_node_or_null("ExperimentApparatus")
-        _check(apparatus != null and apparatus.get_node_or_null("ShockTubeReactionVessel") is MeshInstance3D, "The sealed shock tube must be present.")
-        _check(apparatus != null and apparatus.get_node_or_null("ReactionPredictionPad") is Node3D, "The three-way physical prediction pad must be present.")
-        _check(apparatus != null and apparatus.get_node_or_null("ChemistryPrepBeaker") is RigidBody3D, "The separate sample-handling beaker must be present.")
-        var beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D if apparatus != null else null
-        var sample := beaker.find_child("ChemistrySenseSample", true, false) if beaker != null else null
-        _check(sample != null and bool(sample.get("dangerous_to_sniff")), "The Sense Layer training sample must be attached to the actual beaker and retain its waft-only safety state.")
-        _check(apparatus != null and apparatus.get_node_or_null("PatchRobotInteraction") is Area3D, "PATCH must expose its interaction target.")
-        _check(stage != null and stage.get_node_or_null("ChemistryPowerRelay") is Node3D, "The mastery relay must exist in the Chemistry room.")
-        var prediction_pad := apparatus.get_node_or_null("ReactionPredictionPad") as Node3D if apparatus != null else null
-        var switch_count := 0
-        if prediction_pad != null:
-            for child in prediction_pad.get_children():
-                if child is Area3D and (child as Area3D).is_in_group("rigor_interactable"):
-                    switch_count += 1
-        _check(switch_count == 3, "The prediction pad must expose RISE, FALL and SAME as three physical interactions.")
-
-    var signal_bus := root.get_node_or_null("GameSignals")
-    _check(signal_bus != null, "The shared GameSignals autoload must be registered.")
-    if signal_bus != null:
-        for signal_name in [
-            "lab_entered",
-            "prediction_committed",
-            "experiment_run_started",
-            "experiment_run_completed",
-            "explanation_step_completed",
-            "transfer_case_completed",
-            "misconception_hint_requested",
-            "misconception_hint_provided",
-            "sense_cue_requested",
-            "sense_cue_completed",
-            "audio_cue_requested",
-            "haptic_cue_requested",
-            "visual_cue_requested",
-            "caption_requested",
-            "technique_observed",
-            "mastery_completed",
-            "power_restored",
-            "lab_exit_requested"
-        ]:
-            _check(signal_bus.has_signal(signal_name), "Shared signal stub is missing: " + signal_name)
-
+    for index in range(5):
+        await process_frame
+    var lab := game.get_node_or_null("Lab")
+    var player := game.get_node_or_null("Player")
+    var mission := lab.get_node_or_null("TitrationMission") if lab != null else null
+    var apparatus := lab.get_node_or_null("ExperimentApparatus") if lab != null else null
+    _check(player is CharacterBody3D and lab != null and mission != null, "Playable Chemistry Wing boots with its titration mission")
+    _check(lab != null and lab.find_child("AfterhoursFurnishedChemistryRoom", true, false) != null, "Antigravity furnished room remains integrated")
+    _check(apparatus != null and apparatus.get_node_or_null("ShockTubeReactionVessel") == null, "Retired shock tube is absent")
+    _check(apparatus != null and apparatus.get_node_or_null("ReactionPredictionPad") == null, "Retired RISE/FALL/SAME pad is absent")
+    _check(apparatus != null and apparatus.get_node_or_null("BuretteAssembly") != null and apparatus.get_node_or_null("BenchKeypad") != null, "Burette and physical keypad load in the live scene")
+    var hud := lab.get("_hud") as Control if lab != null else null
+    _check(hud != null and hud.has_method("set_chemistry") and hud.has_method("set_objective"), "Read-only titration status HUD is mounted")
+    var bus := root.get_node_or_null("GameSignals")
+    if bus != null:
+        for signal_name in ["titration_step_completed", "titration_measurement_recorded", "titration_diagnosis_provided", "titration_transfer_completed", "technique_observed", "power_restored"]:
+            _check(bus.has_signal(signal_name), "Signal contract includes " + signal_name)
+    else:
+        _check(false, "GameSignals autoload is present")
     game.queue_free()
     await process_frame

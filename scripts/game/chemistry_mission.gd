@@ -1,30 +1,21 @@
 extends RefCounted
-## Single mission definition for the chemistry-only launch experience.
+## One physical chemistry mission: determine an unknown HCl concentration by titration.
 
 const MissionDefinitionScript = preload("res://scripts/catalog/mission_definition.gd")
 
+
 static func build() -> RigorMissionDefinition:
     var definition := MissionDefinitionScript.new() as RigorMissionDefinition
-    definition.mission_id = &"reaction_landscape"
-    definition.title = "Chemistry Wing"
+    definition.mission_id = &"mystery_bottle"
+    definition.title = "The Mystery Bottle"
     definition.discipline = "CHEMISTRY"
-    definition.description = "Inspect the sealed acetaldehyde shock tube. Predict what a higher temperature will do to its fitted rate constant, commit your answer on the physical RISE / FALL / SAME pad, then run the NIST-bounded Arrhenius model. Explain the evidence and solve the unseen 1700 K transfer case to restore the dark lab. The separate beaker is for sample-handling practice; it is not the source reaction vessel."
-    definition.learning_outcome = "Use the Arrhenius relationship to explain why the fitted rate constant rises with temperature, distinguish evidence from extrapolation, and select a safe wafting technique instead of sniffing a sample."
-    definition.evidence_note = "REACTION KINETICS CHALLENGE"
-    definition.source_label = "NIST Chemical Kinetics Database, acetaldehyde decomposition / Bentz and Striebel (2008); educational fit, not a live chemical experiment."
-    definition.level = "5–7 MIN FIELD INVESTIGATION"
-    definition.parameters = [
-        {
-            "id": "temperature_k",
-            "label": "Reaction temperature",
-            "unit": "K",
-            "min": 1250.0,
-            "max": 1650.0,
-            "step": 50.0,
-            "default": 1450.0
-        }
-    ]
+    definition.description = "Use standard 0.100 mol/L NaOH to determine the concentration of an unknown HCl solution. Handle the apparatus, obtain two concordant titres, submit the result on the bench keypad, diagnose a hidden transfer fault, sort waste and clean the glassware."
+    definition.learning_outcome = "Apply 1:1 acid-base stoichiometry, understand how pH depends on actual moles and total volume, perform volumetric technique, identify parallax and delivery faults, and explain why dilution does not change the equivalence titre."
+    definition.evidence_note = "VOLUMETRIC ANALYSIS  /  STRONG ACID–STRONG BASE TITRATION"
+    definition.source_label = "Simulated analytical-chemistry practical. HCl and NaOH are modelled as strong monoprotic acid/base solutions."
+    definition.level = "HANDS-ON TITRATION MISSION"
+    definition.parameters = []
     if not definition.is_valid():
-        push_error("The Chemistry Wing mission definition is invalid.")
+        push_error("The Mystery Bottle mission definition is invalid.")
         return null
     return definition

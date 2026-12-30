@@ -1,36 +1,38 @@
-# Architecture — Chemistry-only runtime
+# Architecture — The Mystery Bottle runtime
 
-## Entry and scene ownership
+## Entry and ownership
 
-Godot loads scenes/main.tscn. Its RIGORChemistryGame root constructs:
-- the first-person desktop player and shared camera,
-- the Antigravity Chemistry lab scene and one Chemistry mission definition,
-- the Sense Layer beneath the stable SenseLayer mount,
-- the CanvasLayer system menu and XR rig,
-- the project autoload services for learning events, audio, music and Sense cues.
+Godot loads scenes/main.tscn. The RIGORChemistryGame root:
+- creates the desktop first-person controller and shared camera;
+- instantiates the furnished lab scene;
+- configures the single titration mission;
+- mounts the Nemotron audio and Sense Layer services;
+- creates the read-only HUD and accessibility-only pause panel;
+- creates the optional XR origin, controller pointers and teleport helpers.
 
-The player, lab and their gameplay children pause when the SceneTree is paused. The root and system menu continue processing so the user can resume or restart.
+Mission actions are not routed through UI buttons. The player raycasts to a rigor_interactable world object; the game passes that node to Lab.interact_with(), which forwards it to TitrationMission.interact_with().
 
-## Scientific model boundary
+## Runtime layers
 
-scripts/science/science_adapter.gd implements the acetaldehyde first-order Arrhenius fit. It reads the bundled NIST table and accepts only the published 1250–1650 K interval. No other science model is exposed by the active mission catalogue. The 1700 K transfer question tests evidence-boundary reasoning and is never evaluated as a validated experiment run.
+- scripts/lab/lab_environment.gd: GPT-owned host shell, room mount, relay, HUD and mission router.
+- scripts/interaction/chemistry_lab_environment.gd: Antigravity-owned visual room runtime. It extends the host shell and keeps the furnished GLB, shader, lighting and room-collision responsibilities.
+- scripts/lab/titration/titration_world_builder.gd: creates physical interaction stations, burette, flask, keypad and waste/cleaning objects.
+- scripts/lab/titration/titration_mission.gd: owns the ordered procedure, dynamic chemistry state, titration trials, gates, power event and transfer case.
+- scripts/science/titration_chemistry.gd: pure stoichiometry, pH, measurement and error helpers.
+- scripts/lab/titration/titration_repair_robot.gd: local diagnosis from case-scoped action history and apparatus state.
+- scripts/lab/titration/titration_report.gd: writes local CSV/HTML evidence.
+- scripts/lab/titration/titration_hud.gd: read-only objective and chemistry display.
+- scripts/game/game_signals.gd: typed shared signal bus.
+- scripts/ui/chemistry_system_menu.gd: pause and accessibility preferences only.
 
-## Gameplay event flow
+## State and signal flow
 
-Physical switches in the lab commit a prediction through the HUD. The HUD emits the run request; the lab calculates and presents the model result. The root translates lifecycle and prediction events into GameSignals. The Field Check emits explanation and transfer outcomes. On mastery, local LearningProgress writes an evidence record, the lab powers the relay and the music state changes.
+Each physical interaction resolves to the node's rigor_station_action metadata. TitrationMission mutates its state dictionary, records the technique action and emits GameSignals.titration_step_completed or technique_observed. During titrant delivery, the science helper evaluates actual acid/base moles and total volume. Final meniscus readings record measured titres and parallax error.
 
-PATCH hints are deterministic and local. No remote LLM or network call is involved.
+Two successive titres within 0.10 mL unlock the physical numeric keypad. The entered result is checked against the concentration calculated from the calibrated 25.0 mL aliquot and the simulated bottle value. A successful primary result emits mastery; the game root stores local learning evidence and powers the relay. A separate transfer case uses its own action-history scope and hidden air-bubble fault.
 
-## Audio and Sense Layer
+The HUD has no mission input signals. The pause panel has no experiment controls, sliders, report export button or restart control.
 
-AudioManager listens for audio cue events. MusicManager reacts to lab entry and successful power restoration. Procedural audio streams are synthesized at runtime from authored code. SenseManager owns caption, vapour and optional haptic cues. SenseSample is a training interaction attached to the separate preparation beaker.
+## Persistence and exports
 
-Virtual hand lag changes the displayed controller-hand mesh only; the tracked controller itself remains authoritative. Haptics are optional substitute signals, never claims of actual heat or resistance.
-
-## Persistence and educator output
-
-LearningProgress writes mastery evidence to user://learning_progress.json. Settings are stored in user://settings.cfg. Teacher CSV/HTML reports are exported locally to user://reports. No accounts, roster, cloud sync or remote reporting exist.
-
-## Build and QA
-
-The validate workflow imports the project, runs unit/scene tests and a full automated playthrough, captures screenshots using the running game, exports Windows and Android OpenXR artifacts, and verifies checksums and APK payload metadata. Physical PC/headset acceptance remains a separate manual step.
+Mastery evidence continues to use the local learning-progress service. The teacher report is generated by the titration report writer and stored under user://. No cloud database or personal identity is required.

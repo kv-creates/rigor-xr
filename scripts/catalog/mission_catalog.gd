@@ -13,6 +13,6 @@ static func get_all() -> Array[RigorMissionDefinition]:
 
 
 static func get_by_id(mission_id: StringName) -> RigorMissionDefinition:
-    if mission_id != &"reaction_landscape":
+    if mission_id != &"mystery_bottle":
         return null
     return ChemistryMissionScript.build()

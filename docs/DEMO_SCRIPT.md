@@ -1,47 +1,37 @@
-# RIGOR: AFTERHOURS — 3-minute demonstration script
+# RIGOR XR — 3-minute demonstration script
 
 ## 0:00–0:25 — The mystery
 
-**On screen:** Launch the Windows build. The Chemistry lab opens directly. Show the field brief and the dark wing.
+**On screen:** Start the game. The first-person view opens directly inside the dark analytical lab. Look across the burette, flask and Mystery Bottle.
 
-**Say:** “RIGOR: Afterhours is a first-person chemistry investigation. The lab is offline. The player has to show what they understand before the power relay comes back.”
+**Say:** “RIGOR XR is a hands-on titration practical. The stock sodium hydroxide is standardised; the HCl bottle is unknown. The learner has to demonstrate technique and calculate the concentration to restore the laboratory.”
 
-## 0:25–0:50 — Predict first
+## 0:25–0:55 — Prepare the apparatus
 
-**On screen:** Walk to the physical three-way prediction pad. Choose RISE for the effect of higher temperature.
+**On screen:** Interact with goggles, gloves, burette rinse, funnel, NaOH stock, funnel removal and tip flush. Read the meniscus.
 
-**Say:** “The prediction is committed at the bench, not in a menu. The run is gated until one of the three physical choices is selected.”
+**Say:** “Every chemistry action is an object interaction. Conditioning prevents dilution, the bubble must be cleared, and the initial meniscus has to be read at eye level.”
 
-## 0:50–1:25 — Experiment with the apparatus
+## 0:55–1:30 — Prepare and titrate
 
-**On screen:** Change the temperature within the displayed 1250–1650 K range and press RUN. Show the rate output and reaction response.
+**On screen:** Pick up the filler, deliver the 25.0 mL aliquot, add phenolphthalein and distilled water. Explain the water question, swirl the flask and rotate the stopcock to dropwise flow.
 
-**Say:** “The model uses a published Arrhenius fit for acetaldehyde decomposition. It runs locally and only accepts the source fit interval. The reference markers are calculated from the published fit, not independent detector readings.”
+**Say:** “The pH is computed from the moles and volume actually in the flask. Added water changes dilution but does not change the moles of acid or the equivalence titre. Near the endpoint, swirling and dropwise delivery matter.”
 
-## 1:25–1:50 — Hands-on sample handling and Sense Layer
+## 1:30–2:00 — Concordant titres and keypad
 
-**On screen:** Grab the separate preparation beaker, tilt and pour, then trigger the waft cue.
+**On screen:** Read the final meniscus, prepare a fresh flask and repeat. Show the two titres agreeing within 0.10 mL, then enter the concentration on the bench keypad.
 
-**Say:** “This beaker is a separate training prop, not the shock-tube sample. The Sense Layer uses visual vapour, sound, captions and optional haptics as substitute cues. It does not reproduce real smell, heat or resistance. The technique taught is wafting, never direct sniffing.”
+**Say:** “A single colour change is not enough. The player must produce two concordant readings and enter the concentration derived from the actual titre.”
 
-## 1:50–2:25 — Explain and correct
+## 2:00–2:35 — Transfer and diagnosis
 
-**On screen:** Open the Field Check. Select one wrong answer to reveal the local PATCH hint, then choose the correct explanation.
+**On screen:** Start the new unknown and ask the repair robot to diagnose the technique. Follow its air-bubble correction and repeat the transfer titration.
 
-**Say:** “A wrong response gives an offline misconception hint tied to the selected answer. The system records the explanation step and evidence locally.”
+**Say:** “The repair robot runs offline and bases its advice on the learner's own action history. The transfer bottle introduces a new unknown and a hidden fault, so the learner has to transfer the technique rather than repeat a memorised answer.”
 
-## 2:25–2:45 — Transfer beyond the fit
+## 2:35–3:00 — Close the practical
 
-**On screen:** Answer the 1700 K transfer question.
+**On screen:** Sort the three waste streams, clean the glassware and export the teacher report from the physical clipboard. Show the power relay restored.
 
-**Say:** “1700 K is intentionally outside the 1250–1650 K fit interval. The learner must distinguish the direction suggested by the equation from a claim that the model is validated at that temperature.”
-
-## 2:45–3:00 — Restore and report
-
-**On screen:** Show the powered relay, open the pause menu and export the teacher report.
-
-**Say:** “Mastery writes local evidence, restores the room and lets an educator export a CSV and HTML report without a cloud account.”
-
-## Demo reset
-
-Use Restart from the system menu to replay. For the headset version, use the right-controller menu button to pause and resume.
+**Say:** “The report includes technique steps, mistakes, both titres, the entered and calculated result, and final error. The mission closes with responsible waste separation and clean apparatus.”
