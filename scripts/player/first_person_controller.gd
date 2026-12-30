@@ -246,9 +246,12 @@ func _physics_process(delta: float) -> void:
 
     if not typing and Input.is_action_just_pressed("rigor_grab"):
         if is_instance_valid(_held_body):
-            _release_held_body(true)
+            _release_held_body(false)
         elif target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
             _grab_body(target as RigidBody3D)
+
+    if not typing and Input.is_action_just_pressed("rigor_throw") and is_instance_valid(_held_body):
+        _release_held_body(true)
 
 
 func _input(event: InputEvent) -> void:
@@ -557,14 +560,17 @@ func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool)
     # Hands sit on a separate soft-follow pivot: sleeves lag slightly behind
     # turns and locomotion without adding jitter to the camera itself.
     if is_instance_valid(_hands_motion_root):
-        var hand_sway := Vector3(
-            -input_vector.x * 0.012 * speed_factor,
-            -bob_y * 0.35 - (0.006 if sprinting else 0.0),
-            sin(_head_bob_time * 0.5) * 0.004 * speed_factor
-        )
+        var hand_sway := Vector3.ZERO
+        var hand_tilt := Vector3.ZERO
+        if _hand_smoothing_enabled:
+            hand_sway = Vector3(
+                -input_vector.x * 0.012 * speed_factor,
+                -bob_y * 0.35 - (0.006 if sprinting else 0.0),
+                sin(_head_bob_time * 0.5) * 0.004 * speed_factor
+            )
+            hand_tilt = Vector3(input_vector.y * 0.010, -input_vector.x * 0.012, target_roll * 0.45)
         var hand_follow := 1.0 - exp(-9.0 * delta)
         _hands_motion_root.position = _hands_motion_root.position.lerp(hand_sway, hand_follow)
-        var hand_tilt := Vector3(input_vector.y * 0.010, -input_vector.x * 0.012, target_roll * 0.45)
         _hands_motion_root.rotation = _hands_motion_root.rotation.lerp(hand_tilt, hand_follow)
 
 
@@ -577,6 +583,7 @@ func _ensure_input_actions() -> void:
     _add_key_action("rigor_jump", KEY_SPACE)
     _add_key_action("rigor_interact", KEY_E)
     _add_key_action("rigor_grab", KEY_F)
+    _add_key_action("rigor_throw", KEY_G)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
