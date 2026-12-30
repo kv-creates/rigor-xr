@@ -117,7 +117,7 @@ func _run_full_playthrough() -> void:
     _enter_keypad(mission, apparatus, "0.0800")
     state = mission.call("get_state_snapshot") as Dictionary
     _check(not bool(state.get("main_result_ok")) and _action_seen(state, "keypad_rejected"), "Incorrect physical keypad answer is rejected and recorded")
-    _use(mission, apparatus, "Key_Clear")
+    _use(mission, apparatus, "BenchKeypad/Key_Clear")
     _enter_keypad(mission, apparatus, "0.0842")
     state = mission.call("get_state_snapshot") as Dictionary
     _check(bool(state.get("main_result_ok")), "Bench keypad accepts the calculated Mystery Bottle concentration")
