@@ -109,6 +109,10 @@ func register_sample(node: Node, odour: Dictionary) -> void:
     node.set_meta("rigor_sense_registered", true)
 
 
+func is_sample_registered(node: Node) -> bool:
+    return _samples.has(node)
+
+
 func unregister_sample(node: Node) -> void:
     if not _samples.has(node):
         return
