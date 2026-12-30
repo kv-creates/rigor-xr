@@ -462,9 +462,10 @@ func _update_titration_visuals(delta: float) -> void:
         return
     var stopcock_pos := int(mission.get("_stopcock_position"))
     var state: Dictionary = mission.get("_state")
-    var delivered_ml := float(state.get("delivered_ml", 0.0))
-    var indicator_added := bool(state.get("indicator_added", false))
-    var swirled := bool(state.get("swirled", true))
+    var delivered_ml := float(state.get("trial_actual_base_ml", 0.0))
+    var indicator_added := bool(state.get("indicator_present", false))
+    var swirled := int(state.get("swirl_count", 0)) > 0
+    var sample_in_flask := bool(state.get("sample_in_flask", false))
 
     # 1. Meniscus cap tracks top of BuretteLiquid
     var liq := _ag_titration_fx.get("burette_liquid") as MeshInstance3D
@@ -478,7 +479,7 @@ func _update_titration_visuals(delta: float) -> void:
     # 2. Burette drops / stream & flask splash particles
     var drops := _ag_titration_fx.get("burette_drops") as CPUParticles3D
     var splash := _ag_titration_fx.get("flask_splash") as CPUParticles3D
-    var flowing := stopcock_pos > 0 and not bool(state.get("trial_complete", false))
+    var flowing := stopcock_pos > 0 and not bool(state.get("trial_complete", false)) and indicator_added and sample_in_flask
     if is_instance_valid(drops):
         drops.emitting = flowing
         drops.amount = 18 if stopcock_pos == 1 else 4
