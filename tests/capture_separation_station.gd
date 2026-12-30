@@ -47,6 +47,7 @@ func _capture_separation_station() -> void:
     var prediction := _apparatus.get_node("SeparatingFunnelStation/SeparationPredictionOilTop")
     _lab.call("get_interaction_prompt", prediction)
     _mission.call("_sync_tutorial_guide")
+    _lab.call("set_tutorial_target", "")
     await _capture("05-separating-funnel-station.png")
 
     _lab.call("interact_with", prediction)
@@ -74,6 +75,7 @@ func _capture_separation_station() -> void:
         return
 
     _mission.call("_sync_tutorial_guide")
+    _lab.call("set_tutorial_target", "")
     await _capture("06-station-b-interface-at-tap.png")
 
     # Close immediately after recording the interface-at-tap evidence frame.
@@ -91,6 +93,7 @@ func _capture_separation_station() -> void:
         quit(1)
         return
     _mission.call("_sync_tutorial_guide")
+    _lab.call("set_tutorial_target", "")
     await _capture("07-separated-liquid-phases.png")
 
     if _failed:
