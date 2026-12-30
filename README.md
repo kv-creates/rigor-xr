@@ -75,9 +75,14 @@ The workflow also uploads the five PNGs and test logs as a run artifact. On a su
 | Interact with an object | E or left click | Controller trigger |
 | Grab / release a grabbable object | F | Controller grip |
 | Rotate a held object | Hold N + move mouse | Controller hand pose |
+| Step the stopcock | Mouse wheel while aimed at the handle | Hold right grip and roll the wrist while aimed at the handle |
 | Pause / accessibility | Esc | Right-controller menu |
 
 The mission itself is not operated from the pause panel. The panel offers captions, seated/lower-camera mode and virtual-hand smoothing settings.
+
+## What the simulation teaches—and does not
+
+**The game trains procedure, observation and judgement, not real stopcock or pipette feel.** It teaches order of operations, eye-level meniscus observation, flow decisions, endpoint judgement, concordance, error diagnosis and chemical reasoning. It does not reproduce the real rotational torque, seal friction, valve travel, pipette-filler resistance, grip force or glass contact of physical equipment. Controller haptic pulses are accessibility/gameplay cues, not measured mechanical resistance. This is a training simulation, not a replacement for supervised bench practice or practical-skills certification.
 
 ## Teacher evidence
 
@@ -108,10 +113,23 @@ git clone https://github.com/kv-creates/rigor-xr.git
 cd rigor-xr
 godot --headless --xr-mode off --editor --path . --quit
 godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+godot --headless --xr-mode off --path . --script res://tests/run_mistake_playthrough.gd
 godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
 ~~~
 
 Open project.godot in Godot and run scenes/main.tscn. The furnished lab GLB is committed; Blender is not required for a normal build.
+
+## Manual acceptance checklist
+
+These are **manual checks to perform on target hardware**; CI exports do not substitute for them.
+
+- [ ] Windows desktop: launch the exported build and verify the furnished room and apparatus render without missing textures or black materials.
+- [ ] Desktop interaction: aim at the stopcock and use mouse-wheel steps through CLOSED → FAST FLOW → DROPWISE → CLOSED; observe liquid flow and endpoint response.
+- [ ] Complete both titrations using physical props; deliberately cause a technique fault and confirm PATCH diagnoses from the current case's action history.
+- [ ] Check eye-level meniscus reading, water-dilution explanation, concordant titres, wrong-keypad rejection, three waste streams, sink gate and teacher CSV/HTML export.
+- [ ] Android headset: install the ARM64 OpenXR APK and confirm immersive mode and both controller pointers.
+- [ ] OpenXR stopcock: aim at the handle, hold right grip and twist the wrist in deliberate steps; verify state changes, visual flow and haptic cues. Small wrist jitter should not advance it.
+- [ ] Verify compact HUD/captions, pause, captions toggle, seated mode, comfort, frame pacing and readability in a sustained headset session.
 
 ## Repository map
 
@@ -138,7 +156,7 @@ assets/
 shaders/                              Antigravity-owned glass and room shaders
 tests/
   run_tests.gd                        Chemistry unit and scene-contract tests
-  run_full_playthrough.gd             End-to-end world-object route
+  run_full_playthrough.gd             Correct world-object route, mistake routes and rejection gates
   capture_full_gameplay.gd            Runtime screenshot capture
 docs/
   TITRATION_SPEC.md                   Gameplay, signals, node and ownership contract
