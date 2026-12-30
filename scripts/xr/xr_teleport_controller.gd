@@ -44,7 +44,7 @@ func _ready() -> void:
     _ray = RayCast3D.new()
     _ray.name = "WorldInteractionRay"
     _ray.target_position = Vector3(0.0, 0.0, -12.0)
-    _ray.collision_mask = 6
+    _ray.collision_mask = 7 # World/teleport surfaces, interaction targets and movable props.
     _ray.collide_with_areas = true
     _ray.collide_with_bodies = true
     _ray.enabled = true
