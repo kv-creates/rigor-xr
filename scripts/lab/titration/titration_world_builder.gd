@@ -103,8 +103,8 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     flask.position = Vector3(0.12, 0.94, 0.12)
     flask.mass = 0.42
     flask.gravity_scale = 1.0
-    flask.linear_damp = 0.12
-    flask.angular_damp = 0.18
+    flask.linear_damp = 0.35
+    flask.angular_damp = 1.8
     flask.continuous_cd = true
     flask.freeze = false
     # Layer 3 (bit 4) is reserved for live movable props. Interaction-only
