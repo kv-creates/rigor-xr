@@ -9,6 +9,7 @@ const ANTIGRAVITY_LAB_GLB := "res://assets/models/chemistry_lab/rigor_chemistry_
 const GLASS_SHADER := preload("res://shaders/lab_glass.gdshader")
 const LIQUID_SHADER := preload("res://shaders/lab_liquid.gdshader")
 const VAPOUR_SHADER := preload("res://shaders/lab_vapour.gdshader")
+const TitrationEnhancer := preload("res://scripts/interaction/titration_visual_enhancer.gd")
 
 const ROOM_HALF_W := 4.4
 const ROOM_HALF_D := 4.4
@@ -20,6 +21,10 @@ var _ag_vapour_nodes: Array[Node3D] = []
 var _ag_snap_stations: Array[Dictionary] = []
 var _ag_mobile_preset := false
 var _ag_power_lights: Array[OmniLight3D] = []
+var _ag_titration_fx: Dictionary = {}
+var _ag_transient_pink := 0.0
+var _ag_last_delivered_ml := 0.0
+var _ag_hands_enhanced := false
 
 
 func _build_afterhours_chemistry_room() -> void:
@@ -151,37 +156,65 @@ func _apply_live_shaders(root: Node) -> void:
             var fmat := mi.get_active_material(0)
             if fmat is StandardMaterial3D:
                 var fm := (fmat as StandardMaterial3D).duplicate() as StandardMaterial3D
-                fm.albedo_color = Color(1.38, 0.98, 0.78, 1.0)
-                fm.roughness = 0.52
+                fm.albedo_color = Color(1.04, 0.89, 0.80, 1.0)
+                fm.roughness = 0.62
                 mi.material_override = fm
         elif nm.contains("Wall_"):
             var wmat := mi.get_active_material(0)
             if wmat is StandardMaterial3D:
                 var wm := (wmat as StandardMaterial3D).duplicate() as StandardMaterial3D
-                wm.albedo_color = Color(0.60, 0.76, 0.90, 1.0)
+                wm.albedo_color = Color(0.62, 0.77, 0.90, 1.0)
                 wm.roughness = 0.86
                 mi.material_override = wm
+        elif nm == "Ceiling_Grid":
+            var cmat := mi.get_active_material(0)
+            if cmat is StandardMaterial3D:
+                var cm := (cmat as StandardMaterial3D).duplicate() as StandardMaterial3D
+                cm.albedo_color = Color(0.82, 0.85, 0.88, 1.0)
+                cm.roughness = 0.90
+                mi.material_override = cm
+        elif nm.ends_with("_Diff") and nm.contains("CeilingPanel"):
+            var lmat_p := mi.get_active_material(0)
+            if lmat_p is StandardMaterial3D:
+                var lp := (lmat_p as StandardMaterial3D).duplicate() as StandardMaterial3D
+                lp.emission_energy_multiplier = 1.05
+                mi.material_override = lp
+        elif nm.contains("Duct") or nm.contains("Hood"):
+            var dmat := mi.get_active_material(0)
+            if dmat is StandardMaterial3D:
+                var dm := (dmat as StandardMaterial3D).duplicate() as StandardMaterial3D
+                dm.albedo_color = Color(0.70, 0.74, 0.78, 1.0)
+                dm.metallic = 0.34
+                dm.roughness = 0.44
+                mi.material_override = dm
 
 
 func _setup_environment_and_quality() -> void:
     var env := Environment.new()
-    env.background_mode = Environment.BG_COLOR
-    env.background_color = Color(0.54, 0.68, 0.82)
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.70, 0.82, 0.93)
+    sky_mat.sky_horizon_color = Color(0.78, 0.86, 0.94)
+    sky_mat.ground_bottom_color = Color(0.42, 0.34, 0.32)
+    sky_mat.ground_horizon_color = Color(0.58, 0.64, 0.70)
+    sky.sky_material = sky_mat
+    env.background_mode = Environment.BG_SKY
+    env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.82, 0.88, 0.96)
-    env.ambient_light_energy = 0.36
+    env.ambient_light_color = Color(0.80, 0.86, 0.94)
+    env.ambient_light_energy = 0.42
 
     env.tonemap_mode = Environment.TONE_MAPPER_ACES
-    env.tonemap_exposure = 0.94
+    env.tonemap_exposure = 0.90
     env.tonemap_white = 4.2
 
     # Restrained glow for emissive ceiling panels and glowing chemical flasks
     env.glow_enabled = true
     env.glow_normalized = true
-    env.glow_intensity = 0.22 if not _ag_mobile_preset else 0.14
-    env.glow_strength = 0.58
-    env.glow_bloom = 0.04
-    env.glow_hdr_threshold = 1.15
+    env.glow_intensity = 0.14 if not _ag_mobile_preset else 0.10
+    env.glow_strength = 0.52
+    env.glow_bloom = 0.03
+    env.glow_hdr_threshold = 1.28
 
     # Fast crisp AA & SSAO tuned for smooth real-time GPU framerate
     if not _ag_mobile_preset:
@@ -339,11 +372,11 @@ func _add_hero_vapour_and_sparks() -> void:
 
 
 func _add_fixed_reference_cameras() -> void:
-    # Saved fixed cameras resembling the 3 target reference viewpoints
+    # Saved fixed cameras resembling the 3 target reference viewpoints + eye-level burette
     var cam_specs := [
-        ["CAM_A_EntryWide", Vector3(0.55, 1.56, -2.95), Vector3(0.15, 1.18, 1.35), 58.0],
-        ["CAM_B_HeroBench", Vector3(0.88, 1.44, -0.82), Vector3(2.22, 1.12, -0.45), 52.0],
-        ["CAM_C_OppositeCorner", Vector3(-2.75, 1.72, 2.75), Vector3(1.15, 1.08, -0.55), 58.0],
+        ["CAM_A_EntryWide", Vector3(0.0, 1.62, -3.45), Vector3(0.0, 1.18, 0.85), 58.0],
+        ["CAM_B_HeroBench", Vector3(-0.78, 1.62, -0.76), Vector3(-0.52, 1.48, 0.12), 46.0],
+        ["CAM_C_OppositeCorner", Vector3(-2.75, 1.72, 2.75), Vector3(0.45, 1.05, -0.25), 58.0],
     ]
     for spec in cam_specs:
         var cam := Camera3D.new()
@@ -391,6 +424,19 @@ func _on_visual_cue_requested(cue_id: StringName, payload: Dictionary) -> void:
 
 func _process(delta: float) -> void:
     super._process(delta)
+    if _ag_titration_fx.is_empty():
+        var apparatus := get_node_or_null("ExperimentApparatus") as Node3D
+        if apparatus != null and apparatus.get_node_or_null("BuretteAssembly") != null:
+            _ag_titration_fx = TitrationEnhancer.enhance_apparatus(apparatus, _ag_mobile_preset)
+    if not _ag_hands_enhanced:
+        var game_root := get_parent()
+        var player := game_root.get_node_or_null("Player") if game_root != null else null
+        if player != null and player.get("_left_hand") != null:
+            TitrationEnhancer.enhance_player_hands(player)
+            _ag_hands_enhanced = true
+
+    _update_titration_visuals(delta)
+
     # Drive subtle reaction intensity pulse onto liquid shaders
     var r := clampf(_reaction_rate_visual, 0.15, 1.0)
     for lmat in _ag_liquid_materials:
@@ -400,3 +446,57 @@ func _process(delta: float) -> void:
         var vn := _ag_vapour_nodes[i]
         if is_instance_valid(vn):
             vn.rotation.y += delta * (0.28 + i * 0.09)
+
+
+func _update_titration_visuals(delta: float) -> void:
+    var mission := get_node_or_null("TitrationMission")
+    if mission == null:
+        return
+    var stopcock_pos := int(mission.get("_stopcock_position"))
+    var state: Dictionary = mission.get("_state")
+    var delivered_ml := float(state.get("delivered_ml", 0.0))
+    var indicator_added := bool(state.get("indicator_added", false))
+    var swirled := bool(state.get("swirled", true))
+
+    # 1. Meniscus cap tracks top of BuretteLiquid
+    var liq := _ag_titration_fx.get("burette_liquid") as MeshInstance3D
+    var cap := _ag_titration_fx.get("meniscus_cap") as MeshInstance3D
+    if is_instance_valid(liq) and is_instance_valid(cap):
+        var cyl := liq.mesh as CylinderMesh
+        var h := cyl.height * liq.scale.y if cyl != null else 1.2 * liq.scale.y
+        cap.visible = liq.visible and h > 0.02
+        cap.position = Vector3(0.0, liq.position.y + h * 0.5, 0.0)
+
+    # 2. Burette drops / stream & flask splash particles
+    var drops := _ag_titration_fx.get("burette_drops") as CPUParticles3D
+    var splash := _ag_titration_fx.get("flask_splash") as CPUParticles3D
+    var flowing := stopcock_pos > 0 and not bool(state.get("trial_complete", false))
+    if is_instance_valid(drops):
+        drops.emitting = flowing
+        drops.amount = 18 if stopcock_pos == 1 else 4
+    if is_instance_valid(splash):
+        splash.emitting = flowing
+
+    # 3. Transient local pink swirl that fades on swirling before the endpoint
+    if delivered_ml > _ag_last_delivered_ml + 0.001 and indicator_added:
+        _ag_transient_pink = clampf(_ag_transient_pink + 0.45, 0.0, 1.0)
+    _ag_last_delivered_ml = delivered_ml
+    if swirled:
+        _ag_transient_pink = maxf(0.0, _ag_transient_pink - delta * 1.45)
+    else:
+        _ag_transient_pink = maxf(0.0, _ag_transient_pink - delta * 0.35)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton:
+        var mb := event as InputEventMouseButton
+        if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+            var game_root := get_parent()
+            var player := game_root.get_node_or_null("Player") if game_root != null else null
+            var target: Object = player.get("_look_target") if player != null else null
+            if target is Node and (String((target as Node).name) == "StopcockHandle" or String((target as Node).name) == "BuretteAssembly"):
+                var mission := get_node_or_null("TitrationMission")
+                var stopcock := get_node_or_null("ExperimentApparatus/StopcockHandle")
+                if mission != null and stopcock != null:
+                    mission.call("interact_with", stopcock)
+                    get_viewport().set_input_as_handled()

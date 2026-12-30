@@ -31,7 +31,16 @@ shaders/lab_glass.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT
 shaders/lab_liquid.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Swirling meniscus/slosh/bubble chemical liquid shader
 shaders/lab_vapour.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Additive swirling vapour ribbon shader
 scripts/interaction/chemistry_lab_environment.gd,Original Godot GDScript,Antigravity (RIGOR XR),MIT,Chemistry lab runtime subclass preserving AGENTS.md contract
+scripts/interaction/titration_visual_enhancer.gd,Original Godot GDScript,Antigravity (RIGOR XR),MIT,Upgrades titration glassware/burette/meniscus/stopcock/waste bins/gloved hands
 scenes/lab/lab_environment.tscn,Updated Godot scene,Antigravity (RIGOR XR),MIT,Wires lab_environment.tscn to Antigravity chemistry lab runtime
+assets/textures/graphics/burette_graduations.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,50 mL Class-A burette graduation scale texture
+assets/textures/graphics/waste_acid_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Acid waste container label
+assets/textures/graphics/waste_base_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Base waste container label
+assets/textures/graphics/waste_neutral_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Neutralised waste container label
+assets/textures/graphics/stock_naoh_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,0.100 mol/L NaOH stock bottle label
+assets/textures/graphics/transfer_hcl_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Unknown transfer sample HCl bottle label
+assets/textures/graphics/phenolphthalein_label.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Phenolphthalein indicator bottle label
+assets/textures/graphics/keypad_header.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Bench keypad concentration header graphic
 
 assets/models/chemistry_lab/rigor_chemistry_lab_Cardboard002_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,PBR source copy embedded/used by the furnished room; matches registered cardboard color map
 assets/models/chemistry_lab/rigor_chemistry_lab_Cardboard002_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; OpenGL normal map

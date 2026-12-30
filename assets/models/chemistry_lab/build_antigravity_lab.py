@@ -154,49 +154,51 @@ def init_materials() -> None:
 
     make_pbr_mat(
         "Mat_Terracotta",
-        color=(1.12, 0.86, 0.72, 1.0),
-        roughness=0.56,
+        color=(0.84, 0.76, 0.70, 1.0),
+        roughness=0.64,
         albedo_path=os.path.join(tc, "terracotta_floor_tiles_Diffuse_1k.jpg"),
         normal_path=os.path.join(tc, "terracotta_floor_tiles_nor_gl_1k.jpg"),
         rough_path=os.path.join(tc, "terracotta_floor_tiles_Rough_1k.jpg"),
         uv_scale=(5.5, 5.5),
-        normal_strength=0.80,
+        normal_strength=0.72,
+        tint_strength=0.45,
     )
     make_pbr_mat(
         "Mat_WallPaleBlue",
-        color=(0.48, 0.65, 0.80, 1.0),
+        color=(0.56, 0.72, 0.86, 1.0),
         roughness=0.86,
         normal_path=os.path.join(pl, "Plaster001_1K-JPG_NormalGL.jpg"),
         rough_path=os.path.join(pl, "Plaster001_1K-JPG_Roughness.jpg"),
         uv_scale=(4.0, 2.0),
-        normal_strength=0.22,
+        normal_strength=0.18,
     )
     make_pbr_mat("Mat_Baseboard", color=(0.18, 0.21, 0.26, 1.0), roughness=0.58)
     make_pbr_mat(
         "Mat_CeilingGrid",
+        color=(0.84, 0.87, 0.90, 1.0),
         albedo_path=os.path.join(TEX_GFX, "ceiling_grid.png"),
-        roughness=0.88,
+        roughness=0.90,
         uv_scale=(4.5, 4.5),
+        tint_strength=0.35,
     )
     make_pbr_mat(
         "Mat_LightPanelEmit",
-        color=(0.98, 0.99, 1.0, 1.0),
-        roughness=0.25,
-        emission=(0.96, 0.98, 1.0, 1.0),
-        emission_strength=2.2,
+        color=(0.94, 0.96, 0.99, 1.0),
+        roughness=0.30,
+        emission=(0.92, 0.95, 1.0, 1.0),
+        emission_strength=1.15,
     )
     make_pbr_mat(
         "Mat_GalvMetal",
-        color=(0.44, 0.48, 0.52, 1.0),
-        roughness=0.40,
-        metallic=0.84,
+        color=(0.72, 0.76, 0.80, 1.0),
+        roughness=0.42,
+        metallic=0.35,
         albedo_path=os.path.join(mt, "Metal049A_1K-JPG_Color.jpg"),
         normal_path=os.path.join(mt, "Metal049A_1K-JPG_NormalGL.jpg"),
         rough_path=os.path.join(mt, "Metal049A_1K-JPG_Roughness.jpg"),
-        metal_path=os.path.join(mt, "Metal049A_1K-JPG_Metalness.jpg"),
         uv_scale=(2.0, 2.0),
-        normal_strength=0.40,
-        tint_strength=0.65,
+        normal_strength=0.35,
+        tint_strength=0.55,
     )
     make_pbr_mat("Mat_Chrome", color=(0.76, 0.80, 0.84, 1.0), roughness=0.18, metallic=0.94)
     make_pbr_mat("Mat_DarkSteel", color=(0.13, 0.16, 0.20, 1.0), roughness=0.42, metallic=0.68)
