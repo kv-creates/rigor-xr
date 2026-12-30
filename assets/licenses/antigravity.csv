@@ -1,0 +1,34 @@
+path,source,author,license,notes
+assets/textures/pbr/terracotta_floor_tiles/terracotta_floor_tiles_Diffuse_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,1K JPG diffuse map for terracotta tiled lab floor
+assets/textures/pbr/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,1K JPG OpenGL normal map for terracotta tiled lab floor
+assets/textures/pbr/terracotta_floor_tiles/terracotta_floor_tiles_Rough_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,1K JPG roughness map for terracotta tiled lab floor
+assets/textures/pbr/terracotta_floor_tiles/terracotta_floor_tiles_AO_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,1K JPG ambient occlusion map for terracotta tiled lab floor
+assets/textures/pbr/plaster001/Plaster001_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG (Lennart Demes),CC0-1.0,1K JPG plaster color map
+assets/textures/pbr/plaster001/Plaster001_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG (Lennart Demes),CC0-1.0,1K JPG OpenGL normal map for painted pale-blue walls
+assets/textures/pbr/plaster001/Plaster001_1K-JPG_Roughness.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG (Lennart Demes),CC0-1.0,1K JPG roughness map for painted pale-blue walls
+assets/textures/pbr/metal049a/Metal049A_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,1K JPG brushed metal color map for ventilation ducts
+assets/textures/pbr/metal049a/Metal049A_1K-JPG_Metalness.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,1K JPG metalness map for ventilation ducts
+assets/textures/pbr/metal049a/Metal049A_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,1K JPG OpenGL normal map for ventilation ducts
+assets/textures/pbr/metal049a/Metal049A_1K-JPG_Roughness.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,1K JPG roughness map for ventilation ducts
+assets/textures/pbr/cardboard002/Cardboard002_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,1K JPG cardboard color map for shipping boxes
+assets/textures/pbr/cardboard002/Cardboard002_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,1K JPG OpenGL normal map for shipping boxes
+assets/textures/pbr/cardboard002/Cardboard002_1K-JPG_Roughness.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,1K JPG roughness map for shipping boxes
+assets/textures/pbr/wood095/Wood095_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,1K JPG wood color map for chairs and plank
+assets/textures/pbr/wood095/Wood095_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,1K JPG OpenGL normal map for chairs and plank
+assets/textures/pbr/wood095/Wood095_1K-JPG_Roughness.jpg,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,1K JPG roughness map for chairs and plank
+assets/textures/graphics/periodic_table.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original vector-rendered IUPAC Periodic Table poster
+assets/textures/graphics/chalkboard_kinetics.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original acetaldehyde reaction-kinetics chalkboard texture
+assets/textures/graphics/poster_caution.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original high-temperature caution safety poster
+assets/textures/graphics/poster_waft.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original wafting technique safety poster
+assets/textures/graphics/poster_schematic.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original shock-tube schematic poster
+assets/textures/graphics/ceiling_grid.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original acoustic ceiling grid tile texture
+assets/textures/graphics/instrument_lcd.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original hotplate/stirrer LCD readout texture
+assets/textures/graphics/notepad_sheet.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Original clipboard field protocol sheet
+assets/models/chemistry_lab/build_antigravity_lab.py,Original Blender 4.3 Python generator,Antigravity (RIGOR XR),MIT,Generates 45 unique beveled/UV/PBR models and 114 placed props
+assets/models/chemistry_lab/rigor_chemistry_lab.glb,Generated from build_antigravity_lab.py,Antigravity (RIGOR XR),MIT,Exported runtime chemistry laboratory GLB with embedded PBR maps
+assets/models/chemistry_lab/rigor_chemistry_lab_manifest.json,Generated from build_antigravity_lab.py,Antigravity (RIGOR XR),MIT,Manifest recording unique model types and prop placements
+shaders/lab_glass.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Borosilicate glass fresnel and rim shader
+shaders/lab_liquid.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Swirling meniscus/slosh/bubble chemical liquid shader
+shaders/lab_vapour.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Additive swirling vapour ribbon shader
+scripts/interaction/chemistry_lab_environment.gd,Original Godot GDScript,Antigravity (RIGOR XR),MIT,Chemistry lab runtime subclass preserving AGENTS.md contract
+scenes/lab/lab_environment.tscn,Updated Godot scene,Antigravity (RIGOR XR),MIT,Wires lab_environment.tscn to Antigravity chemistry lab runtime

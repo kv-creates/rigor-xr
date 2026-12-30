@@ -11,6 +11,7 @@ export.cfg
 
 # Local screenshot and validation outputs
 /artifacts/
+reference_private/
 
 # Build outputs
 /build/
