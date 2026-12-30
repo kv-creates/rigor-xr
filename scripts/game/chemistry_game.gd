@@ -56,6 +56,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+    if is_instance_valid(_hud) and _hud.has_method("set_crosshair_visible"):
+        var show_crosshair := (
+            not _xr_enabled
+            and not get_tree().paused
+            and is_instance_valid(_player)
+            and bool(_player.call("is_control_enabled"))
+        )
+        _hud.call("set_crosshair_visible", show_crosshair)
     if not _xr_enabled or _stirring == null or _xr_origin == null:
         return
     var right_controller := _xr_origin.get_node_or_null("RightHand") as XRController3D
@@ -305,6 +313,8 @@ func _leave_xr_mode() -> void:
 func _on_interaction_target_changed(target: Object) -> void:
     if not is_instance_valid(_lab):
         return
+    if is_instance_valid(_hud) and _hud.has_method("set_interactable_hovered"):
+        _hud.call("set_interactable_hovered", target != null)
     var prompt := ""
     if target != null:
         prompt = str(_lab.call("get_interaction_prompt", target))

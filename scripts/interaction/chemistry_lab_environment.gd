@@ -245,12 +245,20 @@ func _add_antigravity_collisions() -> void:
     body.add_to_group("rigor_teleportable")
     _room_shell.add_child(body)
 
-    # Exact room floor & walls matching build_antigravity_lab.py
-    _add_chemistry_collision_box(body, "FloorCollision", Vector3(ROOM_HALF_W * 2.0, 0.24, ROOM_HALF_D * 2.0), Vector3(0.0, -0.12, 0.0))
-    _add_chemistry_collision_box(body, "LabBackWall", Vector3(ROOM_HALF_W * 2.0, ROOM_HEIGHT, 0.20), Vector3(0.0, ROOM_HEIGHT * 0.5, ROOM_HALF_D + 0.10))
-    _add_chemistry_collision_box(body, "LabEntryWall", Vector3(ROOM_HALF_W * 2.0, ROOM_HEIGHT, 0.20), Vector3(0.0, ROOM_HEIGHT * 0.5, -ROOM_HALF_D - 0.10))
-    _add_chemistry_collision_box(body, "LabRightWall", Vector3(0.20, ROOM_HEIGHT, ROOM_HALF_D * 2.0), Vector3(-ROOM_HALF_W - 0.10, ROOM_HEIGHT * 0.5, 0.0))
-    _add_chemistry_collision_box(body, "LabLeftWall", Vector3(0.20, ROOM_HEIGHT, ROOM_HALF_D * 2.0), Vector3(ROOM_HALF_W + 0.10, ROOM_HEIGHT * 0.5, 0.0))
+    # Exact room floor & walls matching build_antigravity_lab.py (oversized seams keep corners airtight)
+    _add_chemistry_collision_box(body, "FloorCollision", Vector3(ROOM_HALF_W * 2.0 + 0.8, 0.24, ROOM_HALF_D * 2.0 + 0.8), Vector3(0.0, -0.12, 0.0))
+    _add_chemistry_collision_box(body, "LabBackWall", Vector3(ROOM_HALF_W * 2.0 + 0.8, ROOM_HEIGHT + 0.48, 0.20), Vector3(0.0, ROOM_HEIGHT * 0.5, ROOM_HALF_D + 0.10))
+    _add_chemistry_collision_box(body, "LabEntryWall", Vector3(ROOM_HALF_W * 2.0 + 0.8, ROOM_HEIGHT + 0.48, 0.20), Vector3(0.0, ROOM_HEIGHT * 0.5, -ROOM_HALF_D - 0.10))
+    _add_chemistry_collision_box(body, "LabRightWall", Vector3(0.20, ROOM_HEIGHT + 0.48, ROOM_HALF_D * 2.0 + 0.8), Vector3(-ROOM_HALF_W - 0.10, ROOM_HEIGHT * 0.5, 0.0))
+    _add_chemistry_collision_box(body, "LabLeftWall", Vector3(0.20, ROOM_HEIGHT + 0.48, ROOM_HALF_D * 2.0 + 0.8), Vector3(ROOM_HALF_W + 0.10, ROOM_HEIGHT * 0.5, 0.0))
+
+    # Separate non-teleportable ceiling collider prevents jumping above the lab while keeping XR floor teleport safe.
+    var ceiling_body := StaticBody3D.new()
+    ceiling_body.name = "RoomCeilingBoundary"
+    ceiling_body.collision_layer = 1
+    ceiling_body.collision_mask = 1
+    _room_shell.add_child(ceiling_body)
+    _add_chemistry_collision_box(ceiling_body, "CeilingCollision", Vector3(ROOM_HALF_W * 2.0 + 0.8, 0.24, ROOM_HALF_D * 2.0 + 0.8), Vector3(0.0, ROOM_HEIGHT + 0.12, 0.0))
 
     # Grounded bench top colliders (converted from Blender Z-up -> Godot Y-up: (x, z, -y))
     _add_chemistry_collision_box(body, "HeroBenchTop", Vector3(0.88, BENCH_TOP_Y, 2.40), Vector3(2.25, BENCH_TOP_Y * 0.5, -0.55))

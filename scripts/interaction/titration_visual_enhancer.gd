@@ -347,7 +347,7 @@ static func _enhance_station_props(apparatus: Node3D) -> void:
 	_replace_prop_box(apparatus, "TransferBottle", _cyl_mesh(0.075, 0.24), _std_mat(Color(0.48, 0.26, 0.08, 0.92), 0.18, 0.0))
 	_add_label_quad(apparatus, "TransferBottle", TEX_TRANSFER_LABEL, Vector2(0.13, 0.085), Vector3(0.0, 0.0, 0.078))
 	_replace_prop_box(apparatus, "TeacherClipboard", _box_mesh(Vector3(0.28, 0.022, 0.34)), _std_mat(Color(0.18, 0.22, 0.28), 0.50, 0.0))
-	_add_label_quad(apparatus, "TeacherClipboard", TEX_NOTEPAD, Vector2(0.24, 0.30), Vector3(0.0, 0.014, 0.0), Vector3(-90.0, 0.0, 0.0))
+	_add_label_quad(apparatus, "TeacherClipboard", TEX_NOTEPAD, Vector2(0.24, 0.30), Vector3(0.0, 0.0115, 0.0), Vector3(-90.0, 0.0, 0.0))
 
 	# Subtle collars/rings for helper zones so they never occlude the burette or flask
 	_replace_prop_box(apparatus, "MeniscusReader", _torus_mesh(0.064, 0.072), _std_mat(Color(0.95, 0.80, 0.32, 0.55), 0.25, 0.1))
@@ -425,7 +425,7 @@ static func _enhance_keypad(apparatus: Node3D) -> void:
 			var wp := ch.get_node_or_null("WorldProp") as MeshInstance3D
 			if wp != null:
 				var bm := BoxMesh.new()
-				bm.size = Vector3(0.18, 0.045, 0.11)
+				bm.size = Vector3(0.22 if String(ch.name) == "Key_Clear" else 0.135, 0.038, 0.062)
 				wp.mesh = bm
 
 
