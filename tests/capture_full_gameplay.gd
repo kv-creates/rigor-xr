@@ -105,7 +105,7 @@ func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
         push_error("Screenshot route is missing BenchKeypad.")
         return
     for character in value:
-        var key_name := "Key_." if character == "." else "Key_" + character
+        var key_name := "Key_decimal" if character == "." else "Key_" + character
         var key := keypad.get_node_or_null(key_name)
         if key == null:
             _failed = true

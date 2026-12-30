@@ -174,7 +174,8 @@ static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
         var x := float(index % 3) * 0.25 - 0.25
         var z := float(index / 3) * 0.16 - 0.04
         var action: String = "keypad_enter" if key == "ENTER" else "keypad_decimal" if key == "." else "keypad_digit_" + key
-        var target := _station(board, "Key_" + key, action, "E  /  " + key, Vector3(x, 0.10, z), Color("#4B7892") if key != "ENTER" else Color("#4A9A7D"), Vector3(0.20, 0.08, 0.12))
+        var key_node_name: String = "Key_decimal" if key == "." else "Key_" + key
+        var target := _station(board, key_node_name, action, "E  /  " + key, Vector3(x, 0.10, z), Color("#4B7892") if key != "ENTER" else Color("#4A9A7D"), Vector3(0.20, 0.08, 0.12))
         target.set_meta("rigor_key_value", key)
     _station(board, "Key_Clear", "keypad_clear", "E  /  CLEAR", Vector3(0.0, 0.10, 0.53), Color("#A56F6F"), Vector3(0.30, 0.08, 0.12))
 

@@ -86,6 +86,7 @@ func _run_full_playthrough() -> void:
     _use(mission, apparatus, "FlaskSwirlGrip")
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 21.05)
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "MeniscusReader")
     state = mission.call("get_state_snapshot") as Dictionary
@@ -134,6 +135,7 @@ func _run_full_playthrough() -> void:
     _use(mission, apparatus, "FlaskSwirlGrip")
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 22.95)
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "MeniscusReader")
 
@@ -192,7 +194,7 @@ func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
     if keypad == null:
         return
     for character in value:
-        var key_name := "Key_." if character == "." else "Key_" + character
+        var key_name := "Key_decimal" if character == "." else "Key_" + character
         var key := keypad.get_node_or_null(key_name)
         _check(key != null, "Physical keypad key exists: " + character)
         if key != null:

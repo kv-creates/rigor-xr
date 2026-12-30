@@ -372,8 +372,6 @@ func _rotate_stopcock() -> void:
     _record("stopcock_rotate", "Stopcock rotated to " + label + ".")
     GameSignals.audio_cue_requested.emit(&"clink", {"volume_scale": 0.24})
     GameSignals.haptic_cue_requested.emit(&"right_hand", 0.18, 0.05, 58.0)
-    GameSignals.audio_cue_requested.emit(&"clink", {"volume_scale": 0.24})
-    GameSignals.haptic_cue_requested.emit(&"right_hand", 0.18, 0.05, 58.0)
     if _stopcock_position > 0:
         if not bool(_state.get("burette_filled", false)):
             _record_mistake("stopcock_empty", "STOPCOCK OPENED BEFORE FILLING", "The stopcock was opened before the burette was ready.", "Fill the burette and clear the air bubble first.")
