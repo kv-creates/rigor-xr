@@ -136,6 +136,8 @@ func _run_suite() -> void:
     await create_timer(1.7).timeout
     var state: Dictionary = _mission.call("get_state_snapshot")
     _check(bool(state.get("settled")), "Water and oil settle into a visible two-layer system")
+    _mission.call("_sync_tutorial_guide")
+    print("DEBUG STATION B AFTER SETTLE: ", guide_step.text if guide_step != null else "<no guide label>", " state=", JSON.stringify(state))
     _check(guide_step != null and guide_step.text.contains("STEP 07"), "Step 7 is specifically the stopper-removal action")
     _use("SeparationRemoveStopper")
     _check(guide_step != null and guide_step.text.contains("STEP 08"), "Step 8 is the separate receiver-positioning action")
