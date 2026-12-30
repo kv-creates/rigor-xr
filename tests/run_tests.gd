@@ -168,6 +168,7 @@ func _test_world_prop_contract() -> void:
         _check(instrument is RigidBody3D, instrument_name + " is a live movable rigid body")
         if instrument is RigidBody3D:
             _check((instrument as RigidBody3D).is_in_group("rigor_grabbable"), instrument_name + " supports physical pickup")
+            _check((instrument as RigidBody3D).freeze and (instrument as RigidBody3D).sleeping, instrument_name + " stays parked until the learner picks it up")
             _check((instrument as RigidBody3D).collision_layer == 4 and (instrument as RigidBody3D).collision_mask == 5, instrument_name + " uses the movable-prop collision contract")
     var goggles := world.get_node_or_null("SafetyGoggles") as StaticBody3D
     _check(goggles != null and goggles.collision_layer == 2, "Interaction-only bench targets remain non-blocking")
