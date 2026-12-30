@@ -34,7 +34,9 @@ func _sense() -> RigorSenseManager:
     var s := get_node_or_null("/root/SenseManager")
     return s as RigorSenseManager
 
-func _ready() -> void:
+func _ensure_odour_data() -> void:
+    if not _odour.is_empty():
+        return
     _odour = {
         "name": odour_name,
         "odour_description": odour_description,
@@ -47,9 +49,13 @@ func _ready() -> void:
         "sfx_setdown": sfx_setdown,
         "sfx_break": sfx_break,
     }
-    var sm := _sense()
-    if sm:
-        sm.register_sample(self, _odour)
+
+
+func _ready() -> void:
+    _ensure_odour_data()
+    var sense_manager := _sense()
+    if sense_manager != null:
+        sense_manager.register_sample(self, _odour)
 
 func _exit_tree() -> void:
     var sm := _sense()
@@ -58,15 +64,21 @@ func _exit_tree() -> void:
 
 # Called by the player controller when the user performs a waft gesture.
 func interact_waft() -> void:
+    _ensure_odour_data()
     var sm := _sense()
     if sm:
+        if not sm.is_sample_registered(self):
+            sm.register_sample(self, _odour)
         sm.trigger_waft(self)
     wafted.emit()
 
 # Called by the player controller when the user attempts a direct sniff.
 func interact_sniff() -> void:
+    _ensure_odour_data()
     var sm := _sense()
     if sm:
+        if not sm.is_sample_registered(self):
+            sm.register_sample(self, _odour)
         sm.trigger_sniff(self)
     sniffed.emit(_is_direct_sniff())
 
