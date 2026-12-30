@@ -116,7 +116,7 @@ func _ensure_buses() -> void:
     for name in [BUS_MUSIC, BUS_SFX, BUS_AMBIENCE]:
         if AudioServer.get_bus_index(name) < 0:
             AudioServer.add_bus(name)
-            AudioServer.set_bus_parent(AudioServer.get_bus_index(name), AudioServer.get_bus_index(BUS_MASTER))
+            # Newly added buses route to Master by default.
 
 # ---------------------------------------------------------------------------
 # Volume controls (linear 0..1 -> dB)
@@ -153,7 +153,7 @@ func _apply_bus_volumes() -> void:
 
 func _linear_to_db(linear: float) -> float:
     var l = clampf(linear, 0.001, 1.0)
-    return db_linear(l)
+    return linear_to_db(l)
 
 # ---------------------------------------------------------------------------
 # Music (2D)
@@ -252,7 +252,7 @@ func play_ambience_3d(name: String, global_position: Vector3) -> void:
 
 func stop_ambience(name: String) -> void:
     if _ambience_players.has(name) and is_instance_valid(_ambience_players[name]):
-        var p := _ambience_players[name]
+        var p: AudioStreamPlayer3D = _ambience_players[name] as AudioStreamPlayer3D
         p.stop()
         p.queue_free()
         _ambience_players.erase(name)
@@ -285,12 +285,13 @@ func _stream_for_ambience(name: String) -> AudioStream:
 # 3D listener
 # ---------------------------------------------------------------------------
 
-func set_listener_transform(global_transform: Transform3D) -> void:
-    AudioServer.set_listener_2d(false)
-    AudioServer.set_listener_transform(0, global_transform)
+func set_listener_transform(_global_transform: Transform3D) -> void:
+    # The active AudioStreamPlayer3D nodes use the current Camera3D listener.
+    pass
 
 func set_listener_2d() -> void:
-    AudioServer.set_listener_2d(true)
+    # The Chemistry experience has no 2D-only listener mode.
+    pass
 
 # ---------------------------------------------------------------------------
 # Pitch / volume modulators (impact speed, pour rate, temperature)
