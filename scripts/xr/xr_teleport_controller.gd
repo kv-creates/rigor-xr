@@ -21,9 +21,17 @@ var _stopcock_twist_tracking := false
 var _last_stopcock_roll := 0.0
 const STOPCOCK_WRIST_STEP := 0.41887902047864
 var _held_body: RigidBody3D
-var _held_body_parent: Node
 var _held_collision_layer := 0
 var _held_collision_mask := 0
+var _held_original_gravity_scale := 1.0
+var _held_original_linear_damp := 0.0
+var _held_original_angular_damp := 0.0
+var _held_original_can_sleep := true
+var _held_original_freeze := false
+var _held_controller_relative_rotation := Quaternion.IDENTITY
+const HELD_SPRING_STRENGTH := 48.0
+const HELD_SPRING_DAMPING := 13.0
+const HELD_FORCE_LIMIT := 90.0
 
 
 func _ready() -> void:
@@ -36,7 +44,7 @@ func _ready() -> void:
     _ray = RayCast3D.new()
     _ray.name = "WorldInteractionRay"
     _ray.target_position = Vector3(0.0, 0.0, -12.0)
-    _ray.collision_mask = 3
+    _ray.collision_mask = 6
     _ray.collide_with_areas = true
     _ray.collide_with_bodies = true
     _ray.enabled = true
@@ -74,6 +82,10 @@ func _ready() -> void:
 
 func configure(origin: XROrigin3D) -> void:
     _origin = origin
+
+
+func _physics_process(_delta: float) -> void:
+    _drive_held_body()
 
 
 func _process(delta: float) -> void:
@@ -178,52 +190,93 @@ func _on_button_pressed(action_name: String) -> void:
 
 
 func _grab_body(body: RigidBody3D) -> void:
-    if not is_instance_valid(body) or is_instance_valid(_held_body):
+    if not is_instance_valid(body) or is_instance_valid(_held_body) or not body.is_inside_tree():
         return
+
     _held_body = body
-    _held_body_parent = body.get_parent()
     _held_collision_layer = body.collision_layer
     _held_collision_mask = body.collision_mask
-    body.linear_velocity = Vector3.ZERO
-    body.angular_velocity = Vector3.ZERO
-    body.freeze = true
+    _held_original_gravity_scale = body.gravity_scale
+    _held_original_linear_damp = body.linear_damp
+    _held_original_angular_damp = body.angular_damp
+    _held_original_can_sleep = body.can_sleep
+    _held_original_freeze = body.freeze
+    _held_controller_relative_rotation = _controller.global_basis.get_rotation_quaternion().inverse() * body.global_basis.get_rotation_quaternion()
+
+    # Preserve the object's world body, collision shape and contacts. A damped
+    # spring follows the controller instead of turning the prop into a frozen
+    # child of the tracked hand.
+    body.freeze = false
+    body.gravity_scale = 0.0
+    body.linear_damp = maxf(body.linear_damp, 2.8)
+    body.angular_damp = maxf(body.angular_damp, 3.0)
+    body.can_sleep = false
+    body.sleeping = false
+    body.linear_velocity *= 0.35
+    body.angular_velocity *= 0.45
+
     var signals := get_node_or_null("/root/GameSignals")
     if signals != null:
         signals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
-    body.collision_layer = 0
-    body.collision_mask = 0
-    body.reparent(_controller, true)
-    body.position = Vector3(0.0, -0.025, -0.22)
-    body.rotation = Vector3.ZERO
+
+
+func _drive_held_body() -> void:
+    if not is_instance_valid(_held_body) or not is_instance_valid(_controller):
+        return
+
+    var target_position := _controller.to_global(Vector3(0.0, -0.025, -0.22))
+    var position_error := target_position - _held_body.global_position
+    var desired_acceleration := position_error * HELD_SPRING_STRENGTH - _held_body.linear_velocity * HELD_SPRING_DAMPING
+    var force := desired_acceleration * maxf(_held_body.mass, 0.05)
+    if force.length() > HELD_FORCE_LIMIT:
+        force = force.normalized() * HELD_FORCE_LIMIT
+    _held_body.apply_central_force(force)
+
+    # A quaternion spring makes the object follow hand rotation without
+    # teleporting its transform or bypassing collision response.
+    var target_rotation := _controller.global_basis.get_rotation_quaternion() * _held_controller_relative_rotation
+    var current_rotation := _held_body.global_basis.get_rotation_quaternion()
+    var rotation_error := target_rotation * current_rotation.inverse()
+    if rotation_error.w < 0.0:
+        rotation_error = Quaternion(-rotation_error.x, -rotation_error.y, -rotation_error.z, -rotation_error.w)
+    var error_axis := Vector3(rotation_error.x, rotation_error.y, rotation_error.z)
+    var error_length := error_axis.length()
+    if error_length > 0.0001:
+        var angle := 2.0 * atan2(error_length, clampf(rotation_error.w, -1.0, 1.0))
+        var angular_acceleration := error_axis / error_length * angle * 18.0 - _held_body.angular_velocity * 7.0
+        var torque := angular_acceleration * maxf(_held_body.mass, 0.05)
+        if torque.length() > 36.0:
+            torque = torque.normalized() * 36.0
+        _held_body.apply_torque(torque)
 
 
 func _release_held_body(throw: bool) -> void:
     if not is_instance_valid(_held_body):
         _held_body = null
-        _held_body_parent = null
         return
+
     var body := _held_body
-    var parent := _held_body_parent
     _held_body = null
-    _held_body_parent = null
-    if is_instance_valid(parent):
-        body.reparent(parent, true)
-    else:
-        body.reparent(get_tree().current_scene, true)
+    body.gravity_scale = _held_original_gravity_scale
+    body.linear_damp = _held_original_linear_damp
+    body.angular_damp = _held_original_angular_damp
+    body.can_sleep = _held_original_can_sleep
     body.collision_layer = _held_collision_layer
     body.collision_mask = _held_collision_mask
-    body.freeze = false
-    body.sleeping = false
+    body.freeze = _held_original_freeze
+    if not body.freeze:
+        body.sleeping = false
+
     var signals := get_node_or_null("/root/GameSignals")
     if signals != null:
         signals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    body.linear_velocity = Vector3.ZERO
-    body.angular_velocity = Vector3.ZERO
-    if throw:
+    if throw and not body.freeze:
         var launch_direction := -_controller.global_basis.z
-        body.apply_central_impulse(launch_direction * 5.5 + Vector3.UP * 1.2)
+        body.apply_central_impulse(launch_direction * 2.4 + Vector3.UP * 0.65)
 
 
 func _exit_tree() -> void:
+    if is_instance_valid(_held_body):
+        _release_held_body(false)
     if is_instance_valid(_controller) and _controller.button_pressed.is_connected(_on_button_pressed):
         _controller.button_pressed.disconnect(_on_button_pressed)
