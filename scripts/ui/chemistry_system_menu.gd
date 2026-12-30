@@ -190,8 +190,10 @@ func toggle_pause() -> void:
     if _pause_open:
         _title.text = "PAUSED  /  SYSTEM MENU"
         _begin_button.text = "RESUME"
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     else:
         get_tree().paused = false
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _dismiss_tutorial() -> void:
@@ -203,6 +205,7 @@ func _dismiss_tutorial() -> void:
     elif _pause_open:
         _pause_open = false
         get_tree().paused = false
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     _root.visible = false
 
 
