@@ -1,6 +1,6 @@
 # Player guide — RIGOR XR
 
-RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and the optional **Station B — Liquid–Liquid Separation**. Use highlighted laboratory objects; mission steps are not operated from the pause panel.
+RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and **Station B — Liquid–Liquid Separation**. A persistent Field Guide card explains the next action, gives a short technique tip and highlights the relevant instrument in the room. The guide advances as you complete each step; incorrect choices keep the relevant target active and explain the correction.
 
 ## Desktop and OpenXR controls
 
@@ -52,9 +52,9 @@ The optional station contains two immiscible liquids: water (reference density a
 
 Use the station reset control to repeat after a technique mistake. Density values and settling/drain timing are simplified teaching assumptions.
 
-## Accessibility and sensory boundaries
+## Learning support and safe practice
 
-Captions and comfort settings are optional. Haptics are cue pulses only. **The game trains procedure, observation and judgement, not real stopcock or pipette feel.** It does not reproduce valve torque, seal friction, pipette-filler resistance or physical liquid forces. Both stations require supervised real-world practice for tactile proficiency.
+Captions and comfort settings are available from the pause panel. The Field Guide is designed to reduce first-time wayfinding and action-discovery friction in a 3D lab: each card names the instrument, explains the next operation and gives a concise reason for the technique. In-world highlights connect instructions to spatial objects instead of asking learners to search through menus. The simulation supports repeatable procedural rehearsal and discussion; tactile proficiency and chemical-safety sign-off remain part of supervised in-person laboratory practice.
 
 ## Teacher report
 

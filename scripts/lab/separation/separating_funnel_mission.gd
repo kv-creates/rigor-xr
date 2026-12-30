@@ -18,10 +18,13 @@ var _refs: Dictionary = {}
 var _state: Dictionary = {}
 var _settle_elapsed_s := 0.0
 var _interface_elapsed_s := 0.0
+var _lab: Node3D
+var _tutorial_active := false
 
 
-func configure(parent: Node3D, hud: Control) -> void:
+func configure(parent: Node3D, hud: Control, lab: Node3D = null) -> void:
     _hud = hud
+    _lab = lab
     _refs = WorldBuilder.build(parent)
     _reset_state()
 
@@ -140,6 +143,92 @@ func interact_with(target: Object) -> void:
             _notice("STATION B RESET  /  Prepare the water/oil mixture again.")
         _:
             return
+    _tutorial_active = true
+    _sync_tutorial_guide()
+
+
+func activate_tutorial() -> void:
+    _tutorial_active = true
+    _sync_tutorial_guide()
+
+
+func _sync_tutorial_guide() -> void:
+    if not _tutorial_active or not is_instance_valid(_hud):
+        return
+    var target := ""
+    var title := ""
+    var instruction := ""
+    var tip := "Windows: E / click to use the highlighted control. OpenXR: point and press trigger."
+    var step := 1
+    var total := 9
+    if bool(_state.get("completed", false)):
+        title = "Station B complete"
+        instruction = "Both liquid phases have been collected separately. Review the sequence and repeat to improve consistency."
+        tip = "The educator can review the local action and mistake history."
+        step = 9
+    elif bool(_state.get("interface_at_tap", false)) and bool(_state.get("stopcock_open", false)):
+        target = "SeparatingFunnelStation/SeparationStopcockHandle"
+        title = "Close at the phase boundary"
+        instruction = "The water/oil interface has reached the tap. Close the stopcock now to keep oil out of the aqueous receiver."
+        tip = "A brief delay contaminates the lower-phase collection."
+        step = 8
+    elif not bool(_state.get("prediction_correct", false)):
+        target = "SeparatingFunnelStation/SeparationPredictionOilTop"
+        title = "Predict the layer order"
+        instruction = "Choose the card that places vegetable oil above water. Oil is less dense, so it forms the upper layer."
+        tip = "Oil: 0.910 g/mL  ·  Water: 0.998 g/mL"
+        step = 1
+    elif not bool(_state.get("stopper_secured", false)):
+        target = "SeparatingFunnelStation/SeparationStopper"
+        title = "Secure the stopper"
+        instruction = "Seat the stopper and confirm the stopcock is closed before lifting or inverting the separating funnel."
+        step = 2
+    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)):
+        target = "SeparatingFunnelStation/SeparationFunnelGrip"
+        title = "Invert the funnel"
+        instruction = "Hold the stopper in place and invert the funnel. Keep the stopcock closed during the turn."
+        step = 3
+    elif bool(_state.get("inverted", false)) and not bool(_state.get("vented_safely", false)):
+        target = "SeparatingFunnelStation/SeparationVentSafe"
+        title = "Vent away from people"
+        instruction = "Keep the funnel inverted and point its outlet away from everyone. Open the tap briefly to release trapped pressure."
+        tip = "Never direct the outlet toward yourself or another person."
+        step = 4
+    elif not bool(_state.get("upright", true)):
+        target = "SeparatingFunnelStation/SeparationFunnelGrip"
+        title = "Return the funnel upright"
+        instruction = "After venting, turn the funnel upright and place it securely in the stand."
+        step = 5
+    elif not bool(_state.get("settled", false)):
+        target = "SeparatingFunnelStation/SeparationSettle"
+        title = "Let the phases settle"
+        instruction = "Keep the funnel upright and still until a sharp boundary appears between the lower water and upper oil layers."
+        tip = "The practical waits for a clear interface before drainage."
+        step = 6
+    elif not bool(_state.get("stopper_removed", false)):
+        target = "SeparatingFunnelStation/SeparationRemoveStopper"
+        title = "Remove the stopper"
+        instruction = "With the funnel upright and the interface clear, remove the stopper so air can enter during controlled drainage."
+        step = 6
+    elif not bool(_state.get("aqueous_receiver_positioned", false)):
+        target = "SeparatingFunnelStation/SeparationAqueousReceiver"
+        title = "Position the water receiver"
+        instruction = "Place the labelled clean receiver under the tap. The denser aqueous phase is collected first."
+        step = 7
+    elif not bool(_state.get("aqueous_collected", false)):
+        target = "SeparatingFunnelStation/SeparationStopcockHandle"
+        title = "Drain the lower phase"
+        instruction = "Open the stopcock and watch the boundary. Close it as soon as the water/oil interface reaches the tap."
+        tip = "The upper oil layer must stay out of the aqueous receiver."
+        step = 8
+    else:
+        target = "SeparatingFunnelStation/SeparationTransferOil"
+        title = "Transfer the upper oil layer"
+        instruction = "Keep the stopcock closed and pour the remaining upper oil layer from the top into its separate receiver."
+        step = 9
+    _hud.call("set_tutorial_card", title, instruction, tip, float(step - 1) / float(total), "STATION B  /  STEP %02d" % step)
+    if is_instance_valid(_lab) and _lab.has_method("set_tutorial_target"):
+        _lab.call("set_tutorial_target", target)
 
 
 func _orient_funnel() -> void:
@@ -320,3 +409,4 @@ func _notice(message: String) -> void:
 func _set_objective(message: String) -> void:
     if is_instance_valid(_hud) and _hud.has_method("set_objective"):
         _hud.call("set_objective", message)
+    _sync_tutorial_guide()

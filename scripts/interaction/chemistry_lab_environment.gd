@@ -440,6 +440,12 @@ func _process(delta: float) -> void:
         var apparatus := get_node_or_null("ExperimentApparatus") as Node3D
         if apparatus != null and apparatus.get_node_or_null("BuretteAssembly") != null:
             _ag_titration_fx = TitrationEnhancer.enhance_apparatus(apparatus, _ag_mobile_preset)
+            # The visual upgrade mounts detailed GLBs after the mission is configured.
+            # Re-apply the active glow so it follows the real model, not the hidden proxy.
+            if not _tutorial_target_path.is_empty():
+                var active_target := _tutorial_target_path
+                set_tutorial_target("")
+                set_tutorial_target(active_target)
     if not _ag_hands_enhanced:
         var game_root := get_parent()
         var player := game_root.get_node_or_null("Player") if game_root != null else null
