@@ -23,19 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender and runtime capture dependencies
+      - name: Install runtime capture dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri libegl1
-      - name: Generate furnished Chemistry laboratory
-        run: |
-          mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_lab.py -- \
-            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
-            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
+          sudo apt-get install -y xvfb libgl1-mesa-dri libegl1
       - name: Install Godot 4.8.0
         uses: chickensoft-games/setup-godot@v1
         with:
@@ -98,18 +89,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Generate furnished Chemistry laboratory
-        run: |
-          mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_lab.py -- \
-            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
-            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
       - name: Install Godot 4.8.0 and export templates
         uses: chickensoft-games/setup-godot@v1
         with:
@@ -143,18 +122,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Generate furnished Chemistry laboratory
-        run: |
-          mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_lab.py -- \
-            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
-            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
       - name: Install Java 17
         uses: actions/setup-java@v4
         with:
