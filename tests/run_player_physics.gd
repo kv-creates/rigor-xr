@@ -1,4 +1,4 @@
-extends SceneTree
+extends Node
 ## Regression coverage for grounded first-person movement and physically constrained props.
 
 const PlayerScript = preload("res://scripts/player/first_person_controller.gd")
@@ -6,14 +6,25 @@ const PlayerScript = preload("res://scripts/player/first_person_controller.gd")
 var _failures := 0
 
 
-func _initialize() -> void:
+var _finished := false
+
+
+func _ready() -> void:
     call_deferred("_run")
+    call_deferred("_watchdog")
+
+
+func _watchdog() -> void:
+    await get_tree().create_timer(30.0).timeout
+    if not _finished:
+        push_error("Player physics regression timed out before completion.")
+        get_tree().quit(1)
 
 
 func _run() -> void:
     var world := Node3D.new()
     world.name = "PlayerPhysicsTestWorld"
-    root.add_child(world)
+    get_tree().root.add_child(world)
 
     var floor_body := StaticBody3D.new()
     floor_body.name = "TestFloor"
@@ -33,7 +44,7 @@ func _run() -> void:
     player.call("place_at", Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, -1.0))
 
     for _frame in range(4):
-        await process_frame
+        await get_tree().physics_frame
 
     _check(player.is_on_floor(), "Player capsule settles on the walkable floor")
     _check(player.collision_mask == 5, "Player collides with world and movable props, not interaction-only controls")
@@ -46,7 +57,7 @@ func _run() -> void:
 
     Input.action_press("rigor_move_forward")
     for _frame in range(36):
-        await process_frame
+        await get_tree().process_frame
     Input.action_release("rigor_move_forward")
     var moved_z := player.global_position.z
     _check(moved_z < 1.4, "Forward input moves the player with grounded acceleration")
@@ -108,10 +119,12 @@ func _run() -> void:
 
     if _failures > 0:
         push_error("RIGOR XR player physics tests failed: " + str(_failures) + " assertion(s).")
-        quit(1)
+        _finished = true
+        get_tree().quit(1)
         return
     print("RIGOR XR player movement/physics tests: PASS")
-    quit(0)
+    _finished = true
+    get_tree().quit(0)
 
 
 func _check(condition: bool, message: String) -> void:
