@@ -738,13 +738,17 @@ def build_test_tube_rack(name: str, loc, rot_z=0.0, parent=None) -> None:
 
 
 def build_microscope(name: str, loc, rot_z=0.0) -> None:
+    """Import the optimized real-scale microscope GLB prepared from temps/microscope.blend."""
+    glb_path = os.path.join(REPO_ROOT, "assets", "models", "props", "microscope.glb")
+    if not os.path.exists(glb_path):
+        raise FileNotFoundError(f"Missing prepared microscope GLB: {glb_path}")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=glb_path)
+    added = [o for o in bpy.data.objects if o not in before]
     m = add_empty(name, loc, (0.0, 0.0, rot_z))
-    add_box(f"{name}_Base", (0.18, 0.24, 0.045), (0.0, 0.0, 0.0225), "Mat_PlasticWhite", m, bevel=0.008)
-    add_box(f"{name}_Arm", (0.048, 0.07, 0.26), (0.0, -0.08, 0.17), "Mat_PlasticWhite", m, bevel=0.008, rot=(-0.22, 0.0, 0.0))
-    add_box(f"{name}_Stage", (0.14, 0.14, 0.018), (0.0, 0.03, 0.13), "Mat_DarkSteel", m, bevel=0.004)
-    add_cyl(f"{name}_Turret", 0.035, 0.04, (0.0, 0.02, 0.22), "Mat_Chrome", m, segs=16)
-    add_cyl(f"{name}_EyeL", 0.018, 0.11, (-0.026, 0.03, 0.34), "Mat_DarkSteel", m, segs=14, rot=(0.55, 0.0, 0.0))
-    add_cyl(f"{name}_EyeR", 0.018, 0.11, (0.026, 0.03, 0.34), "Mat_DarkSteel", m, segs=14, rot=(0.55, 0.0, 0.0))
+    for o in added:
+        if o.parent is None:
+            o.parent = m
     register_prop("compound_microscope", name, loc)
 
 

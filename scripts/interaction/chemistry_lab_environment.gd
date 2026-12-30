@@ -25,6 +25,10 @@ var _ag_titration_fx: Dictionary = {}
 var _ag_transient_pink := 0.0
 var _ag_last_delivered_ml := 0.0
 var _ag_hands_enhanced := false
+var _ag_goggles_equipping := false
+var _ag_goggles_equipped := false
+var _ag_gloves_equipping := false
+var _ag_gloves_equipped := false
 
 
 func _build_afterhours_chemistry_room() -> void:
@@ -494,6 +498,139 @@ func _update_titration_visuals(delta: float) -> void:
         _ag_transient_pink = maxf(0.0, _ag_transient_pink - delta * 1.45)
     else:
         _ag_transient_pink = maxf(0.0, _ag_transient_pink - delta * 0.35)
+
+
+func interact_with(target: Object) -> void:
+    if not (target is Node):
+        return
+    var action := str((target as Node).get_meta("rigor_station_action", ""))
+    if action == "wear_goggles":
+        _play_wear_goggles(target as Node3D)
+        return
+    if action == "wear_gloves":
+        _play_wear_gloves(target as Node3D)
+        return
+    super.interact_with(target)
+
+
+func _play_wear_goggles(station: Node3D) -> void:
+    if _ag_goggles_equipping or _ag_goggles_equipped:
+        return
+    var camera := get_viewport().get_camera_3d()
+    var prop := TitrationEnhancer.load_glb_scene(TitrationEnhancer.SAFETY_GLASSES_SCENE)
+    if camera == null or prop == null:
+        _ag_goggles_equipped = true
+        if is_instance_valid(_hud) and _hud.has_method("set_goggles_worn"):
+            _hud.call("set_goggles_worn", true)
+        super.interact_with(station)
+        return
+
+    _ag_goggles_equipping = true
+    var pickup := station.get_node_or_null("SafetyGlassesGLB") as Node3D
+    var start_pos := pickup.global_position if is_instance_valid(pickup) else station.global_position
+    var start_rot := (pickup.global_basis if is_instance_valid(pickup) else Basis.IDENTITY).orthonormalized()
+    if is_instance_valid(pickup):
+        pickup.visible = false
+
+    prop.name = "SafetyGlassesEquipAnim"
+    prop.scale = Vector3(1.65, 1.65, 1.65)
+    add_child(prop)
+    prop.global_transform = Transform3D(start_rot, start_pos)
+
+    var tween := create_tween()
+    tween.tween_method(func(t: float) -> void:
+        if not is_instance_valid(prop) or not is_instance_valid(camera):
+            return
+        var eased := 1.0 - pow(1.0 - t, 3.0)
+        var target_pos := camera.to_global(Vector3(0.0, -0.02, -0.14))
+        var target_basis := camera.global_basis.orthonormalized()
+        prop.global_position = start_pos.lerp(target_pos, eased)
+        prop.global_basis = start_rot.slerp(target_basis, eased)
+        var sc := lerpf(1.65, 1.05, eased)
+        prop.scale = Vector3(sc, sc, sc)
+    , 0.0, 1.0, 0.65)
+    tween.tween_callback(func() -> void:
+        if is_instance_valid(prop):
+            prop.queue_free()
+        _ag_goggles_equipping = false
+        _ag_goggles_equipped = true
+        if is_instance_valid(_hud) and _hud.has_method("set_goggles_worn"):
+            _hud.call("set_goggles_worn", true)
+        super.interact_with(station)
+    )
+
+
+func _play_wear_gloves(station: Node3D) -> void:
+    if _ag_gloves_equipping or _ag_gloves_equipped:
+        return
+    var game_root := get_parent()
+    var player := game_root.get_node_or_null("Player") if game_root != null else null
+    var left_hand := player.get("_left_hand") as Node3D if player != null else null
+    var right_hand := player.get("_right_hand") as Node3D if player != null else null
+    if left_hand == null or right_hand == null:
+        _ag_gloves_equipped = true
+        super.interact_with(station)
+        return
+
+    _ag_gloves_equipping = true
+    var pickup := station.get_node_or_null("LabGlovesGLB") as Node3D
+    var start_pos := pickup.global_position if is_instance_valid(pickup) else station.global_position
+    if is_instance_valid(pickup):
+        pickup.visible = false
+
+    var left_anim := TitrationEnhancer.load_glb_scene(TitrationEnhancer.RUBBER_GLOVE_LEFT_SCENE)
+    var right_anim := TitrationEnhancer.load_glb_scene(TitrationEnhancer.RUBBER_GLOVE_RIGHT_SCENE)
+    if left_anim == null or right_anim == null:
+        _ag_gloves_equipping = false
+        _ag_gloves_equipped = true
+        super.interact_with(station)
+        return
+    var left_basis := TitrationEnhancer.get_glove_local_basis(false)
+    var right_basis := TitrationEnhancer.get_glove_local_basis(true)
+    var glove_scale := TitrationEnhancer.GLOVE_LOCAL_SCALE
+    var glove_offset := TitrationEnhancer.GLOVE_LOCAL_POS
+    left_anim.name = "LeftGloveEquipAnim"
+    right_anim.name = "RightGloveEquipAnim"
+    left_anim.global_transform = Transform3D(left_basis.scaled(glove_scale), start_pos)
+    right_anim.global_transform = Transform3D(right_basis.scaled(glove_scale), start_pos + Vector3(0.08, 0.0, 0.0))
+    add_child(left_anim)
+    add_child(right_anim)
+    right_anim.visible = false
+
+    var tween := create_tween()
+    # Phase 1: equip left glove onto LeftReachHand
+    tween.tween_method(func(t: float) -> void:
+        if not is_instance_valid(left_anim) or not is_instance_valid(left_hand):
+            return
+        var eased := 1.0 - pow(1.0 - t, 3.0)
+        var target_pos := left_hand.to_global(glove_offset)
+        var target_basis := (left_hand.global_basis.orthonormalized() * left_basis).orthonormalized()
+        left_anim.global_transform = Transform3D(target_basis.scaled(glove_scale), start_pos.lerp(target_pos, eased))
+    , 0.0, 1.0, 0.50)
+    tween.tween_callback(func() -> void:
+        if is_instance_valid(left_anim):
+            left_anim.queue_free()
+        TitrationEnhancer.apply_rubber_glove_to_hand(left_hand, false)
+        if is_instance_valid(right_anim):
+            right_anim.visible = true
+    )
+    # Phase 2: equip right glove onto RightReachHand
+    tween.tween_method(func(t: float) -> void:
+        if not is_instance_valid(right_anim) or not is_instance_valid(right_hand):
+            return
+        var eased := 1.0 - pow(1.0 - t, 3.0)
+        var target_pos := right_hand.to_global(glove_offset)
+        var target_basis := (right_hand.global_basis.orthonormalized() * right_basis).orthonormalized()
+        right_anim.global_transform = Transform3D(target_basis.scaled(glove_scale), start_pos.lerp(target_pos, eased))
+    , 0.0, 1.0, 0.50)
+    tween.tween_callback(func() -> void:
+        if is_instance_valid(right_anim):
+            right_anim.queue_free()
+        TitrationEnhancer.apply_rubber_glove_to_hand(right_hand, true)
+        _ag_gloves_equipping = false
+        _ag_gloves_equipped = true
+        super.interact_with(station)
+    )
 
 
 func _unhandled_input(event: InputEvent) -> void:
