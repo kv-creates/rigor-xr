@@ -73,17 +73,17 @@ The Field Guide follows the full ten-action sequence. The practical includes mis
 
 ## Gameplay gallery
 
-Each image is an individual gameplay capture from the Godot application.
+Each image is generated from the running Godot application. The gallery follows the two practicals from preparation through completion.
 
-| Burette preparation | Measured acid aliquot |
+| Laboratory overview | Burette preparation |
 |---|---|
-| ![Burette preparation](docs/screenshots/gameplay/01-burette-preparation.png) | ![Prepared aliquot](docs/screenshots/gameplay/02-prepared-aliquot.png) |
-| **Endpoint observation** | **Accepted result** |
-| ![Pink endpoint](docs/screenshots/gameplay/03-pink-endpoint.png) | ![Power restored](docs/screenshots/gameplay/04-power-restored.png) |
-| **Station B apparatus** | **Separated liquid phases** |
-| ![Separating funnel station](docs/screenshots/gameplay/05-separating-funnel-station.png) | ![Separated phases](docs/screenshots/gameplay/06-separated-liquid-phases.png) |
-| **Flask aligned beneath the burette** | **Placement guidance while held** |
-| ![Flask aligned](docs/screenshots/gameplay/07-flask-aligned.png) | ![Flask placement indicator](docs/screenshots/gameplay/08-flask-placement-indicator.png) |
+| ![Chemistry laboratory](docs/screenshots/gameplay/00-mystery-bottle-lab.png) | ![Burette preparation](docs/screenshots/gameplay/01-burette-preparation.png) |
+| **Measured acid aliquot** | **Pink endpoint** |
+| ![Prepared aliquot](docs/screenshots/gameplay/02-prepared-aliquot.png) | ![Pink endpoint](docs/screenshots/gameplay/03-pink-endpoint.png) |
+| **Accepted titration result** | **Station B apparatus** |
+| ![Power restored](docs/screenshots/gameplay/04-power-restored.png) | ![Separating funnel station](docs/screenshots/gameplay/05-separating-funnel-station.png) |
+| **Interface at the stopcock** | **Separated liquid phases** |
+| ![Interface at tap](docs/screenshots/gameplay/06-station-b-interface-at-tap.png) | ![Separated phases](docs/screenshots/gameplay/07-separated-liquid-phases.png) |
 
 ## Controls
 
