@@ -2,10 +2,6 @@ extends Node
 class_name RigorAudioManager
 
 const ProceduralAudioScript = preload("res://scripts/audio/procedural_audio.gd")
-const ClickSfx: AudioStreamOggVorbis = preload("res://assets/audio/sfx/sfx_click.ogg")
-const ImpactSfx: AudioStreamOggVorbis = preload("res://assets/audio/sfx/sfx_impact.ogg")
-const DarkLabMusic: AudioStreamOggVorbis = preload("res://assets/audio/music/music_dark_lab.ogg")
-const RestoredMusic: AudioStreamOggVorbis = preload("res://assets/audio/music/music_power_restored.ogg")
 
 # ---------------------------------------------------------------------------
 # RIGOR: Afterhours — Nemotron audio layer
@@ -222,8 +218,8 @@ func stop_music(fade: float = 0.0) -> void:
 
 func _stream_for_music(track_key: String) -> AudioStream:
     match track_key:
-        "dark_lab": return DarkLabMusic
-        "power_restored": return RestoredMusic
+        "dark_lab": return _load_ogg("res://assets/audio/music/music_dark_lab.ogg", true)
+        "power_restored": return _load_ogg("res://assets/audio/music/music_power_restored.ogg", true)
         _: return load(track_key) as AudioStream
 
 # ---------------------------------------------------------------------------
@@ -281,12 +277,21 @@ func _next_sfx_player() -> AudioStreamPlayer3D:
 
 func _stream_for_sfx(sfx_key: String) -> AudioStream:
     match sfx_key:
-        "glass_pickup", "clink", "buttons": return ClickSfx
-        "setdown", "break": return ImpactSfx
+        "glass_pickup", "clink", "buttons": return _load_ogg("res://assets/audio/sfx/sfx_click.ogg")
+        "setdown", "break": return _load_ogg("res://assets/audio/sfx/sfx_impact.ogg")
         _:
             if sfx_key in ["footsteps_tile", "pouring", "bubbling", "stirrer_motor", "hotplate", "success", "error", "power_restore"]:
                 return ProceduralAudioScript.create_stream(sfx_key)
             return load(sfx_key) as AudioStream
+
+func _load_ogg(path: String, loop: bool = false) -> AudioStream:
+    var stream := AudioStreamOggVorbis.load_from_file(path)
+    if stream == null:
+        push_warning("RigorAudioManager: could not load Ogg audio resource: " + path)
+        return null
+    stream.loop = loop
+    return stream
+
 
 func _stream_for_ambience(name: String) -> AudioStream:
     if name in ["room_hum", "ventilation"]:
