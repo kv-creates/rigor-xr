@@ -162,13 +162,13 @@ func _test_world_prop_contract() -> void:
     _check(world.get_node_or_null("FunnelRemoval") == null and world.get_node_or_null("FlaskSwirlGrip") == null, "No duplicate helper targets replace the physical funnel or flask")
     _check(flask.is_in_group("rigor_interactable") and flask.is_in_group("rigor_grabbable"), "The flask supports both E interaction and F physical pickup")
     _check(flask.collision_layer == 4, "The flask uses the movable-prop physics layer")
-    _check((flask.collision_mask & 1) == 1, "The flask collides with the laboratory's static environment")
+    _check(flask.collision_mask == 5, "The flask collides with room geometry and other movable props")
     for instrument_name in ["Funnel", "NaOHStockBottle", "PipetteFiller", "VolumetricPipette", "PhenolphthaleinDropper", "WaterBottle"]:
         var instrument := world.get_node_or_null(instrument_name)
         _check(instrument is RigidBody3D, instrument_name + " is a live movable rigid body")
         if instrument is RigidBody3D:
             _check((instrument as RigidBody3D).is_in_group("rigor_grabbable"), instrument_name + " supports physical pickup")
-            _check((instrument as RigidBody3D).collision_layer == 4 and (instrument as RigidBody3D).collision_mask == 1, instrument_name + " uses the movable-prop collision contract")
+            _check((instrument as RigidBody3D).collision_layer == 4 and (instrument as RigidBody3D).collision_mask == 5, instrument_name + " uses the movable-prop collision contract")
     var goggles := world.get_node_or_null("SafetyGoggles") as StaticBody3D
     _check(goggles != null and goggles.collision_layer == 2, "Interaction-only bench targets remain non-blocking")
     var separation_refs := SeparationWorldBuilder.build(world)
