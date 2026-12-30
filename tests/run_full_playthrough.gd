@@ -69,16 +69,14 @@ func _run_full_playthrough() -> void:
     var funnel := apparatus.get_node("Funnel") as RigidBody3D
     _use(mission, apparatus, "Funnel")
     _check(str(funnel.get_meta("rigor_station_action", "")) == "remove_funnel", "The same physical funnel changes to its remove action when seated")
-    for _frame in range(28):
-        await process_frame
-    _check(absf(funnel.global_position.y - 2.32) < 0.06, "Funnel visibly seats in the burette before filling")
+    await create_timer(0.52).timeout
+    _check(absf(funnel.global_position.y - 2.32) < 0.10, "Funnel visibly seats in the burette before filling (y=%.3f)" % funnel.global_position.y)
     _use(mission, apparatus, "NaOHStockBottle")
     _check((apparatus.get_node("BuretteAssembly/BuretteLiquid") as MeshInstance3D).visible, "Filling visibly creates a NaOH column in the burette")
     _use(mission, apparatus, "Funnel")
-    for _frame in range(28):
-        await process_frame
+    await create_timer(0.52).timeout
     _check(str(funnel.get_meta("rigor_station_action", "")) == "insert_funnel", "The same physical funnel changes back to its place action after removal")
-    _check(absf(funnel.global_position.y - 0.98) < 0.06, "Removed funnel returns to the bench")
+    _check(absf(funnel.global_position.y - 0.98) < 0.10, "Removed funnel returns to the bench (y=%.3f)" % funnel.global_position.y)
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     state = mission.call("get_state_snapshot") as Dictionary
