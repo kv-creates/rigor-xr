@@ -57,7 +57,6 @@ var _title: Label
 var _objective: Label
 var _prompt: Label
 var _chemistry: Label
-var _controls_hint: Label
 var _notice: Label
 var _notice_panel: PanelContainer
 var _notice_time := 0.0
@@ -80,7 +79,7 @@ func _ready() -> void:
     panel.anchor_left = 0.02
     panel.anchor_top = 0.035
     panel.anchor_right = 0.31
-    panel.anchor_bottom = 0.185
+    panel.anchor_bottom = 0.155
     panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var style := StyleBoxFlat.new()
     style.bg_color = Color(0.035, 0.075, 0.105, 0.42)
@@ -117,17 +116,9 @@ func _ready() -> void:
     _chemistry.add_theme_color_override("font_color", Color("#9BC7D1"))
     column.add_child(_chemistry)
 
-    _controls_hint = Label.new()
-    _controls_hint.name = "ControlsLegend"
-    _controls_hint.text = "MOVE  WASD  ·  LOOK  MOUSE  ·  E  USE\nF  PICK UP / DROP  ·  RMB  CURSOR  ·  ESC  PAUSE"
-    _controls_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _controls_hint.add_theme_font_size_override("font_size", 9)
-    _controls_hint.add_theme_color_override("font_color", Color("#9AB4BF"))
-    column.add_child(_controls_hint)
-
     _prompt = Label.new()
     _prompt.name = "InteractionPrompt"
-    _prompt.text = "FOLLOW THE GREEN NEXT STEP MARKER"
+    _prompt.text = "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP"
     _prompt.anchor_left = 0.15
     _prompt.anchor_top = 0.905
     _prompt.anchor_right = 0.85
@@ -249,24 +240,6 @@ func _ready() -> void:
     _tutorial_tip.add_theme_font_size_override("font_size", 10)
     _tutorial_tip.add_theme_color_override("font_color", Color("#8BA9B5"))
     guide_column.add_child(_tutorial_tip)
-
-
-func set_experience_mode(xr_enabled: bool) -> void:
-    if not is_instance_valid(_controls_hint):
-        return
-    if xr_enabled:
-        _controls_hint.text = "LOOK  HEAD TRACKING  ·  AIM  CONTROLLER\nTRIGGER  USE  ·  GRIP  PICK UP / DROP  ·  MENU  PAUSE"
-    else:
-        _controls_hint.text = "MOVE  WASD  ·  LOOK  MOUSE  ·  E  USE\nF  PICK UP / DROP  ·  RMB  CURSOR  ·  ESC  PAUSE"
-
-
-func set_station_context(title_text: String, objective_text: String, show_chemistry: bool) -> void:
-    if is_instance_valid(_title):
-        _title.text = title_text
-    if is_instance_valid(_objective):
-        _objective.text = objective_text
-    if is_instance_valid(_chemistry):
-        _chemistry.visible = show_chemistry
 
 
 func set_objective(message: String) -> void:

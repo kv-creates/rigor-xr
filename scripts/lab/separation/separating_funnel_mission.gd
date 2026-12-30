@@ -17,6 +17,7 @@ var _hud: Control
 var _refs: Dictionary = {}
 var _state: Dictionary = {}
 var _settle_elapsed_s := 0.0
+var _settle_hud_timer_s := 0.0
 var _interface_elapsed_s := 0.0
 var _lab: Node3D
 var _tutorial_active := false
@@ -32,13 +33,18 @@ func configure(parent: Node3D, hud: Control, lab: Node3D = null) -> void:
 func _process(delta: float) -> void:
     if bool(_state.get("settling", false)) and not bool(_state.get("settled", false)):
         _settle_elapsed_s += delta
+        _settle_hud_timer_s += delta
         _state["settle_elapsed_s"] = _settle_elapsed_s
         if _settle_elapsed_s >= SETTLE_DURATION_S:
             _state["settling"] = false
             _state["settled"] = true
+            _settle_hud_timer_s = 0.0
             _record("layers_settled", "The water/oil interface is clear after standing upright.")
             _notice("CLEAR INTERFACE  /  The denser aqueous phase is at the bottom.")
             _set_objective("Station B  /  Remove the stopper, place the receiver and drain the lower aqueous phase.")
+        elif _settle_hud_timer_s >= 0.20:
+            _settle_hud_timer_s = 0.0
+            _sync_tutorial_guide()
     if bool(_state.get("stopcock_open", false)) and not bool(_state.get("aqueous_collected", false)):
         var remaining := float(_state.get("aqueous_remaining_ml", WATER_VOLUME_ML))
         if remaining > INTERFACE_EPSILON_ML:
@@ -60,6 +66,7 @@ func _process(delta: float) -> void:
                 _state["aqueous_receiver_contaminated"] = true
                 _record_mistake("interface_overrun", "INTERFACE OVERRUN", "The stopcock stayed open after the aqueous/oil boundary reached the tap. Oil contaminated the lower-phase receiver.", "Close the stopcock as soon as the interface reaches the tap.")
                 _notice("OIL IN THE AQUEOUS RECEIVER  /  Reset Station B and repeat the separation.")
+                _set_objective("Station B  /  Interface overrun. Select RESET to repeat and close the stopcock promptly at the boundary.")
 
 
 func _reset_state() -> void:
@@ -175,6 +182,12 @@ func _sync_tutorial_guide() -> void:
         instruction = "Both liquid phases have been collected separately. Review the sequence and repeat to improve consistency."
         tip = "The educator can review the local action and mistake history."
         step = 10
+    elif bool(_state.get("interface_overrun", false)) or bool(_state.get("aqueous_receiver_contaminated", false)):
+        target = "SeparatingFunnelStation/SeparationRestart"
+        title = "Reset after interface overrun"
+        instruction = "Oil entered the aqueous receiver before the stopcock was closed. Select RESET to start a clean separation."
+        tip = "Close the stopcock as soon as the water/oil boundary reaches the tap."
+        step = 8
     elif bool(_state.get("interface_at_tap", false)) and bool(_state.get("stopcock_open", false)):
         target = "SeparatingFunnelStation/SeparationStopcockHandle"
         title = "Close at the phase boundary"
@@ -192,7 +205,17 @@ func _sync_tutorial_guide() -> void:
         title = "Secure the stopper"
         instruction = "Seat the stopper and confirm the stopcock is closed before lifting or inverting the separating funnel."
         step = 2
-    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)) and not bool(_state.get("vented_safely", false)):
+        target = "SeparatingFunnelStation/SeparationSettle"
+        if bool(_state.get("settling", false)):
+            var pct := clampi(int(round(_settle_elapsed_s / SETTLE_DURATION_S * 100.0)), 0, 100)
+            title = "Settling phases (%d%%)" % pct
+            instruction = "Keep the funnel upright and still until the water/oil boundary clears."
+            tip = "Settling progress: %.1f / %.1f s" % [minf(_settle_elapsed_s, SETTLE_DURATION_S), SETTLE_DURATION_S]
+        else:
+            title = "Start the settling interval"
+            instruction = "Press E on the highlighted SETTLE control. Keep the funnel upright and still for the 1.5-second interval while the blue water layer separates below the amber oil."
+            tip = "Do not open the stopcock yet. Wait for the Field Guide to advance to Step 07."
+        step = 6
         target = "SeparatingFunnelStation/SeparationFunnelGrip"
         title = "Invert the funnel"
         instruction = "Hold the stopper in place and invert the funnel. Keep the stopcock closed during the turn."
@@ -210,9 +233,17 @@ func _sync_tutorial_guide() -> void:
         step = 5
     elif not bool(_state.get("settled", false)):
         target = "SeparatingFunnelStation/SeparationSettle"
-        title = "Start the settling interval"
-        instruction = "Press E on the highlighted SETTLE control. Keep the funnel upright and still for the 1.5-second interval while the blue water layer separates below the amber oil."
-        tip = "Do not open the stopcock yet. Wait for the Field Guide to advance to Step 07."
+        target = "SeparatingFunnelStation/SeparationSettle"
+        if bool(_state.get("settling", false)):
+            var pct := clampi(int(round(_settle_elapsed_s / SETTLE_DURATION_S * 100.0)), 0, 100)
+            title = "Settling phases (%d%%)" % pct
+            instruction = "Keep the funnel upright and still until the water/oil boundary clears."
+            tip = "Settling progress: %.1f / %.1f s" % [minf(_settle_elapsed_s, SETTLE_DURATION_S), SETTLE_DURATION_S]
+        else:
+            title = "Start the settling interval"
+            instruction = "Press E on the highlighted SETTLE control. Keep the funnel upright and still for the 1.5-second interval while the blue water layer separates below the amber oil."
+            tip = "Do not open the stopcock yet. Wait for the Field Guide to advance to Step 07."
+        step = 6
         step = 6
     elif not bool(_state.get("stopper_removed", false)):
         target = "SeparatingFunnelStation/SeparationRemoveStopper"
@@ -267,7 +298,7 @@ func _orient_funnel() -> void:
         _state["inverted"] = false
         _record("return_upright", "Funnel returned upright after safe venting.")
         _refresh_visuals()
-        _notice("UPRIGHT  /  Place the funnel in the stand and allow the phases to settle.")
+        _notice("UPRIGHT  /  Select SETTLE to allow the water and oil layers to separate.")
 
 
 func _vent_away_from_operator() -> void:
@@ -288,8 +319,9 @@ func _start_settling() -> void:
         return
     _state["settling"] = true
     _settle_elapsed_s = 0.0
+    _settle_hud_timer_s = 0.0
     _record("allow_to_settle", "The funnel was kept upright and stationary while the two phases separated.")
-    _notice("SETTLING  /  Wait for the boundary between the two layers to become clear.")
+    _notice("SETTLING (0%%)  /  Wait for the boundary between the two layers to become clear.")
 
 
 func _remove_stopper() -> void:
@@ -316,6 +348,9 @@ func _rotate_stopcock() -> void:
             _refresh_visuals()
         elif float(_state.get("aqueous_remaining_ml", WATER_VOLUME_ML)) > INTERFACE_EPSILON_ML:
             _record_mistake("drain_closed_early", "LOWER PHASE INCOMPLETE", "The stopcock was closed before the interface reached the tap.", "Reopen and continue slowly; close when the boundary reaches the stopcock.")
+        elif bool(_state.get("interface_overrun", false)) or bool(_state.get("aqueous_receiver_contaminated", false)):
+            _record("close_stopcock", "Stopcock closed after interface overrun.")
+            _notice("RECEIVER CONTAMINATED  /  Reset Station B and close the stopcock sooner at the boundary.")
         else:
             _record("close_stopcock", "Stopcock closed after draining.")
         _refresh_visuals()
@@ -393,6 +428,13 @@ func _refresh_visuals() -> void:
 
     if is_instance_valid(funnel):
         funnel.rotation.z = PI if bool(_state.get("inverted", false)) else 0.0
+    var grip := _refs.get("funnel_grip") as Node
+    if grip == null and is_instance_valid(funnel):
+        var st := funnel.get_parent().get_parent() if funnel.get_parent() != null else null
+        if st != null:
+            grip = st.get_node_or_null("SeparationFunnelGrip")
+    if grip != null:
+        grip.set_meta("rigor_prompt", "E  /  RETURN THE FUNNEL UPRIGHT" if bool(_state.get("inverted", false)) else "E  /  INVERT THE FUNNEL (HOLD STOPPER)")
     if is_instance_valid(stopper):
         stopper.visible = not bool(_state.get("stopper_removed", false))
     if is_instance_valid(stopper_rest):

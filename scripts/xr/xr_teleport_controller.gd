@@ -214,6 +214,10 @@ func _grab_body(body: RigidBody3D) -> void:
     body.sleeping = false
     body.linear_velocity *= 0.35
     body.angular_velocity *= 0.45
+    if body.name == "TitrationFlask":
+        var mission := get_tree().get_first_node_in_group("rigor_titration_mission")
+        if mission != null and mission.has_method("on_flask_grabbed"):
+            mission.call("on_flask_grabbed", body)
 
     var signals := get_node_or_null("/root/GameSignals")
     if signals != null:
@@ -264,13 +268,18 @@ func _release_held_body(throw: bool) -> void:
     body.collision_layer = _held_collision_layer
     body.collision_mask = _held_collision_mask
     body.freeze = _held_original_freeze
-    if not body.freeze:
+    var snapped := false
+    if body.name == "TitrationFlask":
+        var mission := get_tree().get_first_node_in_group("rigor_titration_mission")
+        if mission != null and mission.has_method("on_flask_released"):
+            snapped = bool(mission.call("on_flask_released", body, not throw))
+    if not snapped and not body.freeze:
         body.sleeping = false
 
     var signals := get_node_or_null("/root/GameSignals")
     if signals != null:
         signals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    if throw and not body.freeze:
+    if throw and not snapped and not body.freeze:
         var launch_direction := -_controller.global_basis.z
         body.apply_central_impulse((launch_direction * 2.4 + Vector3.UP * 0.65) * maxf(body.mass, 0.05))
 

@@ -137,11 +137,11 @@ static func _enhance_burette(apparatus: Node3D, fx: Dictionary, mobile_preset: b
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 0.0575
 		cyl.bottom_radius = 0.0575
-		cyl.height = 1.24
+		cyl.height = 0.88
 		cyl.cap_top = false
 		cyl.cap_bottom = false
 		scale_mesh.mesh = cyl
-		scale_mesh.position = Vector3(0.0, 0.72, 0.0)
+		scale_mesh.position = Vector3(0.0, 0.94, 0.0)
 		scale_mesh.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 		var smat := StandardMaterial3D.new()
 		smat.albedo_texture = TEX_BURETTE_SCALE
@@ -151,7 +151,7 @@ static func _enhance_burette(apparatus: Node3D, fx: Dictionary, mobile_preset: b
 		scale_mesh.material_override = smat
 		rig.add_child(scale_mesh)
 
-	# Retort stand base, vertical chrome rod & dual-jaw clamp
+	# Retort stand base, vertical chrome rod & dual-jaw clamp (offset left so flask sits clear beneath tip)
 	if rig.get_node_or_null("RetortStand") == null:
 		var stand := Node3D.new()
 		stand.name = "RetortStand"
@@ -162,9 +162,9 @@ static func _enhance_burette(apparatus: Node3D, fx: Dictionary, mobile_preset: b
 
 		var base := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.32, 0.028, 0.42)
+		bm.size = Vector3(0.26, 0.028, 0.42)
 		base.mesh = bm
-		base.position = Vector3(-0.18, -0.02, -0.04)
+		base.position = Vector3(-0.34, -0.026, -0.04)
 		base.material_override = dark_steel
 		stand.add_child(base)
 
@@ -174,17 +174,17 @@ static func _enhance_burette(apparatus: Node3D, fx: Dictionary, mobile_preset: b
 		rm.bottom_radius = 0.012
 		rm.height = 1.62
 		rod.mesh = rm
-		rod.position = Vector3(-0.26, 0.79, -0.14)
+		rod.position = Vector3(-0.38, 0.79, -0.10)
 		rod.material_override = chrome
 		stand.add_child(rod)
 
-		for cy in [0.52, 1.12]:
+		for cy in [0.70, 1.18]:
 			var arm := MeshInstance3D.new()
 			var am := BoxMesh.new()
-			am.size = Vector3(0.28, 0.024, 0.028)
+			am.size = Vector3(0.40, 0.024, 0.028)
 			arm.mesh = am
-			arm.position = Vector3(-0.13, cy, -0.07)
-			arm.rotation_degrees = Vector3(0.0, -26.0, 0.0)
+			arm.position = Vector3(-0.19, cy, -0.05)
+			arm.rotation_degrees = Vector3(0.0, -14.0, 0.0)
 			arm.material_override = dark_steel
 			stand.add_child(arm)
 
@@ -222,7 +222,7 @@ static func _enhance_burette(apparatus: Node3D, fx: Dictionary, mobile_preset: b
 	if rig.get_node_or_null("BuretteDropParticles") == null:
 		var drops := CPUParticles3D.new()
 		drops.name = "BuretteDropParticles"
-		drops.position = Vector3(0.0, -0.17, 0.0)
+		drops.position = Vector3(0.0, 0.38, 0.0)
 		drops.emitting = false
 		drops.amount = 18 if not mobile_preset else 10
 		drops.lifetime = 0.36
@@ -282,18 +282,18 @@ static func _enhance_flask(apparatus: Node3D, fx: Dictionary, mobile_preset: boo
 		var lcone := CylinderMesh.new()
 		lcone.top_radius = 0.105
 		lcone.bottom_radius = 0.138
-		lcone.height = 0.085
+		lcone.height = 0.14
 		fliq.mesh = lcone
-		fliq.position.y = 0.055
+		fliq.position.y = 0.082
 
-	# White ceramic titration base tile beneath the flask for crisp colour-change contrast
+	# White ceramic titration base tile directly beneath the burette tip for crisp colour-change contrast
 	if apparatus.get_node_or_null("TitrationWhiteTile") == null:
 		var tile := MeshInstance3D.new()
 		tile.name = "TitrationWhiteTile"
 		var tm := BoxMesh.new()
-		tm.size = Vector3(0.42, 0.018, 0.42)
+		tm.size = Vector3(0.38, 0.012, 0.38)
 		tile.mesh = tm
-		tile.position = Vector3(0.12, 0.87, 0.12)
+		tile.position = Vector3(-0.78, 0.866, 0.12)
 		tile.material_override = _std_mat(Color(0.95, 0.96, 0.98), 0.28, 0.0)
 		apparatus.add_child(tile)
 
@@ -367,8 +367,8 @@ static func _enhance_station_props(apparatus: Node3D) -> void:
 	# The field-guide card and its in-world marker identify the one that matters now.
 	for helper_name in ["MeniscusReader", "TipFlush", "BuretteRinse", "FlaskRinseTap", "PrepareNextTrial"]:
 		_hide_world_prop(apparatus, helper_name)
-	_style_question_card(apparatus, "WaterQuestionMoles", "CORRECT  /  MOLES UNCHANGED", Color("#43B99A"))
-	_style_question_card(apparatus, "WaterQuestionVolume", "NOT QUITE  /  WATER NEUTRALISED ACID", Color("#C66E79"))
+	_style_question_card(apparatus, "WaterQuestionMoles", "MOLES UNCHANGED\n(WATER DILUTES ONLY)", Color("#43B99A"))
+	_style_question_card(apparatus, "WaterQuestionVolume", "WATER NEUTRALISES ACID\n(INCORRECT)", Color("#C66E79"))
 	_build_patch_robot(apparatus)
 
 	_enhance_waste_bin(apparatus, "AcidWasteBin", Color(0.82, 0.46, 0.18), TEX_ACID_LABEL)
@@ -419,15 +419,17 @@ static func _style_question_card(apparatus: Node3D, node_name: String, caption: 
 		var label := Label3D.new()
 		label.name = "QuestionCardLabel"
 		label.text = caption
-		label.font_size = 15
-		label.pixel_size = 0.0028
-		label.outline_size = 4
+		label.font_size = 20
+		label.pixel_size = 0.0017
+		label.outline_size = 5
 		label.outline_modulate = Color(0.015, 0.035, 0.045, 0.95)
 		label.modulate = Color("#F5FBFC")
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.rotation_degrees.x = 90.0
-		label.position = Vector3(0.0, -0.052, 0.0)
+		label.double_sided = false
+		# YXZ Euler: Rx(-90) points face normal +Y, Ry(180) aligns left-to-right for player at -Z looking +Z.
+		label.rotation_degrees = Vector3(-90.0, 180.0, 0.0)
+		label.position = Vector3(0.0, -0.053, 0.0)
 		node.add_child(label)
 
 
@@ -468,6 +470,14 @@ static func _build_patch_robot(apparatus: Node3D) -> void:
 		eye.position = Vector3(x, 0.155, -0.025)
 		eye.material_override = _std_mat(Color("#B4F7E5"), 0.18, 0.75)
 		robot.add_child(eye)
+	# Grounded pedestal under PATCH robot (robot center is Y=0.95, body bottom ~0.78 -> pedestal down to Y=0.0).
+	if robot.get_node_or_null("PatchPedestal") == null:
+		var pedestal := MeshInstance3D.new()
+		pedestal.name = "PatchPedestal"
+		pedestal.mesh = _cyl_mesh(0.16, 0.78)
+		pedestal.position = Vector3(0.0, -0.56, 0.0)
+		pedestal.material_override = _std_mat(Color("#2D3A46"), 0.52, 0.25)
+		robot.add_child(pedestal)
 	var antenna_tip := MeshInstance3D.new()
 	var antenna_mesh := SphereMesh.new()
 	antenna_mesh.radius = 0.018
@@ -499,8 +509,8 @@ static func _build_sink_visual(apparatus: Node3D) -> void:
 	sink.add_child(basin)
 	var pedestal := MeshInstance3D.new()
 	pedestal.name = "SinkPedestal"
-	pedestal.mesh = _box_mesh(Vector3(0.46, 0.46, 0.38))
-	pedestal.position = Vector3(0.0, -0.30, 0.0)
+	pedestal.mesh = _box_mesh(Vector3(0.46, 0.56, 0.38))
+	pedestal.position = Vector3(0.0, -0.32, 0.0)
 	pedestal.material_override = _std_mat(Color(0.52, 0.56, 0.60), 0.48, 0.10)
 	sink.add_child(pedestal)
 
@@ -555,6 +565,11 @@ static func _pipette_filler_mesh() -> ArrayMesh:
 
 
 static func _lathe_mesh(profile: Array[Vector2], segments: int = 32) -> ArrayMesh:
+	var max_y := 0.0
+	for p in profile:
+		max_y = maxf(max_y, p.y)
+	# Center vertically around local y = 0 so lathe meshes align flush with centered CollisionShape3Ds.
+	var y_offset := -max_y * 0.5
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(profile.size() - 1):
@@ -563,10 +578,10 @@ static func _lathe_mesh(profile: Array[Vector2], segments: int = 32) -> ArrayMes
 		for segment in range(segments):
 			var a0 := TAU * float(segment) / float(segments)
 			var a1 := TAU * float(segment + 1) / float(segments)
-			var p00 := Vector3(lower.x * cos(a0), lower.y, lower.x * sin(a0))
-			var p10 := Vector3(upper.x * cos(a0), upper.y, upper.x * sin(a0))
-			var p01 := Vector3(lower.x * cos(a1), lower.y, lower.x * sin(a1))
-			var p11 := Vector3(upper.x * cos(a1), upper.y, upper.x * sin(a1))
+			var p00 := Vector3(lower.x * cos(a0), lower.y + y_offset, lower.x * sin(a0))
+			var p10 := Vector3(upper.x * cos(a0), upper.y + y_offset, upper.x * sin(a0))
+			var p01 := Vector3(lower.x * cos(a1), lower.y + y_offset, lower.x * sin(a1))
+			var p11 := Vector3(upper.x * cos(a1), upper.y + y_offset, upper.x * sin(a1))
 			surface.add_vertex(p00)
 			surface.add_vertex(p10)
 			surface.add_vertex(p01)

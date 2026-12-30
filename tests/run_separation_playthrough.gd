@@ -115,8 +115,12 @@ func _run_suite() -> void:
     _use("SeparationStopcockHandle")
     await create_timer(2.2).timeout
     _expect("interface_overrun")
+    _check(str(lab.get("_tutorial_target_path")) == "SeparatingFunnelStation/SeparationRestart", "Guide directs player to SeparationRestart after interface overrun")
     _use("SeparationTransferOil")
     _expect("upper_phase_contaminated")
+    _use("SeparationRestart")
+    var recovery: Dictionary = _mission.call("get_state_snapshot")
+    _check(not bool(recovery.get("interface_overrun")) and not bool(recovery.get("aqueous_receiver_contaminated")), "Restart cleanly recovers from interface overrun")
 
     _reset()
     _use("SeparationTransferOil")

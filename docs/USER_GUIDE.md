@@ -1,14 +1,6 @@
 # Player guide — RIGOR XR
 
-RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and **Station B — Liquid–Liquid Separation**. A persistent Field Guide card explains one action at a time, gives a short technique tip and highlights the relevant instrument in the room. Follow the green **NEXT STEP** marker; the guide advances only after the mission confirms the action. Incorrect actions leave the current step active and explain how to recover.
-
-### First-time navigation
-
-- **WASD** walks; move the mouse to look around. Walking speed is intentionally kept below a running pace.
-- Keep the centre reticle on the highlighted target, then press **E** or left-click to use it.
-- Press **F** to pick up or drop an instrument. **E** performs its lab action; **F** physically handles it.
-- Right-click toggles the mouse cursor. Press **Esc** to open the pause and comfort settings.
-- Start by looking for the green marker and the Field Guide card. Do not try to use every object on the bench at once; only the highlighted target is the next required action.
+RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and **Station B — Liquid–Liquid Separation**. A persistent Field Guide card explains the next action, gives a short technique tip and highlights the relevant instrument in the room. The guide advances as you complete each step; incorrect choices keep the relevant target active and explain the correction.
 
 ## Desktop and OpenXR controls
 
@@ -22,33 +14,21 @@ RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two ph
 | Step titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
 | Pause / accessibility | Esc | Right-controller menu |
 
-The pause panel contains caption, seated/lower-camera and virtual-hand smoothing preferences. The movement legend stays visible while you work, so a first-time learner does not need to remember the controls from a separate document.
+The pause panel contains caption, seated/lower-camera and virtual-hand smoothing preferences.
 
 ## Station A — The Mystery Bottle
 
 The task is to determine the unknown HCl concentration using 0.100 mol/L NaOH.
 
-1. Put on the safety goggles.
-2. Put on the nitrile gloves.
-3. Rinse and condition the burette with standard NaOH.
-4. Press **E** on the highlighted filling funnel to seat it in the burette.
-5. Press **E** on the NaOH stock bottle to fill the burette through the funnel.
-6. Press **E** on the highlighted funnel again to remove it. Wait for it to return to its marked bench position; do not use **F** for this guided move.
-7. The funnel is now out of the way. Press **E** on the small **TIP FLUSH** control below the burette to clear the trapped air bubble.
-8. Press **E** on the meniscus reader and view the bottom of the meniscus at eye level.
-9. Use **E** to ready the pipette filler; use **F** when you want to physically hold or release the instrument.
-10. Deliver exactly 25.0 mL of unknown HCl with the volumetric pipette.
-11. Add two drops of phenolphthalein.
-12. Add distilled water for the dilution exercise, then choose the card explaining that the number of HCl moles is unchanged.
-13. Swirl continuously while titrating. Use faster flow away from the endpoint and switch to dropwise delivery near faint pink. Close the stopcock promptly.
-14. Read the final meniscus and enter the concentration once two successive titres agree within 0.10 mL. A correct entry restores the Chemistry Wing power relay.
-15. Start the Transfer Bottle. Ask PATCH to diagnose the hidden fault from the current case history.
-16. Flush the burette tip to correct the transfer-case air bubble, then repeat the sample preparation and titration.
-17. Record the initial meniscus for the transfer case.
-18. Ready and physically handle the pipette filler as required.
-19. Complete the second titration, enter the new concentration, sort acid/base/neutralised waste, clean the apparatus and export the teacher report from the clipboard.
-
-The number shown in the Field Guide is the current action, not the number of objects to collect. For the main burette setup, **step 6 removes the funnel; step 7 flushes the burette tip**. The funnel stays parked on the bench while you work with the tip-flush control.
+1. Put on goggles and gloves.
+2. Rinse the burette with NaOH, place the funnel, fill the burette and remove the funnel.
+3. Flush the tip to clear the air bubble, then read the meniscus at eye level.
+4. Use the pipette filler and 25.0 mL volumetric pipette to deliver HCl. Add phenolphthalein.
+5. Swirl while titrating. Use fast flow away from the endpoint and dropwise delivery near pale pink. Close the stopcock promptly.
+6. Read the final meniscus. Rinse the flask and repeat until two successive titres agree within 0.10 mL.
+7. Calculate the concentration and enter it on the physical keypad. Correct entry restores the Chemistry Wing power relay.
+8. Start the Transfer Bottle. Ask PATCH to diagnose the hidden fault from the current case history, flush the tip, repeat the titration and enter the new concentration.
+9. Sort acid, base and neutralised waste. Clean the apparatus and export the teacher report from the physical clipboard.
 
 ### Understanding the titration readout
 
@@ -65,12 +45,10 @@ The optional station contains two immiscible liquids: water (reference density a
 2. Secure the stopper and check that the stopcock is closed.
 3. Invert the separating funnel while holding the stopper.
 4. Vent briefly with the outlet pointed away from people. Never vent toward the operator.
-5. Return the funnel upright and place it securely in the stand.
-6. Press **E** on the highlighted **SETTLE** control. Keep the funnel upright and still for 1.5 seconds while a sharp blue-water / amber-oil boundary forms.
-7. Press **E** on **REMOVE STOPPER**. The stopper moves to the marked rest spot beside the stand.
-8. The blue **AQUEOUS** receiver is already shown beneath the tap. Press **E** on the highlighted receiver control to confirm it is ready; do not select the amber oil receiver.
-9. Press **E** on the tap control to open it. Watch the boundary move down the neck, then press **E** again as soon as it reaches the tap. Leaving the tap open contaminates the water receiver with oil.
-10. With the tap closed, press **E** once on **OIL TRANSFER**. The remaining upper oil phase is moved to the separate amber receiver; do not drain it through the tap.
+5. Return the funnel upright and wait until the interface is clear.
+6. Remove the stopper, position the aqueous receiver and open the stopcock.
+7. Watch the boundary and close the stopcock as soon as the interface reaches the tap. Leaving it open contaminates the lower receiver with oil.
+8. Pour the remaining upper oil layer through the top into its separate receiver.
 
 Use the station reset control to repeat after a technique mistake. Density values and settling/drain timing are simplified teaching assumptions.
 

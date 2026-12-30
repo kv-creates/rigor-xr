@@ -151,6 +151,18 @@ The completed state shows the aqueous and oil phases collected separately.
 
 ![Separated water and oil phases](docs/screenshots/gameplay/06-separated-liquid-phases.png)
 
+### 08 — Flask returned to the burette anchor
+
+The titration flask can be picked up and released near its bench anchor. A successful placement aligns it directly beneath the burette tip.
+
+![Titration flask aligned beneath the burette](docs/screenshots/gameplay/07-flask-aligned.png)
+
+### 09 — Placement guidance
+
+When the flask is held or outside the placement zone, the bench indicator shows where it needs to be returned before titrant can flow.
+
+![Flask placement indicator](docs/screenshots/gameplay/08-flask-placement-indicator.png)
+
 ## Desktop and OpenXR controls
 
 The in-app movement legend stays visible while practising, separate from the contextual prompt for the currently highlighted object. New learners can follow the green **NEXT STEP** marker, use **E** for the lab action, and use **F** only when they need to physically pick up or drop an instrument.
@@ -177,6 +189,8 @@ The Station A clipboard exports a local CSV and HTML report under Godot's user:/
 The practical and PATCH diagnosis operate locally. The project does not require a learner account, cloud service, online roster or personal data.
 
 ## Validation and builds
+
+Flask placement and Station B recovery have dedicated regression assertions. The current mainline movement and physics tests are retained. Check the latest Actions run before quoting a passing build or distributing an artifact.
 
 The GitHub Actions workflow pins **Godot 4.8.0** and runs the project's automated gates on pushes and pull requests:
 
