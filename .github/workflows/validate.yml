@@ -43,6 +43,14 @@ jobs:
             echo "::error::Godot emitted a runtime or test error."
             exit 1
           fi
+      - name: Run first-person movement and prop-physics regression
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --path . --script res://tests/run_player_physics.gd 2>&1 | tee player-physics.log
+          if grep -E "SCRIPT ERROR:|ERROR:" player-physics.log; then
+            echo "::error::Godot emitted a player movement or physics error."
+            exit 1
+          fi
       - name: Run one negative playthrough per mission mistake
         run: |
           set -o pipefail
@@ -82,6 +90,7 @@ jobs:
           path: |
             docs/screenshots/gameplay/*.png
             titration-tests.log
+            player-physics.log
             mystery-bottle-playthrough.log
             titration-mistake-playthrough.log
             mystery-bottle-capture.log
