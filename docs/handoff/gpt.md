@@ -1,5 +1,11 @@
 # GPT handoff — RIGOR XR / The Mystery Bottle
 
+## Testing branch update
+
+The `testing/titration-scene-fixes` branch adds flask placement and alignment cues, clearer dilution guidance, and Station B settling and completion guidance. Station B remains independent of titration. The README gallery has been refreshed from the running Godot scene, including placement and Station B completion captures.
+
+Local Godot 4.8 checks completed for science/scene contracts, full and mistake titration playthroughs, separation and flask placement. Runtime capture scripts completed using the Compatibility renderer. Godot reported screen-space AA and object-leak warnings during capture or shutdown. Physical headset acceptance and CI validation of the new commit remain outstanding.
+
 ## Release state
 
 The Mystery Bottle titration rebuild has been merged into `main`.

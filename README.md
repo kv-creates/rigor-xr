@@ -43,6 +43,8 @@ RIGOR XR includes two connected practical stations in one furnished Chemistry Wi
 | **A · The Mystery Bottle** | Determine an unknown HCl concentration using 0.100 mol/L NaOH, obtain concordant titres and diagnose a hidden transfer fault. | Volumetric technique, eye-level meniscus reading, endpoint control, stoichiometry and fault diagnosis. |
 | **B · Liquid–Liquid Separation** | Separate immiscible water and vegetable-oil phases, vent the funnel safely and collect each layer without cross-contamination. | Density ordering, safe sequencing, settling, interface recognition and controlled drainage. |
 
+The stations share the laboratory space and guidance interface. Station B has its own procedure state and can be completed independently of the titration.
+
 ## Guided interaction
 
 The Field Guide is visible throughout a practical. It identifies the next instrument, describes the action in plain language and provides a technique cue. The matching object receives an animated marker and glow, so the instruction remains tied to the learner's position in the room. The card advances when the mission state confirms an action; an incorrect technique leaves the learner with a clear correction rather than silently advancing.
@@ -84,6 +86,8 @@ The simulation calculates pH from the current acid moles, hydroxide moles and to
 
 The dilution question makes a key concept observable: added water changes concentration and instantaneous pH, but does not change the moles of HCl that must be neutralised.
 
+The titration flask can be picked up and returned beneath the burette. Releasing it near the placement anchor snaps it into alignment; releasing it elsewhere leaves it under normal physics. The placement cue and Field Guide help the learner return it before dispensing. Moving the flask preserves its contents.
+
 The primary unknown is authored at 0.0840 mol/L HCl. The transfer case uses a different concentration and a separately seeded technique fault so the learner must diagnose a fresh situation.
 
 ## Station B — Liquid–Liquid Separation
@@ -102,6 +106,8 @@ Station B uses **55 mL of water** and **45 mL of vegetable oil**. The phases are
 8. Transfer the remaining upper oil phase through the top into its separate receiver.
 
 The station includes deliberate errors for unsafe vent direction, incorrect density prediction, incorrect stopper sequence, premature drainage, missing receiver and interface overrun. A reset control enables another attempt.
+
+During settling, the Field Guide shows progress. At the interface, close the stopcock before using the separate oil-transfer interaction to complete the station.
 
 ## Runtime screenshots
 
@@ -127,7 +133,7 @@ The learner transfers a 25.0 mL sample into the titration flask using volumetric
 
 ### 04 — Endpoint observation
 
-The indicator response communicates the endpoint state while the learner controls the final titrant delivery.
+The indicator response shows the simulated pink state after titrant delivery. The displayed pH can be above the first pale-pink endpoint if the learner overshoots.
 
 ![Pink endpoint](docs/screenshots/gameplay/03-pink-endpoint.png)
 
@@ -148,6 +154,29 @@ The second practical focuses on the physical sequence for separating two liquid 
 The completed state shows the aqueous and oil phases collected separately.
 
 ![Separated water and oil phases](docs/screenshots/gameplay/06-separated-liquid-phases.png)
+
+### 08 — Flask alignment and placement
+
+The flask is aligned beneath the burette during titration. The placement cue helps when returning a held flask to the anchor.
+
+![Flask aligned beneath the burette](docs/screenshots/gameplay/07-flask-aligned.png)
+
+<details>
+<summary>Additional interaction captures</summary>
+
+#### Flask placement cue
+
+![Flask placement indicator](docs/screenshots/gameplay/08-flask-placement-indicator.png)
+
+#### Station B drainage
+
+![Station B at the interface](docs/screenshots/gameplay/09-station-b-drainage.png)
+
+#### Station B completion
+
+![Station B completed](docs/screenshots/gameplay/10-station-b-complete.png)
+
+</details>
 
 ## Desktop and OpenXR controls
 
@@ -214,9 +243,21 @@ godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 godot --headless --xr-mode off --path . --script res://tests/run_mistake_playthrough.gd
 godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
 godot --headless --xr-mode off --path . --script res://tests/run_separation_playthrough.gd
+godot --headless --xr-mode off --path . --script res://tests/run_flask_placement.gd
 ~~~
 
 Open the project.godot file in Godot and run the scenes/main.tscn scene.
+
+### Refresh gameplay captures
+
+Run these commands with a graphical Godot renderer available. They launch the running scene and write PNGs to `docs/screenshots/gameplay/`.
+
+~~~bash
+godot --xr-mode off --rendering-method gl_compatibility --audio-driver Dummy --path . --script res://tests/capture_full_gameplay.gd
+godot --xr-mode off --rendering-method gl_compatibility --audio-driver Dummy --path . --script res://tests/capture_separation_station.gd
+godot --xr-mode off --rendering-method gl_compatibility --audio-driver Dummy --path . --script res://tests/capture_flask_alignment.gd
+godot --xr-mode off --rendering-method gl_compatibility --audio-driver Dummy --path . --script res://tests/capture_station_b_steps.gd
+~~~
 
 ### Export
 

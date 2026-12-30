@@ -23,6 +23,9 @@ const FUNNEL_DRIP_ML := 0.22
 const CONCORDANCE_LIMIT_ML := 0.10
 const RESULT_ERROR_LIMIT_PERCENT := 0.75
 const KEY_TOLERANCE_MOL_L := 0.00045
+const FLASK_SNAP_LOCAL_POS := Vector3(-0.78, 0.865, 0.12)
+@export var flask_snap_radius := 0.28
+@export var flask_snap_height_tolerance := 0.24
 
 var _lab: Node3D
 var _hud: RigorTitrationHUD
@@ -31,11 +34,14 @@ var _state: Dictionary = {}
 var _stopcock_position := 0
 var _notice_cooldown := 0.0
 var _funnel_motion: Tween
+var _flask_held := false
+var _flask_snapped := true
 
 
 func configure(lab: Node3D, hud: RigorTitrationHUD) -> void:
     _lab = lab
     _hud = hud
+    add_to_group("rigor_titration_mission")
     _world = WorldBuilder.build(_lab.get_node("ExperimentApparatus") as Node3D)
     _lab.set("_chemistry_beaker", _world.get("flask"))
     _reset_all_state()
@@ -104,6 +110,7 @@ func _reset_all_state() -> void:
     }
     _stopcock_position = 0
     _reset_funnel_physical_state()
+    _snap_flask_to_anchor(true)
 
 
 func _reset_funnel_physical_state() -> void:
@@ -128,13 +135,106 @@ func _reset_funnel_physical_state() -> void:
 
 func _process(delta: float) -> void:
     _notice_cooldown = maxf(0.0, _notice_cooldown - delta)
+    _update_flask_placement_indicator()
     if _stopcock_position == 0 or bool(_state.get("trial_complete", false)):
         return
     if not bool(_state.get("sample_in_flask", false)) or not bool(_state.get("indicator_present", false)):
         return
+    if not is_flask_aligned_for_titration():
+        _start_notice_if_clear("Position the titration flask directly beneath the burette tip before titrating.")
+        return
     var flow_rate := 2.6 if _stopcock_position == 1 else 0.34
     _deliver_titrant(flow_rate * delta)
     _update_chemistry_and_visuals()
+
+
+func get_flask_anchor_global_position() -> Vector3:
+    var anchor := _world.get("flask_anchor") as Node3D
+    if is_instance_valid(anchor):
+        return anchor.global_position
+    var apparatus := _lab.get_node_or_null("ExperimentApparatus") as Node3D if is_instance_valid(_lab) else null
+    if is_instance_valid(apparatus):
+        return apparatus.to_global(FLASK_SNAP_LOCAL_POS)
+    return FLASK_SNAP_LOCAL_POS
+
+
+func is_flask_in_snap_zone(flask: Node3D = null) -> bool:
+    var body := flask if is_instance_valid(flask) else _world.get("flask") as Node3D
+    if not is_instance_valid(body):
+        return false
+    var anchor_pos := get_flask_anchor_global_position()
+    var horiz_dist := Vector2(body.global_position.x - anchor_pos.x, body.global_position.z - anchor_pos.z).length()
+    var vert_dist := absf(body.global_position.y - anchor_pos.y)
+    return horiz_dist <= flask_snap_radius and vert_dist <= flask_snap_height_tolerance
+
+
+func is_flask_aligned_for_titration() -> bool:
+    if _flask_held:
+        return false
+    return _flask_snapped or is_flask_in_snap_zone()
+
+
+func is_flask_snapped() -> bool:
+    return _flask_snapped and not _flask_held
+
+
+func on_flask_grabbed(_body: RigidBody3D) -> void:
+    _flask_held = true
+    _flask_snapped = false
+    _update_flask_placement_indicator()
+    _sync_tutorial_guide()
+
+
+func on_flask_released(body: RigidBody3D, allow_snap: bool = true) -> bool:
+    _flask_held = false
+    var target := body if is_instance_valid(body) else _world.get("flask") as RigidBody3D
+    if allow_snap and is_instance_valid(target) and is_flask_in_snap_zone(target):
+        _snap_flask_to_anchor(true)
+        _notice("Flask aligned beneath the burette tip and ready for titration.")
+        _sync_tutorial_guide()
+        return true
+    _flask_snapped = false
+    _update_flask_placement_indicator()
+    _sync_tutorial_guide()
+    return false
+
+
+func _snap_flask_to_anchor(mark_snapped: bool) -> void:
+    var flask := _world.get("flask") as RigidBody3D
+    if not is_instance_valid(flask):
+        return
+    var anchor_pos := get_flask_anchor_global_position()
+    flask.freeze = true
+    flask.global_position = anchor_pos
+    flask.global_rotation = Vector3.ZERO
+    flask.linear_velocity = Vector3.ZERO
+    flask.angular_velocity = Vector3.ZERO
+    flask.sleeping = true
+    # Keep the flask frozen upright while snapped so neighboring props cannot nudge it
+    # or trigger rigid-body jitter. Grabbing restores freeze = false automatically.
+    _flask_held = false
+    _flask_snapped = mark_snapped
+    _update_flask_placement_indicator()
+
+
+func _update_flask_placement_indicator() -> void:
+    var indicator := _world.get("flask_indicator") as MeshInstance3D
+    if not is_instance_valid(indicator):
+        return
+    var flask := _world.get("flask") as RigidBody3D
+    if not is_instance_valid(flask):
+        indicator.visible = false
+        return
+    if _flask_snapped and not _flask_held:
+        indicator.visible = false
+        return
+    var in_zone := is_flask_in_snap_zone(flask)
+    indicator.visible = _flask_held or not in_zone
+    var mat := indicator.material_override as StandardMaterial3D
+    if mat != null:
+        var col := Color(0.22, 0.92, 0.62, 0.85) if in_zone else Color(0.24, 0.82, 0.94, 0.62)
+        mat.albedo_color = col
+        mat.emission = Color(col.r, col.g, col.b)
 
 
 func interact_with(target: Object) -> void:
@@ -196,8 +296,11 @@ func interact_with(target: Object) -> void:
             _state["flask_water_ml"] = float(_state.get("flask_water_ml", 0.0)) + 25.0
             _record(action, "25.0 mL distilled water added. Acid moles were unchanged.")
             _update_chemistry_and_visuals()
-            _set_objective("Water check  /  Why does dilution of the flask not change the equivalence titre?")
-            _notice("Water changes concentration and pH at a given instant, not the HCl moles that must be neutralised.")
+            _sync_tutorial_guide()
+            var added_water := float(_state.get("flask_water_ml", 0.0))
+            var current_ph := float(_state.get("pH", 7.0))
+            _set_objective("Water check  /  %.1f mL water added (pH %.2f, no target pH). Why does dilution not change the equivalence titre?" % [added_water, current_ph])
+            _notice("25.0 mL water added (total %.1f mL, pH %.2f). No target pH required — select the dilution explanation card." % [added_water, current_ph])
         "answer_water_moles":
             _state["water_question_answered"] = true
             _state["water_question_correct"] = true
@@ -216,11 +319,17 @@ func interact_with(target: Object) -> void:
             _complete_step("swirl", "Flask mixed. Continue swirling while titrating.")
             var flask := _world.get("flask") as RigidBody3D
             if is_instance_valid(flask):
-                # Apply a small yaw impulse rather than teleporting an active
-                # rigid body's transform. Contact with the bench and damping
-                # constrain the motion instead of leaving the flask at a fixed tilt.
-                var spin_sign := 1.0 if int(_state["swirl_count"]) % 2 == 0 else -1.0
-                flask.apply_torque_impulse(Vector3(spin_sign * 0.0012, 0.0, -0.0008 * spin_sign))
+                if _flask_snapped:
+                    # Keep the flask seated upright beneath the burette tip while swirling.
+                    var anchor_pos := get_flask_anchor_global_position()
+                    var spin_sign := 1.0 if int(_state["swirl_count"]) % 2 == 0 else -1.0
+                    var swirl_tween := create_tween()
+                    swirl_tween.tween_property(flask, "global_rotation", Vector3(0.0, spin_sign * 0.18, spin_sign * 0.04), 0.12).set_trans(Tween.TRANS_SINE)
+                    swirl_tween.tween_property(flask, "global_rotation", Vector3.ZERO, 0.14).set_trans(Tween.TRANS_SINE)
+                    flask.global_position = anchor_pos
+                else:
+                    var spin_sign := 1.0 if int(_state["swirl_count"]) % 2 == 0 else -1.0
+                    flask.apply_torque_impulse(Vector3(spin_sign * 0.0012, 0.0, -0.0008 * spin_sign))
         "stopcock_rotate":
             _rotate_stopcock()
         "prepare_repeat":
@@ -673,14 +782,19 @@ func _update_chemistry_and_visuals() -> void:
     var flask_volume_ml := float(_state.get("sample_volume_ml", 0.0)) + float(_state.get("flask_water_ml", 0.0)) + delivered_ml
     if is_instance_valid(liquid):
         liquid.visible = flask_volume_ml > 0.1
-        var fill_ratio := clampf(flask_volume_ml / 60.0, 0.12, 1.0) if liquid.visible else 0.0
+        var fill_ratio := clampf(flask_volume_ml / 60.0, 0.18, 1.0) if liquid.visible else 0.0
         liquid.scale.y = maxf(fill_ratio, 0.01)
+        var liquid_mesh := liquid.mesh as CylinderMesh
+        var full_height := liquid_mesh.height if liquid_mesh != null else 0.14
+        # Keep liquid bottom seated cleanly at the inside floor of the Erlenmeyer flask.
+        liquid.position.y = 0.012 + full_height * fill_ratio * 0.5
         var material := liquid.material_override as StandardMaterial3D
         if material != null:
-            material.albedo_color = Color("#F1A6CE") if pink else Color("#E8F0E9")
+            material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            material.albedo_color = Color(0.95, 0.55, 0.78, 0.88) if pink else Color(0.74, 0.88, 0.95, 0.78)
             material.emission_enabled = pink
-            material.emission = Color("#E56DB3") if pink else Color.WHITE
-            material.emission_energy_multiplier = 0.22 if pink else 0.0
+            material.emission = Color("#EC6AB0") if pink else Color.WHITE
+            material.emission_energy_multiplier = 0.35 if pink else 0.0
     var burette_liquid := _world.get("burette_liquid") as Node3D
     if is_instance_valid(burette_liquid):
         var filled := bool(_state.get("burette_filled", false))
@@ -878,15 +992,27 @@ func _sync_tutorial_guide() -> void:
             instruction = "Add two drops of phenolphthalein to the acid sample. The endpoint is the first faint pink that persists after swirling."
             step = 11 if primary else 19
         elif primary and not bool(_state.get("water_question_answered", false)):
-            target = "WaterBottle"
-            title = "Explore dilution"
-            instruction = "Add distilled water to the flask, then answer the bench question about what dilution changes."
-            tip = "Water changes concentration, not the number of acid moles."
-            step = 12
+            var water_ml := float(_state.get("flask_water_ml", 0.0))
+            var current_ph := float(_state.get("pH", 7.0))
+            if water_ml < 25.0:
+                target = "WaterBottle"
+                title = "Explore dilution (add 25.0 mL)"
+                instruction = "Add 25.0 mL of distilled water to demonstrate dilution. Observe how the pH changes. No target pH is required. Then select the explanation that describes what happens to the amount of HCl."
+                tip = "Current pH: %.2f  ·  Water added: %.1f / 25.0 mL. Acid moles and equivalence titre stay unchanged." % [current_ph, water_ml]
+                step = 12
+            else:
+                target = "WaterQuestionMoles"
+                title = "Explain dilution"
+                instruction = "25.0 mL of distilled water added (no target pH required). Select the explanation that describes what happens to the amount of HCl in the flask."
+                tip = "Current pH: %.2f  ·  Water added: %.1f mL. Acid moles and equivalence titre stay unchanged." % [current_ph, water_ml]
+                step = 13
         elif primary and not bool(_state.get("water_question_correct", false)):
+            var water_ml := float(_state.get("flask_water_ml", 0.0))
+            var current_ph := float(_state.get("pH", 7.0))
             target = "WaterQuestionMoles"
             title = "Choose the correct dilution explanation"
             instruction = "Select the card that says the amount of HCl stays constant when water is added. Water does not neutralise the acid."
+            tip = "Current pH: %.2f  ·  Water added: %.1f mL. No target pH here; the phenolphthalein endpoint (pH 8.2) is during titration." % [current_ph, water_ml]
             step = 13
         elif bool(_state.get("indicator_pink", false)) and int(_stopcock_position) == 0 and bool(_state.get("sample_in_flask", false)) and not bool(_state.get("end_reading_taken", false)):
             target = "MeniscusReader"
@@ -907,16 +1033,23 @@ func _sync_tutorial_guide() -> void:
                 instruction = "Prepare a fresh trial. Rinse the flask, deliver a new 25.0 mL aliquot and repeat until two successive titres agree within 0.10 mL."
                 step = 13
         else:
-            target = "StopcockHandle"
-            title = "Titrate with control"
-            if int(_stopcock_position) == 0:
-                instruction = "Open the stopcock to FAST FLOW while continuously swirling the flask. Watch the live pH and delivered volume."
-            elif int(_stopcock_position) == 1:
-                instruction = "Keep swirling. As the endpoint approaches, rotate to DROPWISE delivery so you can stop accurately."
+            if not is_flask_aligned_for_titration():
+                target = "TitrationFlask"
+                title = "Position the flask under the burette"
+                instruction = "Pick up the titration flask and release it inside the ring directly beneath the burette tip before dispensing titrant."
+                tip = "The ring turns green when the flask is aligned. Moving the flask never resets its contents."
+                step = 13 if primary else 19
             else:
-                instruction = "Add titrant drop by drop. When a faint pink colour persists after swirling, close the stopcock immediately."
-            tip = "You can swirl by selecting the flask. Phenolphthalein changes near pH 8.2."
-            step = 13 if primary else 19
+                target = "StopcockHandle"
+                title = "Titrate with control"
+                if int(_stopcock_position) == 0:
+                    instruction = "Open the stopcock to FAST FLOW while continuously swirling the flask. Watch the live pH and delivered volume."
+                elif int(_stopcock_position) == 1:
+                    instruction = "Keep swirling. As the endpoint approaches, rotate to DROPWISE delivery so you can stop accurately."
+                else:
+                    instruction = "Add titrant drop by drop. When a faint pink colour persists after swirling, close the stopcock immediately."
+                tip = "You can swirl by selecting the flask. Phenolphthalein changes near pH 8.2."
+                step = 13 if primary else 19
 
     var progress := clampf(float(maxi(step - 1, 0)) / float(total), 0.0, 1.0)
     _hud.set_tutorial_card(title, instruction, tip, progress, "FIELD GUIDE  /  STEP %02d" % step)

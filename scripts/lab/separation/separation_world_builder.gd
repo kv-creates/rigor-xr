@@ -3,6 +3,8 @@ class_name RigorSeparationWorldBuilder
 ## Procedural, physical-world-only separating-funnel bench. Every control is a
 ## collision-backed interaction target; visuals are independent of the mission state.
 
+const SIGNAGE_Y_OFFSET := 0.18
+
 static func build(parent: Node3D) -> Dictionary:
     var refs: Dictionary = {}
     var station := Node3D.new()
@@ -211,13 +213,14 @@ static func _build_controls(parent: Node3D) -> void:
     _station(parent, "SeparationPredictionOilTop", "separation_predict_oil_top", "E  /  PREDICT: OIL IS THE UPPER LAYER", Vector3(-0.78, 0.91, 0.47), Color("#C28A3B"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationPredictionWaterTop", "separation_predict_water_top", "E  /  PREDICT: WATER IS THE UPPER LAYER", Vector3(-0.36, 0.91, 0.47), Color("#438DBB"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationStopper", "separation_secure_stopper", "E  /  SECURE THE FUNNEL STOPPER", Vector3(-0.10, 1.86, -0.10), Color("#AB8055"), Vector3(0.20, 0.13, 0.18))
-    _station(parent, "SeparationFunnelGrip", "separation_orient_funnel", "E  /  INVERT, THEN RETURN THE FUNNEL UPRIGHT", Vector3(0.28, 1.28, 0.14), Color("#B6CBD4"), Vector3(0.24, 0.20, 0.18))
-    _station(parent, "SeparationVentSafe", "separation_vent_away", "E  /  HOLD AWAY FROM PEOPLE AND VENT BRIEFLY", Vector3(-0.28, 1.57, -0.10), Color("#65A88F"), Vector3(0.28, 0.10, 0.18))
+    _station(parent, "SeparationFunnelGrip", "separation_orient_funnel", "E  /  INVERT THE FUNNEL (HOLD STOPPER)", Vector3(0.34, 1.28, 0.24), Color("#B6CBD4"), Vector3(0.28, 0.22, 0.20))
+    _station(parent, "SeparationVentSafe", "separation_vent_away", "E  /  VENT AWAY FROM PEOPLE (INVERTED)", Vector3(-0.48, 1.36, 0.24), Color("#65A88F"), Vector3(0.34, 0.14, 0.22))
     _station(parent, "SeparationVentUnsafe", "separation_vent_toward", "E  /  VENT TOWARD THE OPERATOR  (UNSAFE)", Vector3(0.93, 0.91, 0.47), Color("#A95F68"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationSettle", "separation_settle_layers", "E  /  RETURN UPRIGHT AND ALLOW THE LAYERS TO SETTLE", Vector3(0.39, 0.91, 0.47), Color("#6199A2"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationRemoveStopper", "separation_remove_stopper", "E  /  REMOVE THE STOPPER BEFORE DRAINING", Vector3(0.79, 0.91, 0.47), Color("#AA8A68"), Vector3(0.28, 0.075, 0.22))
     _station(parent, "SeparationAqueousReceiver", "separation_place_aqueous_receiver", "E  /  POSITION THE AQUEOUS RECEIVER UNDER THE TAP", Vector3(-0.78, 0.91, 0.70), Color("#367FAF"), Vector3(0.40, 0.075, 0.20))
-    _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN, WATCH THE INTERFACE, THEN CLOSE THE STOPCOCK", Vector3(-0.10, 0.90, -0.22), Color("#D5A658"), Vector3(0.42, 0.075, 0.20))
+    var stopcock := _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN, WATCH THE INTERFACE, THEN CLOSE THE STOPCOCK", Vector3(-0.10, 0.96, -0.44), Color("#D5A658"), Vector3(0.42, 0.09, 0.20))
+    stopcock.set_meta("rigor_marker_y_offset", 0.78)
     _station(parent, "SeparationTransferOil", "separation_transfer_upper_layer", "E  /  POUR THE UPPER OIL PHASE INTO ITS RECEIVER", Vector3(0.25, 0.91, 0.70), Color("#C28A3B"), Vector3(0.42, 0.075, 0.20))
     _station(parent, "SeparationRestart", "separation_restart", "E  /  RESET THIS STATION", Vector3(0.78, 0.91, 0.70), Color("#7B8790"), Vector3(0.30, 0.075, 0.20))
 
@@ -228,7 +231,7 @@ static func _build_signage(parent: Node3D) -> void:
     label.text = "STATION B  /  LIQUID–LIQUID SEPARATION\nWATER  +  VEGETABLE OIL"
     label.font_size = 25
     label.pixel_size = 0.004
-    label.position = Vector3(0.0, 1.93, -0.46)
+    label.position = Vector3(0.0, 1.93 + SIGNAGE_Y_OFFSET, -0.46)
     label.rotation.y = PI
     label.modulate = Color("#D9EEF3")
     parent.add_child(label)
@@ -238,7 +241,7 @@ static func _build_signage(parent: Node3D) -> void:
     hint.text = "ρ WATER  0.998 g/mL   /   ρ OIL  0.910 g/mL"
     hint.font_size = 16
     hint.pixel_size = 0.0035
-    hint.position = Vector3(0.0, 1.72, -0.46)
+    hint.position = Vector3(0.0, 1.72 + SIGNAGE_Y_OFFSET, -0.46)
     hint.rotation.y = PI
     hint.modulate = Color("#B8D5E0")
     parent.add_child(hint)
