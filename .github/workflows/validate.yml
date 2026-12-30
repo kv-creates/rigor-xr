@@ -59,13 +59,22 @@ jobs:
             echo "::error::Godot emitted a runtime or playthrough error."
             exit 1
           fi
+      - name: Run Station B separating-funnel playthrough
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --path . --script res://tests/run_separation_playthrough.gd 2>&1 | tee separation-playthrough.log
+          if grep -E "SCRIPT ERROR:|ERROR:" separation-playthrough.log; then
+            echo "::error::Godot emitted a separating-funnel playthrough error."
+            exit 1
+          fi
       - name: Capture live gameplay screenshots
         run: |
           set -o pipefail
           test -s assets/models/chemistry_lab/rigor_chemistry_lab.glb
           mkdir -p docs/screenshots/gameplay
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_full_gameplay.gd 2>&1 | tee mystery-bottle-capture.log
-          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 5
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_separation_station.gd 2>&1 | tee separation-capture.log
+          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 7
       - name: Upload gameplay proof
         uses: actions/upload-artifact@v4
         with:
@@ -76,6 +85,8 @@ jobs:
             mystery-bottle-playthrough.log
             titration-mistake-playthrough.log
             mystery-bottle-capture.log
+            separation-playthrough.log
+            separation-capture.log
           if-no-files-found: error
       - name: Commit verified screenshots to main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
