@@ -73,7 +73,7 @@ static func _build_separator(parent: Node3D, refs: Dictionary) -> void:
 
     var funnel := Node3D.new()
     funnel.name = "SeparatorFunnelVisual"
-    funnel.position = Vector3(0.08, 1.18, -0.10)
+    funnel.position = Vector3(0.08, 0.45, -0.10)
     support.add_child(funnel)
 
     var glass := MeshInstance3D.new()
@@ -130,6 +130,17 @@ static func _build_separator(parent: Node3D, refs: Dictionary) -> void:
     oil.position.y = 0.035
     oil.material_override = _material(Color(0.88, 0.57, 0.19, 0.88), 0.22, 0.04)
     funnel.add_child(oil)
+
+    var outlet := MeshInstance3D.new()
+    outlet.name = "FunnelOutlet"
+    var outlet_mesh := CylinderMesh.new()
+    outlet_mesh.top_radius = 0.105
+    outlet_mesh.bottom_radius = 0.028
+    outlet_mesh.height = 0.22
+    outlet.mesh = outlet_mesh
+    outlet.position.y = -0.27
+    outlet.material_override = glass.material_override
+    funnel.add_child(outlet)
 
     var tap := MeshInstance3D.new()
     tap.name = "SeparatorTap"
@@ -199,9 +210,9 @@ static func _receiver(parent: Node3D, node_name: String, position: Vector3, liqu
 static func _build_controls(parent: Node3D) -> void:
     _station(parent, "SeparationPredictionOilTop", "separation_predict_oil_top", "E  /  PREDICT: OIL IS THE UPPER LAYER", Vector3(-0.78, 0.91, 0.47), Color("#C28A3B"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationPredictionWaterTop", "separation_predict_water_top", "E  /  PREDICT: WATER IS THE UPPER LAYER", Vector3(-0.36, 0.91, 0.47), Color("#438DBB"), Vector3(0.35, 0.075, 0.22))
-    _station(parent, "SeparationStopper", "separation_secure_stopper", "E  /  SECURE THE FUNNEL STOPPER", Vector3(0.06, 1.34, -0.02), Color("#AB8055"), Vector3(0.20, 0.13, 0.18))
-    _station(parent, "SeparationFunnelGrip", "separation_orient_funnel", "E  /  INVERT, THEN RETURN THE FUNNEL UPRIGHT", Vector3(0.28, 1.20, 0.14), Color("#B6CBD4"), Vector3(0.24, 0.20, 0.18))
-    _station(parent, "SeparationVentSafe", "separation_vent_away", "E  /  HOLD AWAY FROM PEOPLE AND VENT BRIEFLY", Vector3(-0.28, 1.52, -0.10), Color("#65A88F"), Vector3(0.28, 0.10, 0.18))
+    _station(parent, "SeparationStopper", "separation_secure_stopper", "E  /  SECURE THE FUNNEL STOPPER", Vector3(-0.10, 1.86, -0.10), Color("#AB8055"), Vector3(0.20, 0.13, 0.18))
+    _station(parent, "SeparationFunnelGrip", "separation_orient_funnel", "E  /  INVERT, THEN RETURN THE FUNNEL UPRIGHT", Vector3(0.28, 1.28, 0.14), Color("#B6CBD4"), Vector3(0.24, 0.20, 0.18))
+    _station(parent, "SeparationVentSafe", "separation_vent_away", "E  /  HOLD AWAY FROM PEOPLE AND VENT BRIEFLY", Vector3(-0.28, 1.57, -0.10), Color("#65A88F"), Vector3(0.28, 0.10, 0.18))
     _station(parent, "SeparationVentUnsafe", "separation_vent_toward", "E  /  VENT TOWARD THE OPERATOR  (UNSAFE)", Vector3(0.93, 0.91, 0.47), Color("#A95F68"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationSettle", "separation_settle_layers", "E  /  RETURN UPRIGHT AND ALLOW THE LAYERS TO SETTLE", Vector3(0.39, 0.91, 0.47), Color("#6199A2"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationRemoveStopper", "separation_remove_stopper", "E  /  REMOVE THE STOPPER BEFORE DRAINING", Vector3(0.79, 0.91, 0.47), Color("#AA8A68"), Vector3(0.28, 0.075, 0.22))
