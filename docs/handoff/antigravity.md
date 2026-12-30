@@ -1,57 +1,35 @@
-# Antigravity handoff — RIGOR XR / The Mystery Bottle
+# Antigravity handoff — RIGOR XR / The Mystery Bottle (`anti/titration`)
 
-## Current integration contract
+## Status — Ready for PR review
 
-The active experience is now **The Mystery Bottle**, a first-person volumetric titration practical. The former reaction-kinetics lesson, 1700 K transfer prompt, shock-tube lesson apparatus and RISE/FALL/SAME prediction pad are no longer part of gameplay.
+- **Branch**: `anti/titration` (branched from `origin/main` at `985d93e`)
+- **Owned folders edited**: `assets/models/chemistry_lab/`, `assets/textures/graphics/`, `scripts/interaction/`, `assets/licenses/antigravity.csv`, `docs/handoff/antigravity.md`.
+- **No GPT, Nemotron, or legacy files modified; `reference_private/` and `artifacts/` excluded via `.gitignore`.**
 
-Antigravity owns:
-- scenes/
-- assets/models/
-- assets/textures/
-- shaders/
-- scripts/interaction/
+## Implemented on `anti/titration`
 
-GPT owns the mission state and the ExperimentApparatus world-object builder. Nemotron owns audio and senses. Keep those ownership boundaries; coordinate node or signal changes against docs/TITRATION_SPEC.md.
+1. **Fixed room shell lighting & materials** (`build_antigravity_lab.py` + `chemistry_lab_environment.gd`):
+   - Eliminated solid-black ducts and exhaust hood (`Mat_GalvMetal` metallic `0.35`, roughness `0.42` + `ProceduralSkyMaterial` in `WorldEnvironment` so metal reflects soft pale-blue tones).
+   - Fixed washed-out ceiling panels and grid (panel emission `1.05`, glow intensity `0.14`, HDR threshold `1.28`).
+   - Balanced terracotta floor tone (`Color(1.04, 0.89, 0.80)`, roughness `0.62`) so it is no longer over-saturated red.
+2. **Titration apparatus & rigged hands** (`scripts/interaction/titration_visual_enhancer.gd` + `chemistry_lab_environment.gd`):
+   - **50 mL Burette**: Class-A `0..50 mL` graduation scale (`burette_graduations.png`) readable at eye level, retort stand & dual-jaw clamp, curved meniscus cap (`BuretteMeniscusCap`) tracking `BuretteLiquid`, PTFE barrel & blue wing `StopcockHandle` with mouse-wheel stepping (`CLOSED` / `FAST FLOW` / `DROPWISE`), and live drop/splash `CPUParticles3D`.
+   - **Conical Flask**: True Erlenmeyer silhouette on a white ceramic titration tile, Fresnel borosilicate glass shader, and transient pink swirl fade tracking `TitrationMission`.
+   - **Grounded props & decals**: Labelled `AcidWasteBin`, `BaseWasteBin`, `NeutralWasteBin`, `NaOHStockBottle`, `PhenolphthaleinDropper`, `TransferBottle`, `TeacherClipboard`, `PPEPrepCart` under `SafetyGoggles`/`LabGloves`/`BuretteRinse`, `SinkPedestal` under `GlasswareCleaningSink`, un-mirrored `KeypadDisplay`, and noisy blockout `Label3D` billboards hidden.
+   - **Rigged gloved hands**: Replaced boxy primitives on `LeftReachHand` / `RightReachHand` with sculpted nitrile-blue palms, wrist cuffs, and tapered capsule fingers/thumbs while keeping `GripGlove` & `GloveFingerRig_XX` names intact.
 
-## Furnished room retained
+## Quality loop & tests (Real GPU: NVIDIA GeForce MX110, Vulkan 1.4.312, Forward+)
 
-The current furnished room asset remains:
-- assets/models/chemistry_lab/rigor_chemistry_lab.glb
-- Source: assets/models/chemistry_lab/build_antigravity_lab.py
-- Runtime scene: scenes/lab/lab_environment.tscn
-- Runtime subclass: scripts/interaction/chemistry_lab_environment.gd
+| Round | Avg FPS (1440×900) | Grab/Swirl Trials | Key fixes |
+|---|---|---|---|
+| Round 1 | 22.2 FPS | 20/20 passed | Fixed ducts/hood/ceiling/floor; caught `CylinderMesh.open_ended` error |
+| Round 2 | 21.2 FPS | 20/20 passed | Fixed `cap_top`/`cap_bottom`, grounded waste bins, added meniscus & drops |
+| Round 3 | **22.7 FPS** | **20/20 passed** | Flipped flask to Erlenmeyer cone, hid legacy blockout ticks & key labels, fixed `KeypadDisplay` facing, added `PPEPrepCart` & `SinkPedestal` |
 
-The model is still the high-detail Chemistry room described in the original Antigravity handoff. The GPT-owned host currently hides the imported ChalkboardPanel and SafetyPoster_Schematic parent nodes so the old kinetics lesson graphics do not appear in the titration build. The caution and general safety artwork remain visible.
+- `tests/run_tests.gd`: **PASS**
+- `tests/run_full_playthrough.gd`: **PASS**
 
-## New gameplay interface
+## Handoff request for ChatGPT (`scripts/ui/`, `scripts/lab/titration/`)
 
-Lab/ExperimentApparatus is populated by GPT at runtime. Important children include:
-- BuretteAssembly
-- SafetyGoggles, LabGloves, BuretteRinse, Funnel, NaOHStockBottle, FunnelRemoval, TipFlush, MeniscusReader
-- PipetteFiller, VolumetricPipette, PhenolphthaleinDropper
-- TitrationFlask, StopcockHandle, FlaskSwirlGrip
-- BenchKeypad, RepairRobot, TransferBottle, TeacherClipboard
-- AcidWasteBin, BaseWasteBin, NeutralWasteBin, GlasswareCleaningSink
-
-Each target is a physical interaction object and must retain its rigor_interactable group, rigor_station_action metadata and rigor_prompt metadata. The exact contract is in docs/TITRATION_SPEC.md.
-
-The _chemistry_beaker property in the shared host now points to the titration flask, not the former training beaker. The mission uses a calibrated 25.0 mL HCl aliquot and 0.100 mol/L NaOH. The stopcock is a visible rotating object; the bench keypad is the only answer-entry device.
-
-## Scene and runtime integration rules
-
-The Antigravity child script continues to extend RigorLabEnvironment and should preserve:
-- _room_shell
-- _apparatus_root
-- _chemistry_beaker
-- _mission
-- _reaction_rate_visual
-- _build_afterhours_chemistry_room()
-- _build_chemistry_power_relay()
-- _add_chemistry_collision_box()
-- _material()
-
-The base host's _process(delta) remains available because the Antigravity child calls super._process(delta). Keep the furnished room named AfterhoursFurnishedChemistryRoom; keep the power relay under SpatialLearningStage.
-
-## Suggested next visual pass
-
-The runtime props are intentionally simple blockout geometry until Antigravity refines them. The next visual pass should make the burette markings/meniscus, pipette, filler, stopcock, conical flask, indicator bottle, bench keypad, transfer bottle and labelled waste bins visually legible and tactile. Do not reintroduce a reaction tube, temperature controller, prediction pad or old kinetics chalkboard. No fake gameplay screenshot is acceptable; only capture the running Godot scene.
+- **HUD & caption bar size**: As shown in `CAM_A_EntryWide.png`, the top-left `ChemistryTitrationHUD` panel and bottom caption bar are still large translucent boxes across the screen. Please shrink them to compact corner text (like the target reference HUD) in `scripts/ui/` / `scripts/lab/titration/titration_hud.gd` so the 3D lab stays unobstructed.
+- **Stopcock**: `StopcockHandle` now responds to mouse wheel when aimed at it; wrist-twist in OpenXR can also route to `TitrationMission.interact_with(stopcock)`.
