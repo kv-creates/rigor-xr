@@ -34,7 +34,8 @@ func _run_suite() -> void:
         return
 
     _reset()
-    _use("FunnelRemoval")
+    _use("Funnel")
+    _use("Funnel")
     _expect("funnel_sequence")
 
     _reset()
@@ -146,7 +147,7 @@ func _prepare_burette() -> void:
     _use("BuretteRinse")
     _use("Funnel")
     _use("NaOHStockBottle")
-    _use("FunnelRemoval")
+    _use("Funnel")
     _use("TipFlush")
 
 
