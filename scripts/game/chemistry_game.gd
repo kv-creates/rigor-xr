@@ -88,7 +88,6 @@ func _build_lab() -> void:
     if _hud != null:
         _hud.connect("prediction_locked", _on_prediction_locked)
         _hud.connect("run_requested", _on_hud_run_requested)
-        _hud.connect("mastery_completed", _on_mastery_completed)
 
 
 func _mount_sense_layer() -> void:
@@ -190,6 +189,31 @@ func _build_controller(tracker_name: StringName, node_name: String) -> XRControl
     controller.name = node_name
     controller.tracker = tracker_name
     controller.add_to_group("rigor_xr_controller_" + str(tracker_name))
+    controller.button_pressed.connect(_on_xr_button_pressed.bind(tracker_name))
+    var virtual_hand := Node3D.new()
+    virtual_hand.name = "RIGORVirtualHand"
+    var palm := MeshInstance3D.new()
+    var palm_mesh := SphereMesh.new()
+    palm_mesh.radius = 0.065
+    palm_mesh.height = 0.13
+    palm.mesh = palm_mesh
+    var glove := StandardMaterial3D.new()
+    glove.albedo_color = Color("#1765B6")
+    glove.roughness = 0.62
+    palm.material_override = glove
+    virtual_hand.add_child(palm)
+    var cuff := MeshInstance3D.new()
+    var cuff_mesh := CylinderMesh.new()
+    cuff_mesh.top_radius = 0.045
+    cuff_mesh.bottom_radius = 0.058
+    cuff_mesh.height = 0.18
+    cuff_mesh.radial_segments = 12
+    cuff.mesh = cuff_mesh
+    cuff.material_override = glove
+    cuff.rotation_degrees.x = 90.0
+    cuff.position.z = 0.105
+    virtual_hand.add_child(cuff)
+    controller.add_child(virtual_hand)
     _xr_origin.add_child(controller)
 
     var pointer := XRPointerScript.new()
@@ -197,6 +221,14 @@ func _build_controller(tracker_name: StringName, node_name: String) -> XRControl
     controller.add_child(pointer)
     pointer.call("configure", _xr_viewport, _xr_screen_body, XR_SCREEN_SIZE)
     return controller
+
+
+func _on_xr_button_pressed(action_name: StringName, hand: StringName) -> void:
+    if hand != &"right_hand":
+        return
+    if action_name in [&"menu_button", &"secondary_click", &"by_button"]:
+        if is_instance_valid(_system_menu):
+            _system_menu.call("toggle_pause")
 
 
 func _build_controller_tools(controller: XRController3D, is_right: bool) -> void:
@@ -249,6 +281,8 @@ func _enter_xr_mode() -> void:
     _xr_origin.global_transform = Transform3D(Basis.IDENTITY, PLAYER_START)
     _xr_screen.visible = true
     _lab.call("set_xr_mode", true, _xr_viewport)
+    if is_instance_valid(_system_menu) and _system_menu.get_parent() != _xr_viewport:
+        _system_menu.reparent(_xr_viewport, true)
     _xr_camera.current = true
     GameSignals.caption_requested.emit(&"xr_entered", "Headset mode active. Point at the floor to teleport; use the trigger to interact.", &"normal")
 
@@ -262,6 +296,8 @@ func _leave_xr_mode() -> void:
         _lab.global_transform = _pre_ar_lab_transform
         _lab.call("set_ar_visual_mode", false)
     _lab.call("set_xr_mode", false, _xr_viewport)
+    if is_instance_valid(_system_menu) and _system_menu.get_parent() != self:
+        _system_menu.reparent(self, true)
     _xr_session.stop(get_viewport())
     _xr_enabled = false
     _xr_screen.visible = false
@@ -319,7 +355,6 @@ func _on_mastery_completed(mission_id: StringName, score: float, evidence: Dicti
         _lab.call("set_wing_powered", mission_id, true)
         GameSignals.power_restored.emit(evidence.duplicate(true))
         GameSignals.caption_requested.emit(&"power_restored", "Chemistry Wing power restored. Your evidence is saved on this device.", &"important")
-        GameSignals.audio_cue_requested.emit(&"success", {"position": global_position, "volume_scale": 0.7})
     elif _hud != null:
         _hud.call("show_notice", "MASTERY COMPLETE  /  LOCAL SAVE COULD NOT BE WRITTEN")
 
