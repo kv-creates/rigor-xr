@@ -1,0 +1,31 @@
+name: Preserve legacy ten-world baseline
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag-legacy-ten-worlds:
+    name: Tag the pre-chemistry main revision
+    if: github.event.before != '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create legacy-ten-worlds tag once
+        env:
+          LEGACY_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin refs/tags/legacy-ten-worlds >/dev/null 2>&1; then
+            echo "legacy-ten-worlds already exists; leaving it unchanged."
+            exit 0
+          fi
+          git cat-file -e "${LEGACY_SHA}^{commit}"
+          git tag -a legacy-ten-worlds "${LEGACY_SHA}" -m "Preserve RIGOR XR ten-world baseline before chemistry-only pivot"
+          git push origin refs/tags/legacy-ten-worlds

@@ -1,0 +1,7 @@
+path,source,license,notes
+scripts/game/chemistry_game.gd,Original GPT-authored integration code,MIT,Project code; no third-party source incorporated
+scripts/game/chemistry_mission.gd,Original GPT-authored mission definition,MIT,Project code; references the existing mission resource type
+scripts/game/game_signals.gd,Original GPT-authored signal contract,MIT,Project code; typed event stubs
+scenes/main.tscn,Original GPT-authored Godot scene,MIT,Main scene integration
+tests/run_tests.gd,Original GPT-authored automated tests,MIT,Godot headless tests
+AGENTS.md,Original GPT-authored integration contract,MIT,Repository agent ownership and API contract
