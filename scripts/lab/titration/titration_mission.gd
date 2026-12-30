@@ -30,6 +30,7 @@ var _world: Dictionary = {}
 var _state: Dictionary = {}
 var _stopcock_position := 0
 var _notice_cooldown := 0.0
+var _funnel_motion: Tween
 
 
 func configure(lab: Node3D, hud: RigorTitrationHUD) -> void:
@@ -106,6 +107,9 @@ func _reset_all_state() -> void:
 
 
 func _reset_funnel_physical_state() -> void:
+    if is_instance_valid(_funnel_motion):
+        _funnel_motion.kill()
+    _funnel_motion = null
     var funnel := _world.get("funnel") as RigidBody3D
     if not is_instance_valid(funnel):
         return
@@ -270,6 +274,9 @@ func _set_funnel_inserted(inserted: bool) -> void:
     if not is_instance_valid(funnel):
         return
 
+    if is_instance_valid(_funnel_motion):
+        _funnel_motion.kill()
+    _funnel_motion = null
     funnel.linear_velocity = Vector3.ZERO
     funnel.angular_velocity = Vector3.ZERO
     funnel.freeze = true
@@ -278,11 +285,11 @@ func _set_funnel_inserted(inserted: bool) -> void:
     funnel.set_meta("rigor_prompt", "REMOVE FUNNEL FROM BURETTE" if inserted else "PLACE FUNNEL IN BURETTE")
 
     var target_position := Vector3(-0.78, 2.32, 0.12) if inserted else Vector3(-0.86, 0.98, 0.12)
-    var motion := create_tween()
-    motion.set_parallel(true)
-    motion.tween_property(funnel, "global_position", target_position, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-    motion.tween_property(funnel, "global_rotation", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-    motion.finished.connect(func() -> void:
+    _funnel_motion = create_tween()
+    _funnel_motion.set_parallel(true)
+    _funnel_motion.tween_property(funnel, "global_position", target_position, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+    _funnel_motion.tween_property(funnel, "global_rotation", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+    _funnel_motion.finished.connect(func() -> void:
         if not is_instance_valid(funnel):
             return
         funnel.freeze = inserted
