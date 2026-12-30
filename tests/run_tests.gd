@@ -153,6 +153,10 @@ func _test_world_prop_contract() -> void:
     _check(world.get_node_or_null("BenchKeypad") != null and world.get_node_or_null("RepairRobot") != null, "Bench keypad and offline repair robot are physical stations")
     _check(world.get_node_or_null("AcidWasteBin") != null and world.get_node_or_null("GlasswareCleaningSink") != null, "Waste and cleaning props are in the world")
     _check(refs.get("flask") is RigidBody3D and refs.get("burette_rig") is Node3D, "The titration vessel and burette assembly exist")
+    var flask := refs.get("flask") as RigidBody3D
+    _check(not flask.freeze and flask.gravity_scale > 0.0, "The titration flask participates in live rigid-body physics")
+    _check(flask.is_in_group("rigor_interactable") and flask.is_in_group("rigor_grabbable"), "The flask supports both E interaction and F physical pickup")
+    _check((flask.collision_mask & 1) == 1, "The flask collides with the laboratory's static environment")
     var separation_refs := SeparationWorldBuilder.build(world)
     _check(world.get_node_or_null("SeparatingFunnelStation") != null, "Optional liquid-liquid separation station mounts in the same lab")
     _check(world.get_node_or_null("SeparatingFunnelStation/SeparationStopcockHandle") != null and world.get_node_or_null("SeparatingFunnelStation/SeparationVentSafe") != null, "Separating funnel has a physical stopcock and safe vent target")
