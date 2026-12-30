@@ -143,11 +143,11 @@ func interact_with(target: Object) -> void:
 
 
 func _orient_funnel() -> void:
-    if not bool(_state.get("prediction_correct", false)):
-        _record_mistake("density_order_wrong", "LAYER PREDICTION REQUIRED", "The relative phase density has not been identified correctly.", "Predict that the less-dense vegetable oil forms the upper layer.")
-        return
     if not bool(_state.get("stopper_secured", false)):
         _record_mistake("invert_unstoppered", "STOPPER NOT SECURED", "The funnel was inverted before the stopper was secured.", "Seat the stopper before lifting and inverting the separating funnel.")
+        return
+    if not bool(_state.get("prediction_correct", false)):
+        _record_mistake("density_order_wrong", "LAYER PREDICTION REQUIRED", "The relative phase density has not been identified correctly.", "Predict that the less-dense vegetable oil forms the upper layer.")
         return
     if bool(_state.get("stopcock_open", false)):
         _record_mistake("invert_with_valve_open", "STOPCOCK OPEN", "The funnel cannot be inverted safely with the stopcock open.", "Close the stopcock before turning the funnel.")
