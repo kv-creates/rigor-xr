@@ -192,8 +192,8 @@ static func _station(parent: Node3D, node_name: String, action: String, prompt: 
         var rigid := RigidBody3D.new()
         rigid.mass = mass
         rigid.continuous_cd = true
-        rigid.linear_damp = 0.30
-        rigid.angular_damp = 1.65
+        rigid.linear_damp = 1.0
+        rigid.angular_damp = 3.0
         body = rigid
         body.collision_layer = 4
         body.collision_mask = 5
@@ -237,6 +237,11 @@ static func _station(parent: Node3D, node_name: String, action: String, prompt: 
         box.size = size
         collision.shape = box
     body.add_child(collision)
+    if body is RigidBody3D:
+        # Instruments are anchored at their authored bench positions until a learner
+        # deliberately picks them up. This prevents start-of-scene drift and falls.
+        (body as RigidBody3D).freeze = true
+        (body as RigidBody3D).sleeping = true
 
     var label := Label3D.new()
     label.text = node_name.replace("_", " ").to_upper()
