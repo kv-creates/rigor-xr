@@ -120,7 +120,7 @@ func _run() -> void:
     prop.global_position = Vector3(0.0, 1.0, player.global_position.z - 1.0)
     player.call("_grab_body", prop)
     player.call("_release_held_body", true)
-    _check(prop.linear_velocity.length() > 0.5, "G throw imparts momentum to a held prop")
+    _check(prop.linear_velocity.length() > 0.5 and prop.linear_velocity.length() < 4.0, "G throw imparts a bounded, mass-scaled impulse to a held prop")
 
     var drop_test := RigidBody3D.new()
     drop_test.name = "DropAndSettleProp"
