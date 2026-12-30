@@ -3,6 +3,12 @@ name: Preserve legacy ten-world baseline
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      legacy_sha:
+        description: Exact pre-chemistry baseline commit to tag
+        required: true
+        default: d0bdcb76395d3c061ccda0cac2a3892deecbd3ba
 
 permissions:
   contents: write
@@ -10,7 +16,6 @@ permissions:
 jobs:
   tag-legacy-ten-worlds:
     name: Tag the pre-chemistry main revision
-    if: github.event.before != '0000000000000000000000000000000000000000'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout complete Git history
@@ -19,13 +24,18 @@ jobs:
           fetch-depth: 0
       - name: Create legacy-ten-worlds tag once
         env:
-          LEGACY_SHA: ${{ github.event.before }}
+          LEGACY_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.legacy_sha || 'd0bdcb76395d3c061ccda0cac2a3892deecbd3ba' }}
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --tags origin refs/tags/legacy-ten-worlds >/dev/null 2>&1; then
-            echo "legacy-ten-worlds already exists; leaving it unchanged."
+            echo "legacy-ten-worlds already exists; verifying target."
+            EXISTING_SHA="$(git rev-parse 'refs/tags/legacy-ten-worlds^{commit}')"
+            test "$EXISTING_SHA" = "$LEGACY_SHA"
             exit 0
           fi
           git cat-file -e "${LEGACY_SHA}^{commit}"
           git tag -a legacy-ten-worlds "${LEGACY_SHA}" -m "Preserve RIGOR XR ten-world baseline before chemistry-only pivot"
           git push origin refs/tags/legacy-ten-worlds
+          test "$(git rev-parse 'refs/tags/legacy-ten-worlds^{commit}')" = "$LEGACY_SHA"
