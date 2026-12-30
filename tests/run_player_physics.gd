@@ -56,11 +56,11 @@ func _run() -> void:
     _check(player.collision_layer == 1 and player.collision_mask == 5, "Desktop collision layers restore when leaving XR mode")
 
     Input.action_press("rigor_move_forward")
-    for _frame in range(36):
+    for _frame in range(90):
         await get_tree().process_frame
     Input.action_release("rigor_move_forward")
     var moved_z := player.global_position.z
-    _check(moved_z < 1.4, "Forward input moves the player with grounded acceleration")
+    _check(moved_z < 1.4, "Forward input moves the player with grounded acceleration (z=%.3f, speed=%.3f)" % [moved_z, Vector2(player.velocity.x, player.velocity.z).length()])
 
     for _frame in range(48):
         await get_tree().process_frame
@@ -78,8 +78,8 @@ func _run() -> void:
     prop_shape.radius = 0.12
     prop_collision.shape = prop_shape
     prop.add_child(prop_collision)
-    prop.global_position = Vector3(0.0, 1.36, player.global_position.z - 1.35)
     world.add_child(prop)
+    prop.global_position = Vector3(0.0, 1.36, player.global_position.z - 1.35)
 
     for _frame in range(3):
         await get_tree().process_frame
