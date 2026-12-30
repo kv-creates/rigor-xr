@@ -31,6 +31,7 @@ var _tutorial_glow_meshes: Array[MeshInstance3D] = []
 var _tutorial_previous_overlays: Array[Material] = []
 var _tutorial_marker: Label3D
 var _tutorial_ring: MeshInstance3D
+var _tutorial_elapsed_s := 0.0
 
 
 func _ready() -> void:
@@ -63,10 +64,18 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _separation_mission.configure(_apparatus_root, _hud, self)
     set_xr_mode(xr_enabled, xr_ui_viewport)
     set_wing_powered(mission.mission_id, false)
+    # Ensure the first guided action is visible even when mission state initialisation
+    # happens before the imported apparatus hierarchy has finished mounting.
+    var first_target := _apparatus_root.get_node_or_null("SafetyGoggles") as Node3D
+    if is_instance_valid(first_target) and first_target.get_node_or_null("TutorialTargetMarker") == null:
+        set_tutorial_target("")
+        set_tutorial_target("SafetyGoggles")
 
 
-func _process(_delta: float) -> void:
-    pass
+func _process(delta: float) -> void:
+    _tutorial_elapsed_s += delta
+    if is_instance_valid(_tutorial_marker):
+        _tutorial_marker.position.y = 0.34 + sin(_tutorial_elapsed_s * 2.4) * 0.035
 
 
 func _remove_retired_kinetics_graphics() -> void:
@@ -300,9 +309,6 @@ func set_tutorial_target(target_name: String) -> void:
     _tutorial_marker.position = Vector3(0.0, 0.34, 0.0)
     target.add_child(_tutorial_marker)
 
-    var pulse := create_tween().set_loops()
-    pulse.tween_property(_tutorial_marker, "position:y", 0.40, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-    pulse.tween_property(_tutorial_marker, "position:y", 0.34, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _clear_tutorial_target() -> void:
