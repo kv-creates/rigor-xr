@@ -227,6 +227,8 @@ func set_xr_mode(enabled: bool, xr_ui_viewport: SubViewport = null) -> void:
         _external_camera.current = not enabled
     if not is_instance_valid(_hud):
         return
+    if _hud.has_method("set_experience_mode"):
+        _hud.call("set_experience_mode", enabled)
     if enabled and is_instance_valid(_xr_ui_viewport):
         _hud.reparent(_xr_ui_viewport)
         _hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
