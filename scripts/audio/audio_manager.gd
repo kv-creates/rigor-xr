@@ -113,10 +113,12 @@ func _on_lab_entered(mission_id: StringName) -> void:
 # ---------------------------------------------------------------------------
 
 func _ensure_buses() -> void:
-    for name in [BUS_MUSIC, BUS_SFX, BUS_AMBIENCE]:
-        if AudioServer.get_bus_index(name) < 0:
-            AudioServer.add_bus(name)
-            # Newly added buses route to Master by default.
+    for bus_name in [BUS_MUSIC, BUS_SFX, BUS_AMBIENCE]:
+        if AudioServer.get_bus_index(bus_name) < 0:
+            var new_index := AudioServer.get_bus_count()
+            AudioServer.add_bus(new_index)
+            AudioServer.set_bus_name(new_index, bus_name)
+            AudioServer.set_bus_send(new_index, BUS_MASTER)
 
 # ---------------------------------------------------------------------------
 # Volume controls (linear 0..1 -> dB)
@@ -245,8 +247,8 @@ func play_ambience_3d(name: String, global_position: Vector3) -> void:
     p.name = "Ambience_" + name
     p.bus = BUS_AMBIENCE
     p.stream = stream
-    p.global_position = global_position
     add_child(p)
+    p.global_position = global_position
     p.playing = true
     _ambience_players[name] = p
 
