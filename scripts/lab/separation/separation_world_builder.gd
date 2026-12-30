@@ -217,7 +217,7 @@ static func _build_controls(parent: Node3D) -> void:
     _station(parent, "SeparationSettle", "separation_settle_layers", "E  /  RETURN UPRIGHT AND ALLOW THE LAYERS TO SETTLE", Vector3(0.39, 0.91, 0.47), Color("#6199A2"), Vector3(0.35, 0.075, 0.22))
     _station(parent, "SeparationRemoveStopper", "separation_remove_stopper", "E  /  REMOVE THE STOPPER BEFORE DRAINING", Vector3(0.79, 0.91, 0.47), Color("#AA8A68"), Vector3(0.28, 0.075, 0.22))
     _station(parent, "SeparationAqueousReceiver", "separation_place_aqueous_receiver", "E  /  POSITION THE AQUEOUS RECEIVER UNDER THE TAP", Vector3(-0.78, 0.91, 0.70), Color("#367FAF"), Vector3(0.40, 0.075, 0.20))
-    _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN, WATCH THE INTERFACE, THEN CLOSE THE STOPCOCK", Vector3(-0.28, 0.91, 0.70), Color("#D5A658"), Vector3(0.42, 0.075, 0.20))
+    _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN, WATCH THE INTERFACE, THEN CLOSE THE STOPCOCK", Vector3(-0.10, 0.90, -0.22), Color("#D5A658"), Vector3(0.42, 0.075, 0.20))
     _station(parent, "SeparationTransferOil", "separation_transfer_upper_layer", "E  /  POUR THE UPPER OIL PHASE INTO ITS RECEIVER", Vector3(0.25, 0.91, 0.70), Color("#C28A3B"), Vector3(0.42, 0.075, 0.20))
     _station(parent, "SeparationRestart", "separation_restart", "E  /  RESET THIS STATION", Vector3(0.78, 0.91, 0.70), Color("#7B8790"), Vector3(0.30, 0.075, 0.20))
 
