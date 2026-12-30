@@ -226,7 +226,8 @@ func _sync_tutorial_guide() -> void:
         title = "Transfer the upper oil layer"
         instruction = "Keep the stopcock closed. Pour the remaining amber oil layer through the wide top opening into the separate oil receiver; do not use the tap."
         step = 10
-    _hud.call("set_tutorial_card", title, instruction, tip, float(step - 1) / float(total), "STATION B  /  STEP %02d" % step)
+    var progress := 1.0 if bool(_state.get("completed", false)) else float(step - 1) / float(total)
+    _hud.call("set_tutorial_card", title, instruction, tip, progress, "STATION B  /  STEP %02d" % step)
     if is_instance_valid(_lab) and _lab.has_method("set_tutorial_target"):
         _lab.call("set_tutorial_target", target)
 
