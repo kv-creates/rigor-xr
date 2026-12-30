@@ -102,11 +102,15 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     flask.name = "TitrationFlask"
     flask.position = Vector3(0.12, 0.94, 0.12)
     flask.mass = 0.42
-    flask.gravity_scale = 0.0
-    flask.freeze = true
+    flask.gravity_scale = 1.0
+    flask.linear_damp = 0.12
+    flask.angular_damp = 0.18
+    flask.continuous_cd = true
+    flask.freeze = false
     flask.collision_layer = 2
-    flask.collision_mask = 0
+    flask.collision_mask = 1
     flask.add_to_group("rigor_interactable")
+    flask.add_to_group("rigor_grabbable")
     flask.set_meta("rigor_station_action", "swirl_flask")
     flask.set_meta("rigor_prompt", "E  /  SWIRL THE TITRATION FLASK")
     parent.add_child(flask)
