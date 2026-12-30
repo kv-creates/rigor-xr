@@ -156,7 +156,8 @@ assets/
 shaders/                              Antigravity-owned glass and room shaders
 tests/
   run_tests.gd                        Chemistry unit and scene-contract tests
-  run_full_playthrough.gd             Correct world-object route, mistake routes and rejection gates
+  run_full_playthrough.gd             Correct world-object route and rejection gates
+  run_mistake_playthrough.gd           One isolated route for each recorded technique mistake
   capture_full_gameplay.gd            Runtime screenshot capture
 docs/
   TITRATION_SPEC.md                   Gameplay, signals, node and ownership contract
