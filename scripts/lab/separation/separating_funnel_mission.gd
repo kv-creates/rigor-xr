@@ -143,6 +143,9 @@ func interact_with(target: Object) -> void:
 
 
 func _orient_funnel() -> void:
+    if not bool(_state.get("prediction_correct", false)):
+        _record_mistake("density_order_wrong", "LAYER PREDICTION REQUIRED", "The relative phase density has not been identified correctly.", "Predict that the less-dense vegetable oil forms the upper layer.")
+        return
     if not bool(_state.get("stopper_secured", false)):
         _record_mistake("invert_unstoppered", "STOPPER NOT SECURED", "The funnel was inverted before the stopper was secured.", "Seat the stopper before lifting and inverting the separating funnel.")
         return
@@ -237,6 +240,9 @@ func _rotate_stopcock() -> void:
 
 
 func _transfer_upper_layer() -> void:
+    if bool(_state.get("interface_overrun", false)) or bool(_state.get("aqueous_receiver_contaminated", false)):
+        _record_mistake("upper_phase_contaminated", "LOWER RECEIVER CONTAMINATED", "Oil entered the aqueous receiver when the stopcock remained open at the interface.", "Reset the station and close the stopcock as soon as the boundary reaches the tap.")
+        return
     if not bool(_state.get("aqueous_collected", false)):
         _record_mistake("upper_before_lower", "PHASE ORDER", "The upper oil phase was transferred before the lower aqueous phase was separated.", "Drain and collect the denser lower aqueous layer first.")
         return
@@ -278,10 +284,13 @@ func _refresh_visuals() -> void:
     var stopper := _refs.get("stopper_visual") as MeshInstance3D
     var water := _refs.get("water_layer") as MeshInstance3D
     var oil := _refs.get("oil_layer") as MeshInstance3D
+    var funnel := _refs.get("funnel") as Node3D
     var valve := _refs.get("valve_visual") as MeshInstance3D
     var water_receiver := _refs.get("water_receiver") as Node3D
     var oil_receiver := _refs.get("oil_receiver") as Node3D
 
+    if is_instance_valid(funnel):
+        funnel.rotation.z = PI if bool(_state.get("inverted", false)) else 0.0
     if is_instance_valid(stopper):
         stopper.visible = not bool(_state.get("stopper_removed", false))
     if is_instance_valid(valve):
