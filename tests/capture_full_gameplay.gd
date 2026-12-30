@@ -73,7 +73,7 @@ func _capture_live_gameplay() -> void:
     _use(mission, apparatus, "MeniscusReader")
     _use(mission, apparatus, "WaterBottle")
     _use(mission, apparatus, "WaterQuestionMoles")
-    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "TitrationFlask")
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "StopcockHandle")
     mission.call("_deliver_titrant", 21.05)
