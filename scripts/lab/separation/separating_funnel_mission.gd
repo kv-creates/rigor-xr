@@ -148,8 +148,17 @@ func interact_with(target: Object) -> void:
 
 
 func activate_tutorial() -> void:
-    _tutorial_active = true
+    if is_instance_valid(_hud) and _hud.has_method("set_station_context"):
+        _hud.call("set_station_context", "RIGOR  /  STATION B — LIQUID SEPARATION", "Separate 55 mL of water and 45 mL of vegetable oil by density. Follow the Station B Field Guide.", false)
+    if not _tutorial_active:
+        _tutorial_active = true
+        if GameSignals:
+            GameSignals.caption_requested.emit(&"station_b_intro", "Station B. Separate vegetable oil from water using their different densities and a separating funnel.", &"important")
     _sync_tutorial_guide()
+
+
+func deactivate_tutorial() -> void:
+    _tutorial_active = false
 
 
 func _sync_tutorial_guide() -> void:

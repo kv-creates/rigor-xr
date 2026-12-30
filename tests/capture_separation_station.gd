@@ -36,11 +36,20 @@ func _capture_separation_station() -> void:
     var player := game.get_node_or_null("Player")
     _mission = lab.get_node_or_null("SeparationMission") if lab != null else null
     _apparatus = lab.get_node_or_null("ExperimentApparatus") if lab != null else null
-    if player == null or _mission == null or _apparatus == null:
+    var hud := lab.get("_hud") as Control if lab != null else null
+    var guide_step := hud.get("_tutorial_step") as Label if hud != null else null
+    var dashboard_title := hud.get("_title") as Label if hud != null else null
+    if player == null or _mission == null or _apparatus == null or guide_step == null or dashboard_title == null:
         push_error("Station B runtime objects were not mounted for screenshot capture.")
         quit(1)
         return
 
+    # The learner is now at Station B, so show Station B's guide rather than
+    # leaving Station A's initial goggles instruction on the screen.
+    _mission.call("activate_tutorial")
+    if not guide_step.text.contains("STATION B  /  STEP 01"):
+        _failed = true
+        push_error("Station B screenshot guide did not switch to the Station B first step: " + guide_step.text)
     player.call("place_at", Vector3(3.62, 0.0, -4.45), Vector3(0.0, 0.0, 1.0))
     player.call("begin_first_person")
     await _capture("05-separating-funnel-station.png")

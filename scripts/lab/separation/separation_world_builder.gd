@@ -255,10 +255,10 @@ static func _build_controls(parent: Node3D) -> void:
 static func _build_signage(parent: Node3D) -> void:
     var label := Label3D.new()
     label.name = "SeparationStationTitle"
-    label.text = "STATION B  /  LIQUID–LIQUID SEPARATION\nWATER  +  VEGETABLE OIL"
-    label.font_size = 25
-    label.pixel_size = 0.004
-    label.position = Vector3(0.0, 1.93, -0.46)
+    label.text = "STATION B  /  LIQUID SEPARATION\nWATER  +  VEGETABLE OIL"
+    label.font_size = 17
+    label.pixel_size = 0.003
+    label.position = Vector3(0.0, 1.75, -0.46)
     label.rotation.y = PI
     label.modulate = Color("#D9EEF3")
     parent.add_child(label)
@@ -266,9 +266,9 @@ static func _build_signage(parent: Node3D) -> void:
     var hint := Label3D.new()
     hint.name = "SeparationDensityLabel"
     hint.text = "ρ WATER  0.998 g/mL   /   ρ OIL  0.910 g/mL"
-    hint.font_size = 16
-    hint.pixel_size = 0.0035
-    hint.position = Vector3(0.0, 1.72, -0.46)
+    hint.font_size = 11
+    hint.pixel_size = 0.0027
+    hint.position = Vector3(0.0, 1.57, -0.46)
     hint.rotation.y = PI
     hint.modulate = Color("#B8D5E0")
     parent.add_child(hint)

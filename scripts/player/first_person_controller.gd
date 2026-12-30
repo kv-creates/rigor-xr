@@ -359,20 +359,24 @@ func _release_held_body(throw: bool) -> void:
     body.can_sleep = _held_original_can_sleep
     body.collision_layer = _held_collision_layer
     body.collision_mask = _held_collision_mask
-    body.freeze = _held_original_freeze
-    if not body.freeze:
-        body.sleeping = false
+
+    # A parked instrument is frozen only while resting on its authored bench spot.
+    # Once picked up, release must return it to live physics; restoring its old
+    # frozen flag here would suspend it in mid-air at the hand socket.
+    body.freeze = false
+    body.sleeping = false
 
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    if body.freeze:
-        body.linear_velocity = Vector3.ZERO
-        body.angular_velocity = Vector3.ZERO
-    elif throw:
+    if throw:
         var launch_direction := -_camera.global_basis.z
         # A deliberate, predictable toss; it does not inherit spring momentum.
         body.linear_velocity = launch_direction * 2.8 + Vector3.UP * 0.45
         body.angular_velocity = body.angular_velocity.limit_length(1.8)
+    elif _held_original_freeze:
+        # A previously parked tool starts falling cleanly from the release point.
+        body.linear_velocity = Vector3.ZERO
+        body.angular_velocity = Vector3.ZERO
     else:
         # Let go cleanly instead of preserving an accidental spring launch.
         body.linear_velocity = body.linear_velocity.limit_length(0.75)
