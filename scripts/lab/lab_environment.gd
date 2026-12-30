@@ -26,6 +26,12 @@ var _chemistry_power_led: MeshInstance3D
 var _chemistry_power_label: Label3D
 var _chemistry_powered := false
 var _reaction_rate_visual := 0.0
+var _tutorial_target_path := ""
+var _tutorial_glow_meshes: Array[MeshInstance3D] = []
+var _tutorial_previous_overlays: Array[Material] = []
+var _tutorial_marker: Label3D
+var _tutorial_ring: MeshInstance3D
+var _tutorial_elapsed_s := 0.0
 
 
 func _ready() -> void:
@@ -55,13 +61,21 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _build_afterhours_chemistry_room()
     _remove_retired_kinetics_graphics()
     _titration_mission.configure(self, _hud)
-    _separation_mission.configure(_apparatus_root, _hud)
+    _separation_mission.configure(_apparatus_root, _hud, self)
     set_xr_mode(xr_enabled, xr_ui_viewport)
     set_wing_powered(mission.mission_id, false)
+    # Ensure the first guided action is visible even when mission state initialisation
+    # happens before the imported apparatus hierarchy has finished mounting.
+    var first_target := _apparatus_root.get_node_or_null("SafetyGoggles") as Node3D
+    if is_instance_valid(first_target) and first_target.get_node_or_null("TutorialTargetMarker") == null:
+        set_tutorial_target("")
+        set_tutorial_target("SafetyGoggles")
 
 
-func _process(_delta: float) -> void:
-    pass
+func _process(delta: float) -> void:
+    _tutorial_elapsed_s += delta
+    if is_instance_valid(_tutorial_marker):
+        _tutorial_marker.position.y = 0.34 + sin(_tutorial_elapsed_s * 2.4) * 0.035
 
 
 func _remove_retired_kinetics_graphics() -> void:
@@ -176,6 +190,9 @@ func get_interaction_prompt(target: Object) -> String:
     if not (target is Node):
         return ""
     var node := target as Node
+    var station_action := str(node.get_meta("rigor_station_action", ""))
+    if station_action.begins_with("separation_") and is_instance_valid(_separation_mission):
+        _separation_mission.call("activate_tutorial")
     var description := str(node.get_meta("rigor_prompt", "LAB OBJECT")).strip_edges()
     description = description.trim_prefix("E  /  ").trim_prefix("E / ").trim_prefix("USE  /  ")
     var use_hint := "TRIGGER  USE" if _xr_enabled else "E  USE"
@@ -227,6 +244,87 @@ func set_ar_visual_mode(enabled: bool) -> void:
 
 func _on_mission_mastery_completed(mission_id: StringName, score: float, evidence: Dictionary) -> void:
     mastery_completed.emit(mission_id, score, evidence.duplicate(true))
+
+
+func set_tutorial_target(target_name: String) -> void:
+    if target_name == _tutorial_target_path and is_instance_valid(_tutorial_marker):
+        return
+    _clear_tutorial_target()
+    if target_name.is_empty() or not is_instance_valid(_apparatus_root):
+        return
+    var target := _apparatus_root.get_node_or_null(NodePath(target_name)) as Node3D
+    if not is_instance_valid(target):
+        return
+    _tutorial_target_path = target_name
+
+    var glow := StandardMaterial3D.new()
+    glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glow.albedo_color = Color(0.22, 1.0, 0.78, 0.18)
+    glow.emission_enabled = true
+    glow.emission = Color(0.12, 0.95, 0.72)
+    glow.emission_energy_multiplier = 1.35
+    glow.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+
+    var stack: Array[Node] = [target]
+    while not stack.is_empty():
+        var current: Node = stack.pop_back()
+        for child in current.get_children():
+            stack.append(child)
+        if current is MeshInstance3D:
+            var mesh := current as MeshInstance3D
+            if mesh.visible and not String(mesh.name).begins_with("Tutorial"):
+                _tutorial_glow_meshes.append(mesh)
+                _tutorial_previous_overlays.append(mesh.material_overlay)
+                mesh.material_overlay = glow
+
+    _tutorial_ring = MeshInstance3D.new()
+    _tutorial_ring.name = "TutorialTargetRing"
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.105
+    ring_mesh.outer_radius = 0.125
+    ring_mesh.rings = 8
+    ring_mesh.ring_segments = 32
+    _tutorial_ring.mesh = ring_mesh
+    _tutorial_ring.rotation_degrees.x = 90.0
+    _tutorial_ring.position = Vector3(0.0, 0.025, 0.0)
+    var ring_material := StandardMaterial3D.new()
+    ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ring_material.albedo_color = Color(0.22, 0.98, 0.76, 0.92)
+    ring_material.emission_enabled = true
+    ring_material.emission = Color(0.12, 0.95, 0.72)
+    ring_material.emission_energy_multiplier = 1.8
+    _tutorial_ring.material_override = ring_material
+    target.add_child(_tutorial_ring)
+
+    _tutorial_marker = Label3D.new()
+    _tutorial_marker.name = "TutorialTargetMarker"
+    _tutorial_marker.text = "↑  NEXT STEP"
+    _tutorial_marker.font_size = 34
+    _tutorial_marker.pixel_size = 0.0032
+    _tutorial_marker.outline_size = 8
+    _tutorial_marker.outline_modulate = Color(0.015, 0.04, 0.055, 0.95)
+    _tutorial_marker.modulate = Color("#9AF5DF")
+    _tutorial_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    _tutorial_marker.position = Vector3(0.0, 0.34, 0.0)
+    target.add_child(_tutorial_marker)
+
+
+
+func _clear_tutorial_target() -> void:
+    for index in range(_tutorial_glow_meshes.size()):
+        var mesh := _tutorial_glow_meshes[index]
+        if is_instance_valid(mesh):
+            mesh.material_overlay = _tutorial_previous_overlays[index]
+    _tutorial_glow_meshes.clear()
+    _tutorial_previous_overlays.clear()
+    if is_instance_valid(_tutorial_marker):
+        _tutorial_marker.queue_free()
+    if is_instance_valid(_tutorial_ring):
+        _tutorial_ring.queue_free()
+    _tutorial_marker = null
+    _tutorial_ring = null
+    _tutorial_target_path = ""
 
 
 func _add_chemistry_collision_box(parent: StaticBody3D, node_name: String, size: Vector3, position: Vector3) -> void:

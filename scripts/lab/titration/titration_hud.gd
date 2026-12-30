@@ -62,6 +62,12 @@ var _notice_panel: PanelContainer
 var _notice_time := 0.0
 var _crosshair: CircularCrosshair
 var _goggles_overlay: GogglesWornOverlay
+var _tutorial_panel: PanelContainer
+var _tutorial_step: Label
+var _tutorial_progress: ProgressBar
+var _tutorial_heading: Label
+var _tutorial_body: Label
+var _tutorial_tip: Label
 
 
 func _ready() -> void:
@@ -164,6 +170,77 @@ func _ready() -> void:
     _goggles_overlay = GogglesWornOverlay.new()
     add_child(_goggles_overlay)
 
+    _tutorial_panel = PanelContainer.new()
+    _tutorial_panel.name = "FieldGuideCard"
+    _tutorial_panel.anchor_left = 0.665
+    _tutorial_panel.anchor_top = 0.035
+    _tutorial_panel.anchor_right = 0.985
+    _tutorial_panel.anchor_bottom = 0.245
+    _tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var guide_style := StyleBoxFlat.new()
+    guide_style.bg_color = Color(0.025, 0.055, 0.078, 0.88)
+    guide_style.border_color = Color(0.28, 0.86, 0.77, 0.72)
+    guide_style.set_border_width_all(1)
+    guide_style.border_width_left = 3
+    guide_style.set_corner_radius_all(12)
+    guide_style.content_margin_left = 14
+    guide_style.content_margin_right = 14
+    guide_style.content_margin_top = 10
+    guide_style.content_margin_bottom = 10
+    _tutorial_panel.add_theme_stylebox_override("panel", guide_style)
+    add_child(_tutorial_panel)
+
+    var guide_column := VBoxContainer.new()
+    guide_column.add_theme_constant_override("separation", 5)
+    _tutorial_panel.add_child(guide_column)
+
+    var guide_header := HBoxContainer.new()
+    guide_header.add_theme_constant_override("separation", 8)
+    guide_column.add_child(guide_header)
+
+    _tutorial_step = Label.new()
+    _tutorial_step.text = "FIELD GUIDE  /  STEP 01"
+    _tutorial_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _tutorial_step.add_theme_font_size_override("font_size", 10)
+    _tutorial_step.add_theme_color_override("font_color", Color("#83DCCB"))
+    guide_header.add_child(_tutorial_step)
+
+    _tutorial_progress = ProgressBar.new()
+    _tutorial_progress.custom_minimum_size = Vector2(92, 7)
+    _tutorial_progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    _tutorial_progress.min_value = 0.0
+    _tutorial_progress.max_value = 100.0
+    _tutorial_progress.show_percentage = false
+    var progress_bg := StyleBoxFlat.new()
+    progress_bg.bg_color = Color(0.16, 0.23, 0.28, 0.95)
+    progress_bg.set_corner_radius_all(4)
+    var progress_fill := StyleBoxFlat.new()
+    progress_fill.bg_color = Color("#55D7BE")
+    progress_fill.set_corner_radius_all(4)
+    _tutorial_progress.add_theme_stylebox_override("background", progress_bg)
+    _tutorial_progress.add_theme_stylebox_override("fill", progress_fill)
+    guide_header.add_child(_tutorial_progress)
+
+    _tutorial_heading = Label.new()
+    _tutorial_heading.text = "Start with eye protection"
+    _tutorial_heading.add_theme_font_size_override("font_size", 17)
+    _tutorial_heading.add_theme_color_override("font_color", Color("#F3F8FA"))
+    guide_column.add_child(_tutorial_heading)
+
+    _tutorial_body = Label.new()
+    _tutorial_body.text = "Look for the highlighted goggles on the preparation bench, then use them."
+    _tutorial_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _tutorial_body.add_theme_font_size_override("font_size", 12)
+    _tutorial_body.add_theme_color_override("font_color", Color("#D3E3E8"))
+    guide_column.add_child(_tutorial_body)
+
+    _tutorial_tip = Label.new()
+    _tutorial_tip.text = "Windows: E / click     ·     OpenXR: controller trigger"
+    _tutorial_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _tutorial_tip.add_theme_font_size_override("font_size", 10)
+    _tutorial_tip.add_theme_color_override("font_color", Color("#8BA9B5"))
+    guide_column.add_child(_tutorial_tip)
+
 
 func set_objective(message: String) -> void:
     if is_instance_valid(_objective):
@@ -183,6 +260,18 @@ func set_interactable_hovered(hovered: bool) -> void:
 func set_crosshair_visible(is_visible: bool) -> void:
     if is_instance_valid(_crosshair):
         _crosshair.visible = is_visible
+
+
+
+func set_tutorial_card(title: String, instruction: String, tip: String = "", progress: float = 0.0, step_label: String = "FIELD GUIDE") -> void:
+    if not is_instance_valid(_tutorial_panel):
+        return
+    _tutorial_step.text = step_label
+    _tutorial_heading.text = title
+    _tutorial_body.text = instruction
+    _tutorial_tip.text = tip
+    _tutorial_progress.value = clampf(progress * 100.0, 0.0, 100.0)
+    _tutorial_panel.visible = not title.is_empty() and not instruction.is_empty()
 
 
 func set_goggles_worn(worn: bool) -> void:

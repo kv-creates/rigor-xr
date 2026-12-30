@@ -344,40 +344,39 @@ static func _enhance_stopcock(apparatus: Node3D) -> void:
 
 
 static func _enhance_station_props(apparatus: Node3D) -> void:
+	# Real instrument silhouettes replace the old blockout cubes and cylinders.
 	_replace_prop_box(apparatus, "SafetyGoggles", _goggles_mesh(), _std_mat(Color(0.18, 0.62, 0.88, 0.72), 0.12, 0.05))
 	_replace_prop_box(apparatus, "LabGloves", _box_mesh(Vector3(0.26, 0.10, 0.16)), _std_mat(Color(0.16, 0.64, 0.68), 0.42, 0.0))
 	_mount_glb_pickup(apparatus, "SafetyGoggles", SAFETY_GLASSES_SCENE, "SafetyGlassesGLB", Vector3(1.65, 1.65, 1.65), Vector3(0.0, -0.08, 0.0), Vector3(0.0, 180.0, 0.0))
 	_mount_glb_pickup(apparatus, "LabGloves", RUBBER_GLOVES_PAIR_SCENE, "LabGlovesGLB", Vector3(1.05, 1.05, 1.05), Vector3(0.0, -0.08, 0.0), Vector3(0.0, 90.0, 0.0))
-	_replace_prop_box(apparatus, "Funnel", _cone_mesh(0.095, 0.014, 0.18), _glass_material(0.22))
-	_replace_prop_box(apparatus, "NaOHStockBottle", _cyl_mesh(0.085, 0.28), _std_mat(Color(0.88, 0.92, 0.96, 0.85), 0.18, 0.0))
-	_add_label_quad(apparatus, "NaOHStockBottle", TEX_NAOH_LABEL, Vector2(0.14, 0.09), Vector3(0.0, 0.0, 0.088))
-	_replace_prop_box(apparatus, "PhenolphthaleinDropper", _cyl_mesh(0.048, 0.18), _std_mat(Color(0.42, 0.20, 0.08, 0.92), 0.16, 0.0))
-	_add_label_quad(apparatus, "PhenolphthaleinDropper", TEX_PHENOL_LABEL, Vector2(0.09, 0.06), Vector3(0.0, 0.0, 0.050))
-	_replace_prop_box(apparatus, "VolumetricPipette", _cyl_mesh(0.014, 0.46), _glass_material(0.24))
-	_replace_prop_box(apparatus, "PipetteFiller", _sphere_mesh(0.065), _std_mat(Color(0.84, 0.22, 0.24), 0.46, 0.0))
-	_replace_prop_box(apparatus, "WaterBottle", _cyl_mesh(0.062, 0.24), _std_mat(Color(0.86, 0.92, 0.96, 0.84), 0.34, 0.0))
-	_replace_prop_box(apparatus, "TransferBottle", _cyl_mesh(0.075, 0.24), _std_mat(Color(0.48, 0.26, 0.08, 0.92), 0.18, 0.0))
-	_add_label_quad(apparatus, "TransferBottle", TEX_TRANSFER_LABEL, Vector2(0.13, 0.085), Vector3(0.0, 0.0, 0.078))
+
+	_replace_prop_box(apparatus, "Funnel", _funnel_mesh(), _glass_material(0.20))
+	_replace_prop_box(apparatus, "NaOHStockBottle", _bottle_mesh(0.30, 0.070, 0.024), _std_mat(Color(0.86, 0.93, 0.98, 0.72), 0.18, 0.02))
+	_add_label_quad(apparatus, "NaOHStockBottle", TEX_NAOH_LABEL, Vector2(0.12, 0.085), Vector3(0.0, 0.0, 0.071))
+	_replace_prop_box(apparatus, "PhenolphthaleinDropper", _dropper_mesh(), _std_mat(Color(0.47, 0.24, 0.13, 0.96), 0.20, 0.01))
+	_add_label_quad(apparatus, "PhenolphthaleinDropper", TEX_PHENOL_LABEL, Vector2(0.075, 0.052), Vector3(0.0, 0.0, 0.045))
+	_replace_prop_box(apparatus, "VolumetricPipette", _volumetric_pipette_mesh(), _glass_material(0.18))
+	_replace_prop_box(apparatus, "PipetteFiller", _pipette_filler_mesh(), _std_mat(Color(0.82, 0.18, 0.22), 0.38, 0.04))
+	_replace_prop_box(apparatus, "WaterBottle", _bottle_mesh(0.25, 0.060, 0.020), _std_mat(Color(0.78, 0.91, 0.98, 0.70), 0.20, 0.01))
+	_replace_prop_box(apparatus, "TransferBottle", _bottle_mesh(0.25, 0.068, 0.023), _std_mat(Color(0.42, 0.22, 0.11, 0.96), 0.20, 0.02))
+	_add_label_quad(apparatus, "TransferBottle", TEX_TRANSFER_LABEL, Vector2(0.12, 0.078), Vector3(0.0, 0.0, 0.069))
 	_replace_prop_box(apparatus, "TeacherClipboard", _box_mesh(Vector3(0.28, 0.022, 0.34)), _std_mat(Color(0.18, 0.22, 0.28), 0.50, 0.0))
 	_add_label_quad(apparatus, "TeacherClipboard", TEX_NOTEPAD, Vector2(0.24, 0.30), Vector3(0.0, 0.0115, 0.0), Vector3(-90.0, 0.0, 0.0))
 
-	# Subtle collars/rings for helper zones so they never occlude the burette or flask
-	_replace_prop_box(apparatus, "MeniscusReader", _torus_mesh(0.064, 0.072), _std_mat(Color(0.95, 0.80, 0.32, 0.55), 0.25, 0.1))
-	_replace_prop_box(apparatus, "FunnelRemoval", _torus_mesh(0.060, 0.068), _std_mat(Color(0.60, 0.86, 0.92, 0.35), 0.25, 0.0))
-	_replace_prop_box(apparatus, "TipFlush", _torus_mesh(0.025, 0.036), _std_mat(Color(0.45, 0.82, 0.92, 0.45), 0.25, 0.0))
-	_replace_prop_box(apparatus, "FlaskSwirlGrip", _torus_mesh(0.115, 0.125), _std_mat(Color(0.84, 0.58, 0.82, 0.35), 0.30, 0.0))
-	_replace_prop_box(apparatus, "BuretteRinse", _cyl_mesh(0.068, 0.16), _glass_material(0.20))
-	_replace_prop_box(apparatus, "FlaskRinseTap", _cyl_mesh(0.045, 0.18), _std_mat(Color(0.76, 0.80, 0.84), 0.20, 0.80))
-	_replace_prop_box(apparatus, "PrepareNextTrial", _cyl_mesh(0.068, 0.16), _glass_material(0.18))
-	_replace_prop_box(apparatus, "RepairRobot", _cyl_mesh(0.16, 0.46), _std_mat(Color(0.42, 0.62, 0.72), 0.34, 0.25))
+	# Procedural step targets are interaction volumes, not extra pieces of equipment.
+	# The field-guide card and its in-world marker identify the one that matters now.
+	for helper_name in ["MeniscusReader", "TipFlush", "BuretteRinse", "FlaskRinseTap", "PrepareNextTrial"]:
+		_hide_world_prop(apparatus, helper_name)
+	_style_question_card(apparatus, "WaterQuestionMoles", "CORRECT  /  MOLES UNCHANGED", Color("#43B99A"))
+	_style_question_card(apparatus, "WaterQuestionVolume", "NOT QUITE  /  WATER NEUTRALISED ACID", Color("#C66E79"))
+	_build_patch_robot(apparatus)
 
-	# Labelled waste bins (grounded visually to floor Y=0 from node Y=0.55)
 	_enhance_waste_bin(apparatus, "AcidWasteBin", Color(0.82, 0.46, 0.18), TEX_ACID_LABEL)
 	_enhance_waste_bin(apparatus, "BaseWasteBin", Color(0.22, 0.52, 0.78), TEX_BASE_LABEL)
 	_enhance_waste_bin(apparatus, "NeutralWasteBin", Color(0.22, 0.64, 0.44), TEX_NEUTRAL_LABEL)
-	_replace_prop_box(apparatus, "GlasswareCleaningSink", _box_mesh(Vector3(0.48, 0.28, 0.40)), _std_mat(Color(0.70, 0.74, 0.78), 0.30, 0.45))
+	_build_sink_visual(apparatus)
 
-	# Add a grounded stainless prep cart under SafetyGoggles / LabGloves / BuretteRinse so nothing floats
+	# A narrow prep cart grounds the safety equipment and keeps the bench layout legible.
 	if apparatus.get_node_or_null("PPEPrepCart") == null:
 		var cart := Node3D.new()
 		cart.name = "PPEPrepCart"
@@ -397,31 +396,198 @@ static func _enhance_station_props(apparatus: Node3D) -> void:
 				leg.material_override = leg_mat
 				cart.add_child(leg)
 
-	# Grounded sink stand under GlasswareCleaningSink
-	var sink_n := apparatus.get_node_or_null("GlasswareCleaningSink") as Node3D
-	if sink_n != null and sink_n.get_node_or_null("SinkPedestal") == null:
-		var ped := MeshInstance3D.new()
-		ped.name = "SinkPedestal"
-		ped.mesh = _box_mesh(Vector3(0.46, 0.46, 0.38))
-		ped.position = Vector3(0.0, -0.37, 0.0)
-		ped.material_override = _std_mat(Color(0.52, 0.56, 0.60), 0.48, 0.10)
-		sink_n.add_child(ped)
+
+static func _hide_world_prop(apparatus: Node3D, node_name: String) -> void:
+	var node := apparatus.get_node_or_null(node_name)
+	if node == null:
+		return
+	var visual := node.get_node_or_null("WorldProp") as MeshInstance3D
+	if visual != null:
+		visual.visible = false
+
+
+static func _style_question_card(apparatus: Node3D, node_name: String, caption: String, tint: Color) -> void:
+	var node := apparatus.get_node_or_null(node_name) as Node3D
+	if node == null:
+		return
+	var visual := node.get_node_or_null("WorldProp") as MeshInstance3D
+	if visual != null:
+		visual.mesh = _box_mesh(Vector3(0.48, 0.018, 0.23))
+		visual.position.y = -0.065
+		visual.material_override = _std_mat(Color(tint.r, tint.g, tint.b, 0.94), 0.36, 0.12)
+	if node.get_node_or_null("QuestionCardLabel") == null:
+		var label := Label3D.new()
+		label.name = "QuestionCardLabel"
+		label.text = caption
+		label.font_size = 15
+		label.pixel_size = 0.0028
+		label.outline_size = 4
+		label.outline_modulate = Color(0.015, 0.035, 0.045, 0.95)
+		label.modulate = Color("#F5FBFC")
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.rotation_degrees.x = 90.0
+		label.position = Vector3(0.0, -0.052, 0.0)
+		node.add_child(label)
+
+
+static func _build_patch_robot(apparatus: Node3D) -> void:
+	var robot := apparatus.get_node_or_null("RepairRobot") as Node3D
+	if robot == null or robot.get_node_or_null("PatchFace") != null:
+		return
+	var body := robot.get_node_or_null("WorldProp") as MeshInstance3D
+	if body != null:
+		var shell := CapsuleMesh.new()
+		shell.radius = 0.13
+		shell.height = 0.38
+		body.mesh = shell
+		body.position.y = 0.02
+		body.material_override = _std_mat(Color("#5E8D9C"), 0.34, 0.16)
+	var face := MeshInstance3D.new()
+	face.name = "PatchFace"
+	face.mesh = _box_mesh(Vector3(0.16, 0.105, 0.018))
+	face.position = Vector3(0.0, 0.065, -0.118)
+	face.material_override = _std_mat(Color("#102B3A"), 0.24, 0.12)
+	robot.add_child(face)
+	var label := Label3D.new()
+	label.name = "PatchLabel"
+	label.text = "PATCH"
+	label.font_size = 18
+	label.pixel_size = 0.003
+	label.position = Vector3(0.0, 0.065, -0.132)
+	label.modulate = Color("#A6F0DD")
+	label.outline_size = 4
+	label.outline_modulate = Color("#09202C")
+	robot.add_child(label)
+	for x in [-0.045, 0.045]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.012
+		eye_mesh.height = 0.024
+		eye.mesh = eye_mesh
+		eye.position = Vector3(x, 0.155, -0.025)
+		eye.material_override = _std_mat(Color("#B4F7E5"), 0.18, 0.75)
+		robot.add_child(eye)
+	var antenna_tip := MeshInstance3D.new()
+	var antenna_mesh := SphereMesh.new()
+	antenna_mesh.radius = 0.018
+	antenna_mesh.height = 0.036
+	antenna_tip.mesh = antenna_mesh
+	antenna_tip.position = Vector3(0.0, 0.245, 0.0)
+	antenna_tip.material_override = _std_mat(Color("#F0C978"), 0.28, 0.42)
+	robot.add_child(antenna_tip)
+
+
+static func _build_sink_visual(apparatus: Node3D) -> void:
+	var sink := apparatus.get_node_or_null("GlasswareCleaningSink") as Node3D
+	if sink == null:
+		return
+	_hide_world_prop(apparatus, "GlasswareCleaningSink")
+	if sink.get_node_or_null("SinkWorktop") != null:
+		return
+	var top := MeshInstance3D.new()
+	top.name = "SinkWorktop"
+	top.mesh = _box_mesh(Vector3(0.62, 0.055, 0.50))
+	top.position = Vector3(0.0, -0.04, 0.0)
+	top.material_override = _std_mat(Color("#91A0A9"), 0.30, 0.12)
+	sink.add_child(top)
+	var basin := MeshInstance3D.new()
+	basin.name = "SinkBasin"
+	basin.mesh = _box_mesh(Vector3(0.38, 0.022, 0.28))
+	basin.position = Vector3(0.0, -0.007, 0.0)
+	basin.material_override = _std_mat(Color("#243B49"), 0.26, 0.04)
+	sink.add_child(basin)
+	var pedestal := MeshInstance3D.new()
+	pedestal.name = "SinkPedestal"
+	pedestal.mesh = _box_mesh(Vector3(0.46, 0.46, 0.38))
+	pedestal.position = Vector3(0.0, -0.30, 0.0)
+	pedestal.material_override = _std_mat(Color(0.52, 0.56, 0.60), 0.48, 0.10)
+	sink.add_child(pedestal)
+
+
+static func _bottle_mesh(height: float, body_radius: float, neck_radius: float) -> ArrayMesh:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(body_radius * 0.90, 0.0),
+		Vector2(body_radius, height * 0.06), Vector2(body_radius, height * 0.57),
+		Vector2(body_radius * 0.92, height * 0.69), Vector2(neck_radius * 1.18, height * 0.82),
+		Vector2(neck_radius, height * 0.84), Vector2(neck_radius, height * 0.96),
+		Vector2(neck_radius * 1.32, height * 0.97), Vector2(neck_radius * 1.32, height),
+		Vector2(0.0, height)
+	]
+	return _lathe_mesh(profile, 40)
+
+
+static func _funnel_mesh() -> ArrayMesh:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(0.010, 0.0), Vector2(0.012, 0.075),
+		Vector2(0.088, 0.205), Vector2(0.108, 0.222), Vector2(0.108, 0.238),
+		Vector2(0.095, 0.238), Vector2(0.0, 0.238)
+	]
+	return _lathe_mesh(profile, 40)
+
+
+static func _dropper_mesh() -> ArrayMesh:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(0.032, 0.0), Vector2(0.042, 0.018),
+		Vector2(0.042, 0.105), Vector2(0.037, 0.125), Vector2(0.020, 0.14),
+		Vector2(0.014, 0.155), Vector2(0.014, 0.175), Vector2(0.0, 0.18)
+	]
+	return _lathe_mesh(profile, 32)
+
+
+static func _volumetric_pipette_mesh() -> ArrayMesh:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(0.0035, 0.0), Vector2(0.005, 0.085),
+		Vector2(0.009, 0.15), Vector2(0.032, 0.195), Vector2(0.036, 0.245),
+		Vector2(0.032, 0.295), Vector2(0.009, 0.34), Vector2(0.005, 0.385),
+		Vector2(0.005, 0.46), Vector2(0.0, 0.46)
+	]
+	return _lathe_mesh(profile, 28)
+
+
+static func _pipette_filler_mesh() -> ArrayMesh:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(0.018, 0.0), Vector2(0.041, 0.025),
+		Vector2(0.060, 0.072), Vector2(0.058, 0.125), Vector2(0.040, 0.17),
+		Vector2(0.018, 0.195), Vector2(0.012, 0.20), Vector2(0.0, 0.20)
+	]
+	return _lathe_mesh(profile, 32)
+
+
+static func _lathe_mesh(profile: Array[Vector2], segments: int = 32) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(profile.size() - 1):
+		var lower := profile[i]
+		var upper := profile[i + 1]
+		for segment in range(segments):
+			var a0 := TAU * float(segment) / float(segments)
+			var a1 := TAU * float(segment + 1) / float(segments)
+			var p00 := Vector3(lower.x * cos(a0), lower.y, lower.x * sin(a0))
+			var p10 := Vector3(upper.x * cos(a0), upper.y, upper.x * sin(a0))
+			var p01 := Vector3(lower.x * cos(a1), lower.y, lower.x * sin(a1))
+			var p11 := Vector3(upper.x * cos(a1), upper.y, upper.x * sin(a1))
+			surface.add_vertex(p00)
+			surface.add_vertex(p10)
+			surface.add_vertex(p01)
+			surface.add_vertex(p01)
+			surface.add_vertex(p10)
+			surface.add_vertex(p11)
+	surface.generate_normals()
+	return surface.commit()
 
 
 static func _enhance_waste_bin(apparatus: Node3D, node_name: String, tint: Color, tex: Texture2D) -> void:
-	var n := apparatus.get_node_or_null(node_name) as Node3D
-	if n == null:
+	var node := apparatus.get_node_or_null(node_name) as Node3D
+	if node == null:
 		return
-	var wp := n.get_node_or_null("WorldProp") as MeshInstance3D
-	if wp != null:
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.20
-		cm.bottom_radius = 0.17
-		cm.height = 0.52
-		wp.mesh = cm
-		wp.position.y = -0.29
-		wp.material_override = _std_mat(tint, 0.42, 0.05)
-	_add_label_quad(apparatus, node_name, tex, Vector2(0.24, 0.15), Vector3(0.0, -0.24, 0.202))
+	var visual := node.get_node_or_null("WorldProp") as MeshInstance3D
+	if visual != null:
+		# A rectangular, labelled chemical-waste can is easier to distinguish than a generic drum.
+		visual.mesh = _box_mesh(Vector3(0.36, 0.46, 0.34))
+		visual.position.y = -0.29
+		visual.material_override = _std_mat(tint, 0.42, 0.06)
+	_add_label_quad(apparatus, node_name, tex, Vector2(0.24, 0.15), Vector3(0.0, -0.24, 0.172))
 
 
 static func _enhance_keypad(apparatus: Node3D) -> void:
@@ -448,7 +614,7 @@ static func _tidy_station_labels(apparatus: Node3D) -> void:
 		var n: Node = stack.pop_back()
 		for ch in n.get_children():
 			stack.append(ch)
-		if n is Label3D and String(n.name) != "KeypadDisplay":
+		if n is Label3D and String(n.name) != "KeypadDisplay" and String(n.name) != "QuestionCardLabel" and String(n.name) != "PatchLabel" and String(n.name) != "SeparationStationTitle" and String(n.name) != "SeparationDensityLabel":
 			(n as Label3D).visible = false
 
 

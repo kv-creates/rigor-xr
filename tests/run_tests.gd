@@ -201,6 +201,21 @@ func _test_scene_boot() -> void:
     _check(apparatus != null and apparatus.get_node_or_null("BuretteAssembly") != null and apparatus.get_node_or_null("BenchKeypad") != null, "Burette and physical keypad load in the live scene")
     var hud := lab.get("_hud") as Control if lab != null else null
     _check(hud != null and hud.has_method("set_chemistry") and hud.has_method("set_objective"), "Read-only titration status HUD is mounted")
+    _check(hud != null and hud.has_method("set_tutorial_card"), "Persistent field-guide card is available to explain the next action")
+    _check(hud != null and hud.get_node_or_null("FieldGuideCard") != null, "Field-guide card is present in the live HUD")
+    _check(lab != null and lab.has_method("set_tutorial_target"), "Lab environment can highlight the current in-world target")
+    var first_marker := lab.get("_tutorial_marker") as Label3D if lab != null else null
+    var first_marker_parent := first_marker.get_parent() if is_instance_valid(first_marker) else null
+    print("DEBUG FIELD GUIDE path=", str(lab.get("_tutorial_target_path")) if lab != null else "NO_LAB", " marker=", str(first_marker), " marker_name=", first_marker.name if is_instance_valid(first_marker) else "NO_MARKER", " parent=", str(first_marker_parent), " parent_path=", str(first_marker_parent.get_path()) if first_marker_parent != null else "NO_PARENT", " target=", str(apparatus.get_node_or_null("SafetyGoggles")) if apparatus != null else "NO_APPARATUS", " child=", str(apparatus.get_node_or_null("SafetyGoggles/TutorialTargetMarker")) if apparatus != null else "NO_APPARATUS")
+    _check(is_instance_valid(first_marker) and first_marker_parent == (apparatus.get_node_or_null("SafetyGoggles") if apparatus != null else null), "The first guided action is marked on the safety-goggles pickup in the world on scene entry")
+    var question_prop := apparatus.get_node_or_null("WaterQuestionMoles/WorldProp") as MeshInstance3D if apparatus != null else null
+    _check(question_prop != null and question_prop.mesh is BoxMesh and (question_prop.mesh as BoxMesh).size.y < 0.03, "Water misconception prompt uses a low-profile flashcard instead of a tall placeholder block")
+    var naoh_prop := apparatus.get_node_or_null("NaOHStockBottle/WorldProp") as MeshInstance3D if apparatus != null else null
+    _check(naoh_prop != null and naoh_prop.mesh is ArrayMesh, "NaOH stock bottle uses a profiled instrument mesh instead of a cylinder placeholder")
+    var pipette_prop := apparatus.get_node_or_null("VolumetricPipette/WorldProp") as MeshInstance3D if apparatus != null else null
+    _check(pipette_prop != null and pipette_prop.mesh is ArrayMesh, "Volumetric pipette uses a bulb-and-stem instrument profile")
+    var hidden_helper := apparatus.get_node_or_null("TipFlush/WorldProp") as MeshInstance3D if apparatus != null else null
+    _check(hidden_helper != null and not hidden_helper.visible, "Tip-flush interaction is a non-blocking step target, not a floating cylinder prop")
     var bus := root.get_node_or_null("GameSignals")
     if bus != null:
         for signal_name in ["titration_step_completed", "titration_measurement_recorded", "titration_diagnosis_provided", "titration_transfer_completed", "technique_observed", "power_restored"]:

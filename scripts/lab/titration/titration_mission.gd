@@ -441,6 +441,7 @@ func _rotate_stopcock() -> void:
             _state["trial_actual_base_ml"] = float(_state.get("trial_actual_base_ml", 0.0)) + FUNNEL_DRIP_ML
             _record_mistake("funnel_left", "FUNNEL LEFT IN PLACE", "NaOH clinging to the funnel drained into the burette after the initial reading.", "Remove the funnel before taking the initial meniscus.")
     _update_chemistry_and_visuals()
+    _sync_tutorial_guide()
 
 
 func _deliver_titrant(indicated_delta_ml: float) -> void:
@@ -650,6 +651,7 @@ func _export_teacher_report() -> void:
     _state["report_exported"] = bool(report.get("ok", false))
     if bool(report.get("ok", false)):
         _notice("TEACHER REPORT EXPORTED\n" + str(report.get("csv_path", "")) + "\n" + str(report.get("html_path", "")))
+        _set_objective("Practical complete  /  Your local teacher report is ready.")
     else:
         _notice("REPORT EXPORT FAILED  /  " + str(report.get("message", "Unknown file error.")))
 
@@ -746,6 +748,180 @@ func _record_mistake(code: String, title: String, message: String, correction: S
 func _complete_step(step_id: String, message: String) -> void:
     GameSignals.technique_observed.emit(StringName(step_id), &"completed", {"message": message, "trial": int(_state.get("trial_index", 1))})
     _notice(message)
+    _sync_tutorial_guide()
+
+
+
+func _sync_tutorial_guide() -> void:
+    if not is_instance_valid(_hud) or _state.is_empty():
+        return
+
+    var target := ""
+    var title := ""
+    var instruction := ""
+    var tip := "Windows: E / click to use the highlighted item. OpenXR: point and press trigger."
+    var step := 1
+    var total := 19
+    var primary := str(_state.get("case_kind", "primary")) == "primary"
+    var titres: Array = _state.get("case_titres_ml", [])
+
+    if bool(_state.get("report_exported", false)):
+        title = "Practical complete"
+        instruction = "Your technique record has been saved locally. Review the titres, observations and correction history with your educator."
+        tip = "You can repeat the practical to improve consistency."
+        step = 19
+    elif bool(_state.get("glassware_cleaned", false)):
+        target = "TeacherClipboard"
+        title = "Create your learning record"
+        instruction = "Use the clipboard to export the teacher report with your actions, mistakes, titres and calculated concentration."
+        tip = "The report is saved on this device."
+        step = 18
+    elif bool(_state.get("transfer_completed", false)):
+        if not bool(_state.get("acid_waste_sorted", false)):
+            target = "AcidWasteBin"
+            title = "Sort the acidic waste"
+            instruction = "Place unused HCl and acidic rinses in the clearly labelled acid-waste container."
+            step = 15
+        elif not bool(_state.get("base_waste_sorted", false)):
+            target = "BaseWasteBin"
+            title = "Sort the alkaline waste"
+            instruction = "Place NaOH stock residue and burette flush in the base-waste container."
+            step = 16
+        elif not bool(_state.get("neutral_waste_sorted", false)):
+            target = "NeutralWasteBin"
+            title = "Separate the neutralised mixture"
+            instruction = "Dispose of the completed titration mixture in the neutralised-waste container."
+            step = 17
+        else:
+            target = "GlasswareCleaningSink"
+            title = "Clean and return the glassware"
+            instruction = "Rinse the burette, pipette and flask, then return the equipment to its storage area."
+            step = 18
+    elif bool(_state.get("main_result_ok", false)) and primary:
+        target = "TransferBottle"
+        title = "Test your technique on a new sample"
+        instruction = "Start the Transfer Bottle practical. A fresh unknown contains a hidden technique fault; do not reuse the previous answer."
+        tip = "PATCH diagnoses from this case's local action history."
+        step = 14
+    else:
+        var diagnosis: Dictionary = _state.get("diagnosis", {})
+        var transfer_diagnosed := not primary and not diagnosis.is_empty()
+        var bubble_remaining := float(_state.get("bubble_remaining_ml", 0.0))
+        if not primary and not transfer_diagnosed:
+            target = "RepairRobot"
+            title = "Ask PATCH to inspect the new case"
+            instruction = "Run the offline diagnosis before repeating the titration. PATCH checks the transfer case history for a hidden setup fault."
+            tip = "The repair assistant works locally; no network connection is needed."
+            step = 15
+        elif bool(_state.get("flask_dirty", false)):
+            target = "FlaskRinseTap"
+            title = "Rinse the flask before a fresh trial"
+            instruction = "Wash away the alkaline residue before pipetting a new aliquot. Residual base would consume some of the acid."
+            step = 8
+        elif bubble_remaining > 0.001 and bool(_state.get("burette_filled", false)) and not bool(_state.get("funnel_inserted", false)):
+            target = "TipFlush"
+            title = "Clear the burette-tip air bubble"
+            instruction = "Run a small amount of titrant through the tip until the liquid column is continuous. The measured displacement must reach the flask."
+            tip = "This step is also PATCH's correction for the transfer case."
+            step = 7 if primary else 16
+        elif not bool(_state.get("goggles", false)):
+            target = "SafetyGoggles"
+            title = "Protect your eyes first"
+            instruction = "Find the safety goggles on the preparation bench and put them on before handling the unknown acid."
+            step = 1
+        elif not bool(_state.get("gloves", false)):
+            target = "LabGloves"
+            title = "Put on laboratory gloves"
+            instruction = "Wear the nitrile gloves before handling the sample and glassware."
+            step = 2
+        elif not bool(_state.get("burette_rinsed", false)):
+            target = "BuretteRinse"
+            title = "Condition the burette"
+            instruction = "Rinse the burette with the standard 0.100 mol/L NaOH solution, then drain the rinse through the tip."
+            tip = "Conditioning prevents residual water from diluting the titrant."
+            step = 3
+        elif bool(_state.get("funnel_inserted", false)) and not bool(_state.get("burette_filled", false)):
+            target = "NaOHStockBottle"
+            title = "Fill the burette"
+            instruction = "Use the funnel to transfer standard NaOH into the burette without spilling."
+            step = 5
+        elif bool(_state.get("funnel_inserted", false)) and bool(_state.get("burette_filled", false)):
+            target = "Funnel"
+            title = "Remove the filling funnel"
+            instruction = "Take the funnel out before recording the initial reading. Liquid left in it can drip into the burette and distort the titre."
+            step = 6
+        elif not bool(_state.get("funnel_inserted", false)) and not bool(_state.get("burette_filled", false)):
+            target = "Funnel"
+            title = "Seat the funnel"
+            instruction = "Place the funnel into the burette mouth so the standard solution can be added cleanly."
+            step = 4
+        elif not bool(_state.get("start_reading_taken", false)):
+            target = "MeniscusReader"
+            title = "Record the initial meniscus"
+            instruction = "Bring your view to the bottom of the meniscus and read at eye level. Avoid looking from above or below."
+            tip = "The simulation records parallax from your current view angle."
+            step = 8 if primary else 17
+        elif not bool(_state.get("pipette_filler", false)):
+            target = "PipetteFiller"
+            title = "Use the pipette filler"
+            instruction = "Pick up the filler before drawing the unknown acid into the 25.0 mL volumetric pipette."
+            step = 9 if primary else 18
+        elif not bool(_state.get("sample_in_flask", false)):
+            target = "VolumetricPipette"
+            title = "Deliver a measured aliquot"
+            instruction = "Transfer exactly 25.0 mL of the unknown HCl into the clean titration flask."
+            tip = "Use the volumetric pipette, not an approximate pour."
+            step = 10 if primary else 19
+        elif not bool(_state.get("indicator_present", false)):
+            target = "PhenolphthaleinDropper"
+            title = "Add the indicator"
+            instruction = "Add two drops of phenolphthalein to the acid sample. The endpoint is the first faint pink that persists after swirling."
+            step = 11 if primary else 19
+        elif primary and not bool(_state.get("water_question_answered", false)):
+            target = "WaterBottle"
+            title = "Explore dilution"
+            instruction = "Add distilled water to the flask, then answer the bench question about what dilution changes."
+            tip = "Water changes concentration, not the number of acid moles."
+            step = 12
+        elif primary and not bool(_state.get("water_question_correct", false)):
+            target = "WaterQuestionMoles"
+            title = "Choose the correct dilution explanation"
+            instruction = "Select the card that says the amount of HCl stays constant when water is added. Water does not neutralise the acid."
+            step = 13
+        elif bool(_state.get("indicator_pink", false)) and int(_stopcock_position) == 0 and bool(_state.get("sample_in_flask", false)) and not bool(_state.get("end_reading_taken", false)):
+            target = "MeniscusReader"
+            title = "Record the final meniscus"
+            instruction = "The stopcock is closed and the endpoint colour is present. Read the bottom of the meniscus at eye level to record the final volume and calculate the titre."
+            tip = "Titre = final burette reading − initial burette reading."
+            step = 14 if primary else 19
+        elif bool(_state.get("trial_complete", false)):
+            if has_concordant_titres():
+                target = "BenchKeypad"
+                title = "Calculate the unknown concentration"
+                instruction = "Average the two concordant titres, apply the 1:1 HCl/NaOH mole ratio, then enter the concentration on the physical keypad."
+                tip = "C(HCl) = C(NaOH) × V(titre) / 25.0 mL."
+                step = 14
+            else:
+                target = "PrepareNextTrial"
+                title = "Repeat for a reliable result"
+                instruction = "Prepare a fresh trial. Rinse the flask, deliver a new 25.0 mL aliquot and repeat until two successive titres agree within 0.10 mL."
+                step = 13
+        else:
+            target = "StopcockHandle"
+            title = "Titrate with control"
+            if int(_stopcock_position) == 0:
+                instruction = "Open the stopcock to FAST FLOW while continuously swirling the flask. Watch the live pH and delivered volume."
+            elif int(_stopcock_position) == 1:
+                instruction = "Keep swirling. As the endpoint approaches, rotate to DROPWISE delivery so you can stop accurately."
+            else:
+                instruction = "Add titrant drop by drop. When a faint pink colour persists after swirling, close the stopcock immediately."
+            tip = "You can swirl by selecting the flask. Phenolphthalein changes near pH 8.2."
+            step = 13 if primary else 19
+
+    var progress := clampf(float(maxi(step - 1, 0)) / float(total), 0.0, 1.0)
+    _hud.set_tutorial_card(title, instruction, tip, progress, "FIELD GUIDE  /  STEP %02d" % step)
+    if is_instance_valid(_lab) and _lab.has_method("set_tutorial_target"):
+        _lab.call("set_tutorial_target", target)
 
 
 func _measure_error_for_state() -> float:
@@ -755,6 +931,7 @@ func _measure_error_for_state() -> float:
 func _set_objective(message: String) -> void:
     if is_instance_valid(_hud):
         _hud.set_objective(message)
+    _sync_tutorial_guide()
 
 
 func _notice(message: String) -> void:
