@@ -28,15 +28,27 @@ The pause panel contains caption, seated/lower-camera and virtual-hand smoothing
 
 The task is to determine the unknown HCl concentration using 0.100 mol/L NaOH.
 
-1. Put on goggles and gloves.
-2. Rinse the burette with NaOH, place the funnel, fill the burette and remove the funnel.
-3. Flush the tip to clear the air bubble, then read the meniscus at eye level.
-4. Use the pipette filler and 25.0 mL volumetric pipette to deliver HCl. Add phenolphthalein.
-5. Swirl while titrating. Use fast flow away from the endpoint and dropwise delivery near pale pink. Close the stopcock promptly.
-6. Read the final meniscus. Rinse the flask and repeat until two successive titres agree within 0.10 mL.
-7. Calculate the concentration and enter it on the physical keypad. Correct entry restores the Chemistry Wing power relay.
-8. Start the Transfer Bottle. Ask PATCH to diagnose the hidden fault from the current case history, flush the tip, repeat the titration and enter the new concentration.
-9. Sort acid, base and neutralised waste. Clean the apparatus and export the teacher report from the physical clipboard.
+1. Put on the safety goggles.
+2. Put on the nitrile gloves.
+3. Rinse and condition the burette with standard NaOH.
+4. Press **E** on the highlighted filling funnel to seat it in the burette.
+5. Press **E** on the NaOH stock bottle to fill the burette through the funnel.
+6. Press **E** on the highlighted funnel again to remove it. Wait for it to return to its marked bench position; do not use **F** for this guided move.
+7. The funnel is now out of the way. Press **E** on the small **TIP FLUSH** control below the burette to clear the trapped air bubble.
+8. Press **E** on the meniscus reader and view the bottom of the meniscus at eye level.
+9. Use **E** to ready the pipette filler; use **F** when you want to physically hold or release the instrument.
+10. Deliver exactly 25.0 mL of unknown HCl with the volumetric pipette.
+11. Add two drops of phenolphthalein.
+12. Add distilled water for the dilution exercise, then choose the card explaining that the number of HCl moles is unchanged.
+13. Swirl continuously while titrating. Use faster flow away from the endpoint and switch to dropwise delivery near faint pink. Close the stopcock promptly.
+14. Read the final meniscus and enter the concentration once two successive titres agree within 0.10 mL. A correct entry restores the Chemistry Wing power relay.
+15. Start the Transfer Bottle. Ask PATCH to diagnose the hidden fault from the current case history.
+16. Flush the burette tip to correct the transfer-case air bubble, then repeat the sample preparation and titration.
+17. Record the initial meniscus for the transfer case.
+18. Ready and physically handle the pipette filler as required.
+19. Complete the second titration, enter the new concentration, sort acid/base/neutralised waste, clean the apparatus and export the teacher report from the clipboard.
+
+The number shown in the Field Guide is the current action, not the number of objects to collect. For the main burette setup, **step 6 removes the funnel; step 7 flushes the burette tip**. The funnel stays parked on the bench while you work with the tip-flush control.
 
 ### Understanding the titration readout
 
