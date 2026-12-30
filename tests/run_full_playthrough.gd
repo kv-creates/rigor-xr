@@ -78,7 +78,7 @@ func _run_full_playthrough() -> void:
     else:
         player.call("begin_first_person")
     await process_frame
-    _check(not bool(player.get("_control_enabled")), "tutorial dismissal hands input control to the player") if player.has_method("get_control_enabled") else _check(true, "tutorial dismissal executed")
+    _check(bool(player.get("_control_enabled")), "tutorial dismissal hands input control to the player")
 
     var antigravity_room := lab.find_child("AfterhoursFurnishedChemistryRoom", true, false)
     _check(antigravity_room != null, "Antigravity furnished Chemistry GLB is loaded into the live lab")
@@ -94,10 +94,11 @@ func _run_full_playthrough() -> void:
     _check(_counts["prediction"] == 1, "physical prediction station commits a prediction on the shared bus")
 
     if beaker != null:
+        var original_beaker_parent := beaker.get_parent()
         player.call("_grab_body", beaker)
-        _check(beaker.get_parent() == player.get_node("FirstPersonCamera"), "desktop glove grabs the real physics beaker")
+        _check(beaker.get_parent() == player.get("_camera"), "desktop glove grabs the real physics beaker")
         player.call("_release_held_body", false)
-        _check(beaker.get_parent() == lab, "desktop glove releases the beaker back into the apparatus")
+        _check(beaker.get_parent() == original_beaker_parent, "desktop glove releases the beaker back into the apparatus")
     if sample != null:
         sample.call("interact_waft")
     await process_frame
@@ -110,7 +111,8 @@ func _run_full_playthrough() -> void:
     var lab_result: Dictionary = lab.get("_last_result")
     _check(str(lab_result.get("status", "")) == "ok", "Arrhenius model runs through the real HUD-to-lab signal path")
     _check(_counts["run_started"] == 1 and _counts["run_completed"] == 1, "experiment lifecycle start and completion events are emitted")
-    _check(bool(hud.get("_assessment_toggle_button").disabled) == false, "successful model run unlocks the Field Check")
+    var field_check_button := hud.get("_assessment_toggle_button") as Button
+    _check(field_check_button != null and not field_check_button.disabled, "successful model run unlocks the Field Check")
 
     hud.call("_show_mastery_question")
     var questions: Array = hud.get("_assessment_questions")
@@ -147,7 +149,8 @@ func _run_full_playthrough() -> void:
     _check(sense_manager != null and not bool(sense_manager.call("get_captions_enabled")), "captions setting is applied to SenseManager")
     menu.call("_set_setting", "captions", true)
     menu.call("_set_setting", "seated_mode", true)
-    _check(is_equal_approx(float(player.get_node("FirstPersonCamera").position.y), 1.24), "seated mode lowers the desktop eye point and updates player geometry")
+    var player_camera := player.get("_camera") as Camera3D
+    _check(player_camera != null and is_equal_approx(player_camera.position.y, 1.24), "seated mode lowers the desktop eye point and updates player geometry")
     menu.call("_set_setting", "seated_mode", false)
     menu.call("toggle_pause")
     _check(paused, "pause menu freezes pausable world nodes")
