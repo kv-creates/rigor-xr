@@ -23,9 +23,10 @@ cd rigor-xr
 godot --headless --xr-mode off --editor --path . --quit
 godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
+godot --headless --xr-mode off --path . --script res://tests/run_separation_playthrough.gd
 ~~~
 
-Open the project in Godot 4.8 and run scenes/main.tscn. The game starts in the Mystery Bottle titration laboratory.
+Open the project in Godot 4.8 and run scenes/main.tscn. The game starts in the furnished Chemistry Wing, with the Mystery Bottle and optional separating-funnel station in the same scene.
 
 ## Windows export
 
