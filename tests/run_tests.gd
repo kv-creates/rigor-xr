@@ -204,6 +204,7 @@ func _test_scene_boot() -> void:
     _check(hud != null and hud.has_method("set_tutorial_card"), "Persistent field-guide card is available to explain the next action")
     _check(hud != null and hud.get_node_or_null("FieldGuideCard") != null, "Field-guide card is present in the live HUD")
     _check(lab != null and lab.has_method("set_tutorial_target"), "Lab environment can highlight the current in-world target")
+    print("DEBUG FIELD GUIDE path=", str(lab.get("_tutorial_target_path")) if lab != null else "NO_LAB", " marker=", str(lab.get("_tutorial_marker")) if lab != null else "NO_LAB", " target=", str(apparatus.get_node_or_null("SafetyGoggles")) if apparatus != null else "NO_APPARATUS", " child=", str(apparatus.get_node_or_null("SafetyGoggles/TutorialTargetMarker")) if apparatus != null else "NO_APPARATUS")
     _check(apparatus != null and apparatus.get_node_or_null("SafetyGoggles/TutorialTargetMarker") != null, "The first guided action is marked in the world on scene entry")
     var question_prop := apparatus.get_node_or_null("WaterQuestionMoles/WorldProp") as MeshInstance3D if apparatus != null else null
     _check(question_prop != null and question_prop.mesh is BoxMesh and (question_prop.mesh as BoxMesh).size.y < 0.03, "Water misconception prompt uses a low-profile flashcard instead of a tall placeholder block")
