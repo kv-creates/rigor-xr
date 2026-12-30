@@ -298,6 +298,8 @@ func _enter_xr_mode() -> void:
     _xr_origin.position.y = -0.30 if _seated_mode else 0.0
     _xr_screen.visible = true
     _lab.call("set_xr_mode", true, _xr_viewport)
+    if _stirring != null:
+        _stirring.call("set_xr_mode", true)
     if is_instance_valid(_system_menu) and _system_menu.get_parent() != _xr_viewport:
         _system_menu.reparent(_xr_viewport, true)
     _xr_camera.current = true
@@ -313,6 +315,8 @@ func _leave_xr_mode() -> void:
         _lab.global_transform = _pre_ar_lab_transform
         _lab.call("set_ar_visual_mode", false)
     _lab.call("set_xr_mode", false, _xr_viewport)
+    if _stirring != null:
+        _stirring.call("set_xr_mode", false)
     if is_instance_valid(_system_menu) and _system_menu.get_parent() != self:
         _system_menu.reparent(self, true)
     _xr_session.stop(get_viewport())
