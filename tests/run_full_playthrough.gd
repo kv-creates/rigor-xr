@@ -68,6 +68,8 @@ func _run_full_playthrough() -> void:
     _use(mission, apparatus, "BuretteRinse")
     var funnel := apparatus.get_node("Funnel") as RigidBody3D
     _use(mission, apparatus, "Funnel")
+    _use(mission, apparatus, "Funnel")
+    _check(bool((mission.call("get_state_snapshot") as Dictionary).get("funnel_inserted")), "A repeated click cannot reverse the funnel while its seating animation is active")
     _check(str(funnel.get_meta("rigor_station_action", "")) == "remove_funnel", "The same physical funnel changes to its remove action when seated")
     await create_timer(0.52).timeout
     _check(absf(funnel.global_position.y - 2.32) < 0.10, "Funnel visibly seats in the burette before filling (y=%.3f)" % funnel.global_position.y)
@@ -77,6 +79,8 @@ func _run_full_playthrough() -> void:
     await create_timer(0.52).timeout
     _check(str(funnel.get_meta("rigor_station_action", "")) == "insert_funnel", "The same physical funnel changes back to its place action after removal")
     _check(absf(funnel.global_position.y - 0.98) < 0.10, "Removed funnel returns to the bench (y=%.3f)" % funnel.global_position.y)
+    _check(funnel.freeze and funnel.sleeping, "Removed funnel remains parked instead of re-entering physics and sliding or bouncing away")
+    _check(funnel.linear_velocity.length() < 0.05 and funnel.angular_velocity.length() < 0.05, "Parked funnel has no residual linear or angular motion")
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     state = mission.call("get_state_snapshot") as Dictionary
