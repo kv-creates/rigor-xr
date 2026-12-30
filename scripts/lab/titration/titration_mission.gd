@@ -102,6 +102,24 @@ func _reset_all_state() -> void:
         "diagnosis": {}
     }
     _stopcock_position = 0
+    _reset_funnel_physical_state()
+
+
+func _reset_funnel_physical_state() -> void:
+    var funnel := _world.get("funnel") as RigidBody3D
+    if not is_instance_valid(funnel):
+        return
+    # Mission resets restore the actual prop as well as the state-machine flag.
+    # Freeze only during the reposition to avoid carrying stale motion into a retry.
+    funnel.freeze = true
+    funnel.position = Vector3(-0.86, 0.98, 0.12)
+    funnel.rotation = Vector3.ZERO
+    funnel.linear_velocity = Vector3.ZERO
+    funnel.angular_velocity = Vector3.ZERO
+    funnel.set_meta("rigor_station_action", "insert_funnel")
+    funnel.set_meta("rigor_prompt", "PLACE FUNNEL IN BURETTE")
+    funnel.freeze = false
+    funnel.sleeping = false
 
 
 func _process(delta: float) -> void:
