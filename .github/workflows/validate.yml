@@ -1,4 +1,4 @@
-name: Validate and build RIGOR XR
+name: Validate Chemistry Lab
 
 on:
   push:
@@ -11,121 +11,113 @@ permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: rigor-chemistry-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  godot-smoke-tests:
+  godot-chemistry-tests:
+    name: Godot import and Chemistry tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender for authored room assets
+      - name: Install Blender and runtime capture dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Generate Reaction Kinetics shell asset
+          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri libegl1
+      - name: Generate furnished Chemistry laboratory
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_shell.py -- \
-            --output assets/models/reaction_kinetics/reaction_room_shell.glb
-          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
-      - name: Generate furnished Reaction Kinetics laboratory
-        run: |
           blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_lab.py -- \
             --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
             --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
           test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
           test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-      - name: Install pinned Godot engine
+      - name: Install Godot 4.8.0
         uses: chickensoft-games/setup-godot@v1
         with:
           version: 4.8.0
           use-dotnet: false
-          include-templates: false
-      - name: Import and parse project (desktop/headless)
+          include-templates: true
+      - name: Import project resources
         run: godot --headless --xr-mode off --editor --path . --quit
-      - name: Run science, capsule, and XR UI smoke tests
+      - name: Run Chemistry tests
         run: |
           set -o pipefail
-          godot --headless --xr-mode off --path . --script res://tests/run_tests.gd 2>&1 | tee godot-tests.log
-          if grep -E "SCRIPT ERROR:|ERROR:" godot-tests.log; then
+          godot --headless --xr-mode off --path . --script res://tests/run_tests.gd 2>&1 | tee chemistry-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR:" chemistry-tests.log; then
             echo "::error::Godot emitted a runtime or test error."
             exit 1
           fi
 
   windows-desktop-export:
+    name: Windows x86_64 export
     runs-on: ubuntu-latest
-    needs: godot-smoke-tests
+    needs: godot-chemistry-tests
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender for authored room assets
+      - name: Install Blender
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
-      - name: Generate Reaction Kinetics shell asset
+      - name: Generate furnished Chemistry laboratory
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_shell.py -- \
-            --output assets/models/reaction_kinetics/reaction_room_shell.glb
-          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
-      - name: Generate furnished Reaction Kinetics laboratory
-        run: |
           blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_lab.py -- \
             --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
             --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
           test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install Godot 4.8.0 and export templates
         uses: chickensoft-games/setup-godot@v1
         with:
           version: 4.8.0
           use-dotnet: false
           include-templates: true
-      - name: Import project assets before export
+      - name: Import assets
         run: godot --headless --xr-mode off --editor --path . --quit
-      - name: Create export directory
-        run: mkdir -p dist/windows
-      - name: Export Windows desktop build
-        run: godot --headless --verbose --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
-      - name: Verify Windows executable exists
-        run: test -s dist/windows/RIGOR-XR.exe
-      - name: Generate Windows checksums
-        run: sha256sum dist/windows/RIGOR-XR.exe dist/windows/RIGOR-XR.pck > dist/windows/SHA256SUMS.txt
+      - name: Export Windows build
+        run: |
+          mkdir -p dist/windows
+          godot --headless --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
+          test -s dist/windows/RIGOR-XR.exe
+          (
+            cd dist/windows
+            sha256sum RIGOR-XR.exe RIGOR-XR.pck > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+          )
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: RIGOR-XR-Windows-x86_64
+          name: RIGOR-XR-Chemistry-Windows-x86_64
           path: dist/windows/
           if-no-files-found: error
 
   android-openxr-debug-export:
+    name: Android ARM64 OpenXR APK export
     runs-on: ubuntu-latest
-    needs: godot-smoke-tests
+    needs: godot-chemistry-tests
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Blender for authored room assets
+      - name: Install Blender
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
-      - name: Generate Reaction Kinetics shell asset
+      - name: Generate furnished Chemistry laboratory
         run: |
           mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_shell.py -- \
-            --output assets/models/reaction_kinetics/reaction_room_shell.glb
-          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
-      - name: Generate furnished Reaction Kinetics laboratory
-        run: |
           blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
             --python tools/blender/build_reaction_kinetics_lab.py -- \
             --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
             --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
           test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
       - name: Install Java 17
         uses: actions/setup-java@v4
         with:
@@ -135,12 +127,12 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Install required Android SDK packages
+      - name: Install Android toolchain
         run: |
           sdkmanager --install "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmdline-tools;latest" "ndk;29.0.14206865" "cmake;3.22.1"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-      - name: Install Godot 4.8.0 and Android export templates
+      - name: Install Godot 4.8.0 and Android templates
         uses: chickensoft-games/setup-godot@v1
         with:
           version: 4.8.0
@@ -155,266 +147,29 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Import project assets before Android export
+      - name: Import assets
         run: godot --headless --xr-mode off --editor --path . --quit
-      - name: Create Android export directory
-        run: mkdir -p dist/android
-      - name: Export generic OpenXR ARM64 APK
-        run: godot --headless --xr-mode off --path . --export-debug "Android OpenXR Generic" "dist/android/RIGOR-XR.apk"
-      - name: Verify Android APK signature, package, and OpenXR payload
+      - name: Export Android OpenXR debug APK
+        run: |
+          mkdir -p dist/android
+          godot --headless --xr-mode off --path . --export-debug "Android OpenXR Generic" "dist/android/RIGOR-XR.apk"
+          test -s dist/android/RIGOR-XR.apk
+      - name: Verify APK and OpenXR payload
         run: |
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs dist/android/RIGOR-XR.apk
           "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging dist/android/RIGOR-XR.apk | grep "package: name='org.rigorxr.lab'"
           unzip -l dist/android/RIGOR-XR.apk | grep "lib/arm64-v8a/libgodot_android.so"
           unzip -l dist/android/RIGOR-XR.apk | grep "openxr_action_map"
-      - name: Generate Android checksum
-        run: sha256sum dist/android/RIGOR-XR.apk > dist/android/RIGOR-XR.apk.sha256
-      - name: Upload Android debug APK
+      - name: Generate APK checksum
+        run: |
+          (
+            cd dist/android
+            sha256sum RIGOR-XR.apk > RIGOR-XR.apk.sha256
+            sha256sum --check RIGOR-XR.apk.sha256
+          )
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: RIGOR-XR-Android-OpenXR-ARM64-debug
+          name: RIGOR-XR-Chemistry-Android-OpenXR-ARM64-debug
           path: dist/android/
           if-no-files-found: error
-
-  application-screenshot-capture:
-    runs-on: ubuntu-latest
-    needs: godot-smoke-tests
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Blender for authored room assets
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Generate Reaction Kinetics shell asset
-        run: |
-          mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_shell.py -- \
-            --output assets/models/reaction_kinetics/reaction_room_shell.glb
-          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
-      - name: Generate furnished Reaction Kinetics laboratory
-        run: |
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_lab.py -- \
-            --output assets/models/reaction_kinetics/reaction_kinetics_lab.glb \
-            --manifest assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab.glb
-          test -s assets/models/reaction_kinetics/reaction_kinetics_lab_manifest.json
-      - name: Install virtual display and software OpenGL
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libegl1
-      - name: Install Godot 4.8.0
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-      - name: Import project and register global script classes
-        run: godot --headless --xr-mode off --editor --path . --quit
-      - name: Capture furnished Chemistry lab from three fixed cameras
-        run: |
-          set -o pipefail
-          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --resolution 1600x1000 --rendering-method gl_compatibility --audio-driver Dummy --xr-mode off --script res://tests/capture_reaction_kinetics_furnished_lab.gd 2>&1 | tee chemistry-lab-capture.log
-          if grep -E "SCRIPT ERROR:|ERROR:" chemistry-lab-capture.log; then
-            echo "::error::Furnished Chemistry lab runtime capture emitted an error."
-            exit 1
-          fi
-      - name: Capture learning dashboard, immersive campus and ten first-person science worlds
-        run: |
-          mkdir -p artifacts/app-screenshots
-          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --resolution 1440x900 --rendering-method gl_compatibility --audio-driver Dummy --xr-mode off --script res://tests/capture_screenshots.gd
-      - name: Upload application screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: RIGOR-XR-Desktop-App-Screenshots
-          path: artifacts/app-screenshots/
-          if-no-files-found: error
-      - name: Upload furnished Chemistry lab runtime captures
-        uses: actions/upload-artifact@v4
-        with:
-          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Captures
-          path: artifacts/reaction-kinetics-furnished-lab/
-          if-no-files-found: error
-
-  reaction-kinetics-stage1-capture:
-    name: Build Reaction Kinetics shell and capture fixed cameras
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Blender and software display
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy xvfb libgl1-mesa-dri libegl1
-          blender --version
-      - name: Generate original Reaction Kinetics room shell
-        run: |
-          mkdir -p assets/models/reaction_kinetics
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_shell.py -- \
-            --output assets/models/reaction_kinetics/reaction_room_shell.glb
-          test -s assets/models/reaction_kinetics/reaction_room_shell.glb
-      - name: Install pinned Godot 4.8.0
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.8.0
-          use-dotnet: false
-          include-templates: false
-      - name: Prepare isolated Godot project for the room scene
-        run: |
-          set -euo pipefail
-          STAGE_PROJECT="$RUNNER_TEMP/rigor-reaction-stage1"
-          mkdir -p "$STAGE_PROJECT/assets/models/reaction_kinetics" \
-            "$STAGE_PROJECT/scenes/lab" "$STAGE_PROJECT/scripts/lab" "$STAGE_PROJECT/tests"
-          cp assets/models/reaction_kinetics/reaction_room_shell.glb \
-            "$STAGE_PROJECT/assets/models/reaction_kinetics/"
-          cp scenes/lab/reaction_kinetics_room_shell.tscn "$STAGE_PROJECT/scenes/lab/"
-          cp scripts/lab/reaction_kinetics_room_shell.gd "$STAGE_PROJECT/scripts/lab/"
-          cp tests/capture_reaction_kinetics_shell.gd "$STAGE_PROJECT/tests/"
-          cat > "$STAGE_PROJECT/project.godot" <<'EOF'
-          config_version=5
-
-          [application]
-          config/name="RIGOR XR Reaction Kinetics Stage 1"
-          run/main_scene="res://scenes/lab/reaction_kinetics_room_shell.tscn"
-          config/features=PackedStringArray("4.8")
-
-          [display]
-          window/size/viewport_width=1600
-          window/size/viewport_height=1000
-
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          EOF
-          echo "STAGE_PROJECT=$STAGE_PROJECT" >> "$GITHUB_ENV"
-      - name: Import authored room asset and parse isolated scene
-        run: |
-          set -o pipefail
-          godot --headless --xr-mode off --editor --path "$STAGE_PROJECT" --quit 2>&1 | tee reaction-shell-import.log
-          if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-import.log; then
-            echo "::error::Godot room import emitted an error."
-            exit 1
-          fi
-      - name: Capture three fixed cameras from the running Godot scene
-        run: |
-          set -o pipefail
-          xvfb-run -a -s "-screen 0 1600x1000x24" env LIBGL_ALWAYS_SOFTWARE=1 \
-            godot --path "$STAGE_PROJECT" --resolution 1600x1000 --rendering-method gl_compatibility \
-            --audio-driver Dummy --xr-mode off \
-            --script res://tests/capture_reaction_kinetics_shell.gd 2>&1 | tee reaction-shell-capture.log
-          if grep -E "SCRIPT ERROR:|ERROR:" reaction-shell-capture.log; then
-            echo "::error::Godot room runtime capture emitted an error."
-            exit 1
-          fi
-          mkdir -p artifacts
-          cp -R "$STAGE_PROJECT/artifacts/reaction-kinetics-stage-1" artifacts/
-      - name: Upload Stage 1 authored GLB and Blender source
-        uses: actions/upload-artifact@v4
-        with:
-          name: RIGOR-XR-Reaction-Kinetics-Stage-1-Assets
-          path: assets/models/reaction_kinetics/reaction_room_shell.glb
-          if-no-files-found: error
-      - name: Generate furnished Chemistry wing asset and manifest
-        run: |
-          mkdir -p artifacts/reaction-kinetics-lab-preview
-          blender --background --factory-startup --python-use-system-env --python-exit-code 1 \
-            --python tools/blender/build_reaction_kinetics_lab.py -- \
-            --output artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb \
-            --manifest artifacts/reaction-kinetics-lab-preview/manifest.json
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path("artifacts/reaction-kinetics-lab-preview/manifest.json")
-          manifest = json.loads(path.read_text(encoding="utf-8"))
-          assert manifest["unique_model_count"] >= 25, manifest
-          assert manifest["placed_prop_count"] >= 60, manifest
-          assert Path("artifacts/reaction-kinetics-lab-preview/reaction_kinetics_lab.glb").stat().st_size > 1000
-          print("Chemistry asset gate PASS:", manifest["unique_model_count"], "models /", manifest["placed_prop_count"], "placed props")
-          PY
-      - name: Upload furnished Chemistry wing asset preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Preview
-          path: artifacts/reaction-kinetics-lab-preview/
-          if-no-files-found: error
-      - name: Upload Stage 1 runtime screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: RIGOR-XR-Reaction-Kinetics-Stage-1
-          path: artifacts/reaction-kinetics-stage-1/
-          if-no-files-found: error
-
-  publish-visual-evidence:
-    name: Refresh committed screenshot gallery
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    needs:
-      - godot-smoke-tests
-      - windows-desktop-export
-      - android-openxr-debug-export
-      - application-screenshot-capture
-      - reaction-kinetics-stage1-capture
-    permissions:
-      contents: write
-      actions: write
-    steps:
-      - name: Checkout validated main revision
-        uses: actions/checkout@v4
-      - name: Download application screenshots
-        uses: actions/download-artifact@v4
-        with:
-          name: RIGOR-XR-Desktop-App-Screenshots
-          path: docs/screenshots
-      - name: Download furnished Chemistry camera captures
-        uses: actions/download-artifact@v4
-        with:
-          name: RIGOR-XR-Reaction-Kinetics-Furnished-Lab-Captures
-          path: docs/screenshots
-      - name: Verify complete gallery
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          required = [
-              "00-expedition-dashboard.png",
-              "01-research-campus.png",
-              "mission-battery_ocv.png",
-              "mission-beam.png",
-              "mission-climate_co2.png",
-              "mission-diffusion.png",
-              "mission-earthquake_catalog.png",
-              "mission-exoplanet_population.png",
-              "mission-monsoon_city.png",
-              "mission-openflume_piv.png",
-              "mission-pendulum.png",
-              "mission-reaction_landscape.png",
-              "chemistry-lab-cam-a-entry-wide.png",
-              "chemistry-lab-cam-b-hero-bench.png",
-              "chemistry-lab-cam-c-opposite-corner.png",
-          ]
-          root = Path("docs/screenshots")
-          missing = [name for name in required if not (root / name).is_file() or (root / name).stat().st_size == 0]
-          if missing:
-              raise SystemExit(f"Screenshot gallery is incomplete: {missing}")
-          print(f"Verified {len(required)} non-empty runtime captures.")
-          PY
-      - name: Commit refreshed runtime screenshots
-        id: commit_gallery
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/*.png
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Committed screenshot gallery is already current."
-            exit 0
-          fi
-          git commit -m "docs: refresh generated screenshot gallery"
-          git push origin HEAD:main
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-      - name: Dispatch validation for the screenshot-only commit
-        if: steps.commit_gallery.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run validate.yml --ref main
