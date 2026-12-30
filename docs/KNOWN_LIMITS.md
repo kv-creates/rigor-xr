@@ -6,8 +6,9 @@ For the exact commit recorded by GitHub Actions, a green run can prove:
 - Godot 4.8 project import and script registration;
 - titration stoichiometry, pH, indicator, dilution and technique-fault unit tests;
 - active-scene node/signal contract checks;
-- a deterministic playthrough that interacts with the 3D world objects, obtains two concordant titres, restores power, diagnoses the transfer fault, sorts waste and exports the teacher report;
-- five live screenshots captured from the running game;
+- a deterministic Mystery Bottle playthrough that interacts with the 3D world objects, obtains two concordant titres, restores power, diagnoses the transfer fault, sorts waste and exports the teacher report;
+- a Station B playthrough that checks all coded separating-funnel mistakes and a correct lower/upper phase collection route;
+- seven live screenshots captured from the running game;
 - Windows x86_64 export and checksum verification;
 - Android ARM64 generic OpenXR debug APK export and package/signature checks.
 
@@ -20,6 +21,7 @@ A green run does not prove physical PC performance, headset tracking quality, co
 - Phenolphthalein's pink threshold is simplified to pH 8.2.
 - The simulated HCl concentrations and injected technique faults are authored educational test cases, not sourced laboratory observations.
 - The 3D meniscus offset uses the live camera-to-meniscus viewing angle as a simplified parallax teaching model; it is not a complete optical simulation.
+- Station B uses simplified reference densities, an authored settling interval and an idealised drain rate. It does not model emulsion formation, miscibility curves, temperature effects, flow turbulence or instrument tolerances.
 
 ## Product boundaries
 
@@ -36,6 +38,7 @@ A green run does not prove physical PC performance, headset tracking quality, co
 - [ ] Android OpenXR: install the exported APK on a supported headset and verify runtime entry.
 - [ ] Headset: check controller trigger/grip mapping, teleport, stopcock manipulation, keypad selection and seated mode.
 - [ ] Headset: assess readability, motion comfort, frame pacing, heat and battery use during the full transfer flow.
-- [ ] Classroom: educator review of virtual PPE, waste sorting language, endpoint explanation and report usefulness.
+- [ ] Station B: confirm the real headset user can reach the stopper, vent control, receiver, stopcock and top-pour controls without unsafe reach or occlusion.
+- [ ] Classroom: educator review of virtual PPE, waste sorting language, endpoint explanation, safe venting prompt and report usefulness.
 
 Do not mark a manual item complete from a CI export or an untested code path.
