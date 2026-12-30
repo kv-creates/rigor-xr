@@ -42,7 +42,7 @@ No screenshots are generated mockups or Blender renders.
 
 ## Release artifacts
 
-Artifacts from the successful main run `52715000858`:
+Artifacts from the successful main validation run `52715710336`:
 
 | Package | Artifact ID | Verification |
 |---|---:|---|
