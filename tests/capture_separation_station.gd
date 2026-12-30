@@ -38,7 +38,8 @@ func _capture_separation_station() -> void:
     _apparatus = lab.get_node_or_null("ExperimentApparatus") if lab != null else null
     var hud := lab.get("_hud") as Control if lab != null else null
     var guide_step := hud.get("_tutorial_step") as Label if hud != null else null
-    if player == null or _mission == null or _apparatus == null or guide_step == null:
+    var dashboard_title := hud.get("_title") as Label if hud != null else null
+    if player == null or _mission == null or _apparatus == null or guide_step == null or dashboard_title == null:
         push_error("Station B runtime objects were not mounted for screenshot capture.")
         quit(1)
         return
