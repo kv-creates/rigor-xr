@@ -121,11 +121,11 @@ func _mount_sense_layer() -> void:
 func _build_system_menu() -> void:
     _system_menu = SystemMenuScript.new()
     _system_menu.name = "ChemistrySystemMenu"
-    add_child(_system_menu)
     _system_menu.connect("control_lock_changed", _on_menu_control_lock_changed)
     _system_menu.connect("settings_changed", _apply_settings)
     _system_menu.connect("restart_requested", _restart_session)
     _system_menu.connect("teacher_report_requested", _export_teacher_report)
+    add_child(_system_menu)
     _apply_settings(_system_menu.call("get_settings"))
 
 
