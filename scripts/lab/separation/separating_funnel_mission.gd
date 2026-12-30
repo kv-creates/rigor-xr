@@ -171,7 +171,7 @@ func _sync_tutorial_guide() -> void:
         title = "Close at the phase boundary"
         instruction = "The water/oil interface has reached the tap. Close the stopcock now to keep oil out of the aqueous receiver."
         tip = "A brief delay contaminates the lower-phase collection."
-        step = 8
+        step = 9
     elif not bool(_state.get("prediction_correct", false)):
         target = "SeparatingFunnelStation/SeparationPredictionOilTop"
         title = "Predict the layer order"
@@ -377,11 +377,14 @@ func _refresh_visuals() -> void:
     var valve := _refs.get("valve_visual") as MeshInstance3D
     var water_receiver := _refs.get("water_receiver") as Node3D
     var oil_receiver := _refs.get("oil_receiver") as Node3D
+    var stopper_rest := _refs.get("stopper_rest") as Node3D
 
     if is_instance_valid(funnel):
         funnel.rotation.z = PI if bool(_state.get("inverted", false)) else 0.0
     if is_instance_valid(stopper):
         stopper.visible = not bool(_state.get("stopper_removed", false))
+    if is_instance_valid(stopper_rest):
+        stopper_rest.visible = bool(_state.get("stopper_removed", false))
     if is_instance_valid(valve):
         valve.rotation.z = deg_to_rad(65.0) if bool(_state.get("stopcock_open", false)) else 0.0
     if is_instance_valid(water):
