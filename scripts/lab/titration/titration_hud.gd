@@ -242,6 +242,14 @@ func _ready() -> void:
     guide_column.add_child(_tutorial_tip)
 
 
+func set_station_context(title: String, objective: String, show_chemistry: bool = true) -> void:
+    if is_instance_valid(_title):
+        _title.text = title
+    set_objective(objective)
+    if is_instance_valid(_chemistry):
+        _chemistry.visible = show_chemistry
+
+
 func set_objective(message: String) -> void:
     if is_instance_valid(_objective):
         _objective.text = message
