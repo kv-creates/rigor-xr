@@ -132,7 +132,7 @@ func _build_ui() -> void:
     column.add_child(_seated_check)
 
     _smoothing_check = CheckButton.new()
-    _smoothing_check.text = "Virtual stirring-hand cue"
+    _smoothing_check.text = "Virtual hand-motion lag cue (visual only)"
     _smoothing_check.toggled.connect(func(value: bool) -> void: _set_setting("hand_smoothing", value))
     column.add_child(_smoothing_check)
 
