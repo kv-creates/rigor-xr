@@ -5,10 +5,6 @@
 *.translation
 export.cfg
 
-# Generated Chemistry room models and manifests
-/assets/models/reaction_kinetics/*.glb
-/assets/models/reaction_kinetics/*_manifest.json
-
 # Local screenshot and validation outputs
 /artifacts/
 reference_private/
