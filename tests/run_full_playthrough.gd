@@ -66,9 +66,19 @@ func _run_full_playthrough() -> void:
     _use(mission, apparatus, "SafetyGoggles")
     _use(mission, apparatus, "LabGloves")
     _use(mission, apparatus, "BuretteRinse")
+    var funnel := apparatus.get_node("Funnel") as RigidBody3D
     _use(mission, apparatus, "Funnel")
+    _check(str(funnel.get_meta("rigor_station_action", "")) == "remove_funnel", "The same physical funnel changes to its remove action when seated")
+    for _frame in range(28):
+        await process_frame
+    _check(absf(funnel.global_position.y - 2.32) < 0.06, "Funnel visibly seats in the burette before filling")
     _use(mission, apparatus, "NaOHStockBottle")
+    _check((apparatus.get_node("BuretteAssembly/BuretteLiquid") as MeshInstance3D).visible, "Filling visibly creates a NaOH column in the burette")
     _use(mission, apparatus, "Funnel")
+    for _frame in range(28):
+        await process_frame
+    _check(str(funnel.get_meta("rigor_station_action", "")) == "insert_funnel", "The same physical funnel changes back to its place action after removal")
+    _check(absf(funnel.global_position.y - 0.98) < 0.06, "Removed funnel returns to the bench")
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     state = mission.call("get_state_snapshot") as Dictionary
@@ -80,6 +90,7 @@ func _run_full_playthrough() -> void:
     # First 25.0 mL aliquot, indicator, dilution concept and endpoint.
     _use(mission, apparatus, "PipetteFiller")
     _use(mission, apparatus, "VolumetricPipette")
+    _check((apparatus.get_node("TitrationFlask/FlaskLiquid") as MeshInstance3D).visible, "Delivering the aliquot visibly fills the physical flask")
     _use(mission, apparatus, "PhenolphthaleinDropper")
     _use(mission, apparatus, "WaterBottle")
     _use(mission, apparatus, "WaterQuestionMoles")
