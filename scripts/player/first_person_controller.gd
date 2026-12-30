@@ -4,37 +4,60 @@ class_name RigorFirstPersonController
 signal interact_target_changed(target: Object)
 signal interact_requested(target: Object)
 
-@export var walk_speed := 3.8
-@export var sprint_speed := 5.8
-@export var acceleration := 18.0
-@export var jump_velocity := 4.2
-@export var mouse_sensitivity := 0.0019
-@export var interaction_distance := 4.2
+@export_group("Movement")
+@export_range(1.0, 5.0, 0.1) var walk_speed := 3.0
+@export_range(2.0, 7.0, 0.1) var sprint_speed := 4.75
+@export_range(2.0, 24.0, 0.5) var acceleration := 11.5
+@export_range(4.0, 30.0, 0.5) var braking := 17.0
+@export_range(0.0, 1.0, 0.05) var air_control := 0.28
+@export var jump_velocity := 4.0
+
+@export_group("Camera")
+@export_range(0.0005, 0.004, 0.0001) var mouse_sensitivity := 0.0017
+@export_range(0.0, 0.03, 0.001) var camera_bob_amount := 0.012
+@export_range(65.0, 100.0, 1.0) var camera_base_fov := 82.0
+@export_range(65.0, 100.0, 1.0) var camera_sprint_fov := 86.0
+
+@export_group("Interaction")
+@export var interaction_distance := 3.6
+@export var held_spring_strength := 44.0
+@export var held_spring_damping := 13.0
+@export var held_force_limit := 90.0
+@export var held_local_offset := Vector3(0.28, -0.24, -0.76)
 
 var _camera: Camera3D
 var _interaction_ray: RayCast3D
 var _control_enabled := true
 var _look_enabled := true
 var _last_interaction_target: Object
+# Also exposed for the lab environment's mouse-wheel stopcock interaction path.
+var _look_target: Object
 var _gravity := 9.8
 var _pitch := -0.025
 var _left_hand: Node3D
 var _right_hand: Node3D
 var _hand_tween: Tween
 var _head_bob_time := 0.0
+var _landing_recoil := 0.0
+var _was_on_floor := false
 var _camera_rest_position := Vector3(0.0, 1.68, 0.0)
 var _held_body: RigidBody3D
-var _held_body_parent: Node
 var _held_collision_layer := 0
 var _held_collision_mask := 0
+var _held_original_gravity_scale := 1.0
+var _held_original_linear_damp := 0.0
+var _held_original_can_sleep := true
+var _held_original_freeze := false
 var _seated_mode := false
 var _hand_smoothing_enabled := true
 
 
 func _ready() -> void:
-    floor_snap_length = 0.24
+    floor_snap_length = 0.30
     floor_max_angle = deg_to_rad(48.0)
     floor_stop_on_slope = true
+    motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+    _gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
     _ensure_input_actions()
 
     var capsule := CollisionShape3D.new()
@@ -52,7 +75,7 @@ func _ready() -> void:
     _camera.name = "FirstPersonCamera"
     _camera.position = _camera_rest_position
     _camera.current = true
-    _camera.fov = 86.0
+    _camera.fov = camera_base_fov
     _camera.near = 0.045
     _camera.far = 140.0
     add_child(_camera)
@@ -105,6 +128,8 @@ func set_control_enabled(enabled: bool) -> void:
     _control_enabled = enabled
     set_physics_process(enabled)
     if not enabled:
+        if is_instance_valid(_held_body):
+            _release_held_body(false)
         velocity = Vector3.ZERO
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
         _set_interaction_target(null)
@@ -149,37 +174,53 @@ func _physics_process(delta: float) -> void:
     if not _control_enabled:
         return
 
-    if not is_on_floor():
+    var grounded_before_move := is_on_floor()
+    if not grounded_before_move:
         velocity.y -= _gravity * delta
     elif Input.is_action_just_pressed("rigor_jump"):
         velocity.y = jump_velocity
-    else:
-        velocity.y = minf(velocity.y, 0.0)
+    elif velocity.y < 0.0:
+        velocity.y = -0.35
 
     var focus_owner := get_viewport().gui_get_focus_owner()
     var typing := focus_owner is LineEdit or focus_owner is TextEdit
     var input_vector := Vector2.ZERO
     if not typing:
         input_vector = Input.get_vector("rigor_move_left", "rigor_move_right", "rigor_move_forward", "rigor_move_back")
-        # Physical-key fallback keeps movement reliable if a saved InputMap is
-        # missing or a keyboard layout does not expose the expected action.
+        # Keep a physical-key fallback for keyboard layouts and imported projects
+        # whose InputMap was edited outside the game.
         if input_vector.length_squared() < 0.001:
             input_vector.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
             input_vector.y = float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
             input_vector = input_vector.limit_length(1.0)
 
     var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
-    var world_direction := (global_basis * local_direction).normalized()
-    var speed := sprint_speed if Input.is_action_pressed("rigor_sprint") else walk_speed
-    var target_velocity := world_direction * speed
-    velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
-    velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
-    if world_direction.length_squared() < 0.001:
-        velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
-        velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+    var world_direction := global_basis * local_direction
+    world_direction.y = 0.0
+    if world_direction.length_squared() > 0.0001:
+        world_direction = world_direction.normalized()
+    else:
+        world_direction = Vector3.ZERO
+
+    var sprinting := not typing and Input.is_action_pressed("rigor_sprint") and input_vector.length_squared() > 0.01
+    var target_speed := sprint_speed if sprinting else walk_speed
+    var target_horizontal := world_direction * target_speed
+    var current_horizontal := Vector3(velocity.x, 0.0, velocity.z)
+    var rate := acceleration if world_direction.length_squared() > 0.001 else braking
+    if not grounded_before_move:
+        rate *= air_control
+    current_horizontal = current_horizontal.move_toward(target_horizontal, rate * delta)
+    velocity.x = current_horizontal.x
+    velocity.z = current_horizontal.z
 
     move_and_slide()
-    _update_head_bob(delta, input_vector)
+
+    var grounded_after_move := is_on_floor()
+    if not _was_on_floor and grounded_after_move:
+        _landing_recoil = -0.045
+    _was_on_floor = grounded_after_move
+    _update_camera_motion(delta, input_vector, sprinting)
+    _drive_held_body()
 
     _interaction_ray.force_raycast_update()
     var target: Object = null
@@ -191,7 +232,6 @@ func _physics_process(delta: float) -> void:
 
     if not typing and Input.is_action_just_pressed("rigor_interact") and target != null:
         _use_hand(target, false)
-
 
     if not typing and Input.is_action_just_pressed("rigor_grab"):
         if is_instance_valid(_held_body):
@@ -247,53 +287,75 @@ func _use_hand(target: Object, right_hand: bool) -> void:
 func _grab_body(body: RigidBody3D) -> void:
     if not is_instance_valid(body) or is_instance_valid(_held_body):
         return
+    if not body.is_inside_tree() or body == self:
+        return
+
     _held_body = body
-    _held_body_parent = body.get_parent()
     _held_collision_layer = body.collision_layer
     _held_collision_mask = body.collision_mask
-    body.linear_velocity = Vector3.ZERO
-    body.angular_velocity = Vector3.ZERO
-    body.freeze = true
+    _held_original_gravity_scale = body.gravity_scale
+    _held_original_linear_damp = body.linear_damp
+    _held_original_can_sleep = body.can_sleep
+    _held_original_freeze = body.freeze
+
+    # Keep the body in the world and retain its collision shapes. A damped
+    # spring moves it toward the hand socket, so benches, walls and other props
+    # still constrain it instead of making it a ghost parented to the camera.
+    body.freeze = false
+    body.gravity_scale = 0.0
+    body.linear_damp = maxf(body.linear_damp, 2.8)
+    body.can_sleep = false
+    body.sleeping = false
+    body.linear_velocity *= 0.35
+    body.angular_velocity *= 0.45
+    body.add_collision_exception_with(self)
+
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
-    body.collision_layer = 0
-    body.collision_mask = 0
-    body.reparent(_camera, true)
-    body.position = Vector3(0.28, -0.26, -0.92)
-    body.rotation = Vector3.ZERO
     _animate_hand(true)
+
+
+func _drive_held_body() -> void:
+    if not is_instance_valid(_held_body) or not is_instance_valid(_camera):
+        return
+    var target_position := _camera.to_global(held_local_offset)
+    var position_error := target_position - _held_body.global_position
+    var desired_acceleration := position_error * held_spring_strength - _held_body.linear_velocity * held_spring_damping
+    var force := desired_acceleration * maxf(_held_body.mass, 0.05)
+    if force.length() > held_force_limit:
+        force = force.normalized() * held_force_limit
+    _held_body.apply_central_force(force)
 
 
 func _release_held_body(throw: bool) -> void:
     if not is_instance_valid(_held_body):
         _held_body = null
-        _held_body_parent = null
         return
     var body := _held_body
-    var parent := _held_body_parent
     _held_body = null
-    _held_body_parent = null
-    if is_instance_valid(parent):
-        body.reparent(parent, true)
-    else:
-        body.reparent(get_tree().current_scene, true)
+
+    body.remove_collision_exception_with(self)
+    body.gravity_scale = _held_original_gravity_scale
+    body.linear_damp = _held_original_linear_damp
+    body.can_sleep = _held_original_can_sleep
     body.collision_layer = _held_collision_layer
     body.collision_mask = _held_collision_mask
-    body.freeze = false
-    body.sleeping = false
+    body.freeze = _held_original_freeze
+    if not body.freeze:
+        body.sleeping = false
+
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    body.linear_velocity = Vector3.ZERO
-    body.angular_velocity = Vector3.ZERO
-    if throw:
+    if throw and not body.freeze:
         var launch_direction := -_camera.global_basis.z
-        body.apply_central_impulse(launch_direction * 6.5 + Vector3.UP * 1.6)
+        body.apply_central_impulse(launch_direction * 2.4 + Vector3.UP * 0.65)
 
 
 func _set_interaction_target(target: Object) -> void:
     if target == _last_interaction_target:
         return
     _last_interaction_target = target
+    _look_target = target
     interact_target_changed.emit(target)
 
 
@@ -305,8 +367,9 @@ func _build_hands() -> void:
 func _make_hand(hand_name: String, side: float) -> Node3D:
     var hand := Node3D.new()
     hand.name = hand_name
-    hand.position = Vector3(side * 0.34, -0.63, -0.64)
-    hand.rotation_degrees = Vector3(-5.0, side * -6.0, side * -3.0)
+    hand.position = Vector3(side * 0.31, -0.67, -0.60)
+    hand.scale = Vector3.ONE * 0.84
+    hand.rotation_degrees = Vector3(-3.0, side * -4.0, side * -2.0)
     _camera.add_child(hand)
 
     var sleeve_material := StandardMaterial3D.new()
@@ -421,37 +484,53 @@ func _animate_hand(right_hand: bool) -> void:
         return
     if is_instance_valid(_hand_tween):
         _hand_tween.kill()
-    var rest := Vector3(0.34 if right_hand else -0.34, -0.63, -0.64)
-    var reach := Vector3(0.22 if right_hand else -0.22, -0.42, -1.02)
+
+    var rest := Vector3(0.31 if right_hand else -0.31, -0.67, -0.60)
+    var reach := Vector3(0.24 if right_hand else -0.24, -0.52, -0.86)
     _hand_tween = create_tween()
-    _hand_tween.tween_property(hand, "position", reach, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    _hand_tween.set_parallel(false)
+    _hand_tween.tween_property(hand, "position", reach, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     for finger_index in range(4):
         var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
         if finger_rig != null:
-            _hand_tween.parallel().tween_property(finger_rig, "rotation:x", -0.48, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+            _hand_tween.parallel().tween_property(finger_rig, "rotation:x", -0.30, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
     var thumb_rig := hand.get_node_or_null("GloveThumbRig") as Node3D
     if thumb_rig != null:
-        _hand_tween.parallel().tween_property(thumb_rig, "rotation:z", -0.35 if right_hand else 0.35, 0.12)
-    _hand_tween.tween_interval(0.05)
-    _hand_tween.tween_property(hand, "position", rest, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+        _hand_tween.parallel().tween_property(thumb_rig, "rotation:z", -0.22 if right_hand else 0.22, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    _hand_tween.tween_interval(0.035)
+    _hand_tween.tween_property(hand, "position", rest, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
     for finger_index in range(4):
         var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
         if finger_rig != null:
-            _hand_tween.parallel().tween_property(finger_rig, "rotation", Vector3.ZERO, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+            _hand_tween.parallel().tween_property(finger_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     if thumb_rig != null:
-        _hand_tween.parallel().tween_property(thumb_rig, "rotation", Vector3.ZERO, 0.16)
+        _hand_tween.parallel().tween_property(thumb_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-func _update_head_bob(delta: float, input_vector: Vector2) -> void:
+func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool) -> void:
     if not is_instance_valid(_camera):
         return
-    if input_vector.length_squared() > 0.01 and is_on_floor():
-        var speed_factor := 1.0 if Input.is_action_pressed("rigor_sprint") else 0.72
-        _head_bob_time += delta * 9.0 * speed_factor
-        _camera.position.y = _camera_rest_position.y + sin(_head_bob_time) * 0.018 * speed_factor
-        _camera.position.x = _camera_rest_position.x + cos(_head_bob_time * 0.5) * 0.008
-    else:
-        _camera.position = _camera.position.lerp(_camera_rest_position, minf(delta * 8.0, 1.0))
+
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    var moving := is_on_floor() and horizontal_speed > 0.12
+    var speed_factor := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.0, 1.0)
+    var bob_x := 0.0
+    var bob_y := 0.0
+    if moving:
+        var cadence := lerpf(7.2, 9.4, speed_factor)
+        _head_bob_time += delta * cadence
+        bob_x = sin(_head_bob_time) * 0.0045 * speed_factor
+        bob_y = absf(sin(_head_bob_time * 0.5)) * camera_bob_amount * speed_factor
+
+    _landing_recoil = move_toward(_landing_recoil, 0.0, delta * 0.34)
+    var target_position := _camera_rest_position + Vector3(bob_x, bob_y + _landing_recoil, 0.0)
+    var follow := 1.0 - exp(-13.0 * delta)
+    _camera.position = _camera.position.lerp(target_position, follow)
+
+    var target_roll := -input_vector.x * 0.018 * speed_factor
+    _camera.rotation.z = lerp_angle(_camera.rotation.z, target_roll, 1.0 - exp(-7.0 * delta))
+    var target_fov := camera_sprint_fov if sprinting else camera_base_fov
+    _camera.fov = lerpf(_camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
 
 
 func _ensure_input_actions() -> void:
