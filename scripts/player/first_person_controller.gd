@@ -5,25 +5,25 @@ signal interact_target_changed(target: Object)
 signal interact_requested(target: Object)
 
 @export_group("Movement")
-@export_range(1.0, 5.0, 0.1) var walk_speed := 3.0
-@export_range(2.0, 7.0, 0.1) var sprint_speed := 4.75
-@export_range(2.0, 24.0, 0.5) var acceleration := 11.5
-@export_range(4.0, 30.0, 0.5) var braking := 17.0
+@export_range(1.0, 5.0, 0.1) var walk_speed := 2.6
+@export_range(2.0, 7.0, 0.1) var sprint_speed := 3.7
+@export_range(2.0, 24.0, 0.5) var acceleration := 9.5
+@export_range(4.0, 30.0, 0.5) var braking := 18.5
 @export_range(0.0, 1.0, 0.05) var air_control := 0.28
 @export var jump_velocity := 4.0
 
 @export_group("Camera")
-@export_range(0.0005, 0.004, 0.0001) var mouse_sensitivity := 0.0017
-@export_range(0.0, 0.03, 0.001) var camera_bob_amount := 0.012
-@export_range(65.0, 100.0, 1.0) var camera_base_fov := 82.0
-@export_range(65.0, 100.0, 1.0) var camera_sprint_fov := 86.0
+@export_range(0.0005, 0.004, 0.0001) var mouse_sensitivity := 0.0014
+@export_range(0.0, 0.03, 0.001) var camera_bob_amount := 0.004
+@export_range(65.0, 100.0, 1.0) var camera_base_fov := 78.0
+@export_range(65.0, 100.0, 1.0) var camera_sprint_fov := 80.0
 
 @export_group("Interaction")
 @export var interaction_distance := 3.6
-@export var held_spring_strength := 44.0
-@export var held_spring_damping := 13.0
-@export var held_force_limit := 90.0
-@export var held_local_offset := Vector3(0.28, -0.24, -0.76)
+@export var held_spring_strength := 30.0
+@export var held_spring_damping := 10.0
+@export var held_force_limit := 36.0
+@export var held_local_offset := Vector3(0.18, -0.18, -0.68)
 
 var _camera: Camera3D
 var _interaction_ray: RayCast3D
@@ -325,8 +325,8 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_damp = maxf(body.linear_damp, 2.8)
     body.can_sleep = false
     body.sleeping = false
-    body.linear_velocity *= 0.35
-    body.angular_velocity *= 0.45
+    body.linear_velocity *= 0.20
+    body.angular_velocity *= 0.25
     body.add_collision_exception_with(self)
 
     if GameSignals:
@@ -365,9 +365,18 @@ func _release_held_body(throw: bool) -> void:
 
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    if throw and not body.freeze:
+    if body.freeze:
+        body.linear_velocity = Vector3.ZERO
+        body.angular_velocity = Vector3.ZERO
+    elif throw:
         var launch_direction := -_camera.global_basis.z
-        body.apply_central_impulse((launch_direction * 2.4 + Vector3.UP * 0.65) * maxf(body.mass, 0.05))
+        # A deliberate, predictable toss; it does not inherit spring momentum.
+        body.linear_velocity = launch_direction * 2.8 + Vector3.UP * 0.45
+        body.angular_velocity = body.angular_velocity.limit_length(1.8)
+    else:
+        # Let go cleanly instead of preserving an accidental spring launch.
+        body.linear_velocity = body.linear_velocity.limit_length(0.75)
+        body.angular_velocity = body.angular_velocity.limit_length(1.25)
 
 
 func _set_interaction_target(target: Object) -> void:
@@ -557,7 +566,7 @@ func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool)
     var follow := 1.0 - exp(-13.0 * delta)
     _camera.position = _camera.position.lerp(target_position, follow)
 
-    var target_roll := -input_vector.x * 0.018 * speed_factor
+    var target_roll := -input_vector.x * 0.007 * speed_factor
     _camera.rotation.z = lerp_angle(_camera.rotation.z, target_roll, 1.0 - exp(-7.0 * delta))
     var target_fov := camera_sprint_fov if sprinting else camera_base_fov
     _camera.fov = lerpf(_camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
