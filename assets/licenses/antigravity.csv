@@ -32,3 +32,26 @@ shaders/lab_liquid.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MI
 shaders/lab_vapour.gdshader,Original Godot GLSL shader,Antigravity (RIGOR XR),MIT,Additive swirling vapour ribbon shader
 scripts/interaction/chemistry_lab_environment.gd,Original Godot GDScript,Antigravity (RIGOR XR),MIT,Chemistry lab runtime subclass preserving AGENTS.md contract
 scenes/lab/lab_environment.tscn,Updated Godot scene,Antigravity (RIGOR XR),MIT,Wires lab_environment.tscn to Antigravity chemistry lab runtime
+
+assets/models/chemistry_lab/rigor_chemistry_lab_Cardboard002_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,PBR source copy embedded/used by the furnished room; matches registered cardboard color map
+assets/models/chemistry_lab/rigor_chemistry_lab_Cardboard002_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; OpenGL normal map
+assets/models/chemistry_lab/rigor_chemistry_lab_Cardboard002_1K-JPG_Roughness.png,https://ambientcg.com/view?id=Cardboard002,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; roughness map
+assets/models/chemistry_lab/rigor_chemistry_lab_Metal049A_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; metal color map
+assets/models/chemistry_lab/rigor_chemistry_lab_Metal049A_1K-JPG_Metalness-Metal049A_1K-JPG_Roughness.png,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,Packed metalness/roughness texture derived from registered Metal049A maps
+assets/models/chemistry_lab/rigor_chemistry_lab_Metal049A_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Metal049A,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; OpenGL normal map
+assets/models/chemistry_lab/rigor_chemistry_lab_Plaster001_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Plaster001,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; OpenGL normal map
+assets/models/chemistry_lab/rigor_chemistry_lab_Plaster001_1K-JPG_Roughness.png,https://ambientcg.com/view?id=Plaster001,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; roughness map
+assets/models/chemistry_lab/rigor_chemistry_lab_Wood095_1K-JPG_Color.jpg,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; wood color map
+assets/models/chemistry_lab/rigor_chemistry_lab_Wood095_1K-JPG_NormalGL.jpg,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; OpenGL normal map
+assets/models/chemistry_lab/rigor_chemistry_lab_Wood095_1K-JPG_Roughness.png,https://ambientcg.com/view?id=Wood095,ambientCG (Lennart Demes),CC0-1.0,PBR source copy; roughness map
+assets/models/chemistry_lab/rigor_chemistry_lab_terracotta_floor_tiles_Diffuse_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,PBR source copy; diffuse map
+assets/models/chemistry_lab/rigor_chemistry_lab_terracotta_floor_tiles_Rough_1k.png,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,PBR source copy; roughness map
+assets/models/chemistry_lab/rigor_chemistry_lab_terracotta_floor_tiles_nor_gl_1k.jpg,https://polyhaven.com/a/terracotta_floor_tiles,Poly Haven,CC0-1.0,PBR source copy; OpenGL normal map
+assets/models/chemistry_lab/rigor_chemistry_lab_ceiling_grid.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original ceiling-grid graphic
+assets/models/chemistry_lab/rigor_chemistry_lab_chalkboard_kinetics.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original chemistry chalkboard graphic
+assets/models/chemistry_lab/rigor_chemistry_lab_instrument_lcd.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original instrument LCD graphic
+assets/models/chemistry_lab/rigor_chemistry_lab_notepad_sheet.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original protocol-sheet graphic
+assets/models/chemistry_lab/rigor_chemistry_lab_periodic_table.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original periodic-table graphic
+assets/models/chemistry_lab/rigor_chemistry_lab_poster_caution.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original caution poster
+assets/models/chemistry_lab/rigor_chemistry_lab_poster_schematic.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original shock-tube schematic poster
+assets/models/chemistry_lab/rigor_chemistry_lab_poster_waft.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original wafting poster

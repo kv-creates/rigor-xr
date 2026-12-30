@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
-<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#111b2a"/><stop offset="1" stop-color="#263c42"/></linearGradient><radialGradient id="p"><stop stop-color="#f4d09b"/><stop offset=".6" stop-color="#c8875d"/><stop offset="1" stop-color="#553d46"/></radialGradient></defs>
-<rect width="640" height="420" fill="url(#b)"/><g fill="#d8e0d5" opacity=".6"><circle cx="70" cy="86" r="2"/><circle cx="125" cy="170" r="2"/><circle cx="512" cy="81" r="2"/><circle cx="555" cy="211" r="2"/><circle cx="459" cy="330" r="2"/><circle cx="88" cy="300" r="2"/><circle cx="310" cy="62" r="2"/><circle cx="590" cy="140" r="1.5"/></g>
-<circle cx="316" cy="208" r="40" fill="url(#p)"/><ellipse cx="316" cy="208" rx="168" ry="64" fill="none" stroke="#78a99b" stroke-width="3" opacity=".8" transform="rotate(-17 316 208)"/><ellipse cx="316" cy="208" rx="235" ry="102" fill="none" stroke="#69948d" stroke-width="2" opacity=".45" transform="rotate(24 316 208)"/>
-<circle cx="484" cy="157" r="18" fill="#6fb5b1" stroke="#c9d8c5" stroke-width="2"/><circle cx="177" cy="117" r="12" fill="#d49c6d"/><circle cx="120" cy="287" r="9" fill="#91a5b0"/><circle cx="434" cy="298" r="15" fill="#a7b5a0"/><circle cx="258" cy="310" r="7" fill="#e1bd87"/>
-<path d="M316 168L484 157M316 208L177 117M316 208L120 287" stroke="#89a89d" opacity=".4" stroke-dasharray="5 8"/>
-<text x="42" y="48" fill="#e6e8dc" font-family="Arial" font-size="19" letter-spacing="4">ASTRONOMY / EXOPLANET ATLAS</text><text x="42" y="380" fill="#b7c6bb" font-family="Arial" font-size="13" letter-spacing="3">NASA ARCHIVE  ·  FILTER  ·  DISCOVER</text>
-</svg>

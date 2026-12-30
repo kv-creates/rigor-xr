@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
-<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#17232a"/><stop offset="1" stop-color="#3a3e3a"/></linearGradient><radialGradient id="g"><stop stop-color="#92c7b5" stop-opacity=".3"/><stop offset="1" stop-color="#92c7b5" stop-opacity=".02"/></radialGradient></defs>
-<rect width="640" height="420" fill="url(#b)"/><circle cx="310" cy="218" r="158" fill="url(#g)" stroke="#729a8c" stroke-width="2"/>
-<circle cx="310" cy="218" r="125" fill="none" stroke="#6e8c7f" opacity=".55"/><ellipse cx="310" cy="218" rx="68" ry="158" fill="none" stroke="#6e8c7f" opacity=".5"/><ellipse cx="310" cy="218" rx="125" ry="60" fill="none" stroke="#6e8c7f" opacity=".5"/><path d="M155 216H465M310 59V377" stroke="#8aa99b" opacity=".25"/>
-<path d="M194 133L236 111 264 132 275 157 248 179 224 168 208 191 182 178ZM330 106L366 113 396 147 384 168 357 163 344 188 323 173 312 144ZM326 233L362 221 388 245 371 281 346 287 322 264ZM220 248L245 230 267 247 257 280 229 287 210 270Z" fill="#6c8273" opacity=".72"/>
-<g fill="#e5b278" stroke="#e5b278"><circle cx="227" cy="171" r="5"/><circle cx="242" cy="183" r="4"/><circle cx="359" cy="164" r="6"/><circle cx="372" cy="249" r="5"/><circle cx="259" cy="265" r="3"/><circle cx="315" cy="202" r="7"/><circle cx="280" cy="145" r="4"/><circle cx="401" cy="189" r="3"/></g>
-<g stroke="#d8a66f" fill="none" opacity=".6"><circle cx="315" cy="202" r="19"/><circle cx="315" cy="202" r="34"/><circle cx="359" cy="164" r="14"/><circle cx="359" cy="164" r="26"/></g>
-<text x="42" y="48" fill="#e6e8dc" font-family="Arial" font-size="19" letter-spacing="4">GEOSCIENCE / EVENT ATLAS</text><text x="42" y="380" fill="#b7c6bb" font-family="Arial" font-size="13" letter-spacing="3">USGS CATALOGUE  ·  FILTER  ·  EXPLORE</text>
-</svg>

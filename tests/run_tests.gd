@@ -86,7 +86,17 @@ func _test_direct_chemistry_boot() -> void:
     var lab := game.get_node_or_null("Lab") as Node3D
     _check(player != null, "The main scene must create the first-person player immediately.")
     _check(lab != null, "The main scene must open the Chemistry lab immediately.")
-    _check(game.get_node_or_null("SenseLayer") != null and game.get_node_or_null("Audio") != null, "Sense Layer and Audio integration placeholders must exist at stable paths.")
+    _check(game.get_node_or_null("SenseLayer") != null and game.get_node_or_null("Audio") != null, "Sense Layer and Audio integration mounts must exist at stable paths.")
+    var sense_runtime := game.get_node_or_null("SenseLayer/ChemistrySenseRuntime")
+    _check(sense_runtime != null and sense_runtime.get_node_or_null("StirringResistance") != null, "Nemotron Sense Layer must be mounted in the live Chemistry scene.")
+    var audio_manager := root.get_node_or_null("AudioManager")
+    var music_manager := root.get_node_or_null("MusicManager")
+    var sense_manager := root.get_node_or_null("SenseManager")
+    _check(audio_manager != null and music_manager != null and sense_manager != null, "AudioManager, MusicManager and SenseManager autoloads must be registered.")
+    if sense_manager != null:
+        _check(sense_manager.has_method("set_captions_enabled") and sense_manager.has_method("trigger_waft"), "SenseManager must expose caption and waft interactions.")
+    if audio_manager != null:
+        _check(audio_manager.has_method("set_music_volume") and audio_manager.has_method("set_sfx_volume") and audio_manager.has_method("set_ambience_volume"), "AudioManager must expose all user volume controls.")
     _check(game.find_child("MissionDirectory", true, false) == null, "The chemistry-only launch must not create the legacy dashboard.")
     _check(game.find_child("RIGORResearchCampus", true, false) == null, "The chemistry-only launch must not create the legacy campus.")
 
@@ -104,6 +114,9 @@ func _test_direct_chemistry_boot() -> void:
         _check(apparatus != null and apparatus.get_node_or_null("ShockTubeReactionVessel") is MeshInstance3D, "The sealed shock tube must be present.")
         _check(apparatus != null and apparatus.get_node_or_null("ReactionPredictionPad") is Node3D, "The three-way physical prediction pad must be present.")
         _check(apparatus != null and apparatus.get_node_or_null("ChemistryPrepBeaker") is RigidBody3D, "The separate sample-handling beaker must be present.")
+        var beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D if apparatus != null else null
+        var sample := beaker.find_child("ChemistrySenseSample", true, false) if beaker != null else null
+        _check(sample != null and bool(sample.get("dangerous_to_sniff")), "The Sense Layer training sample must be attached to the actual beaker and retain its waft-only safety state.")
         _check(apparatus != null and apparatus.get_node_or_null("PatchRobotInteraction") is Area3D, "PATCH must expose its interaction target.")
         _check(stage != null and stage.get_node_or_null("ChemistryPowerRelay") is Node3D, "The mastery relay must exist in the Chemistry room.")
         var prediction_pad := apparatus.get_node_or_null("ReactionPredictionPad") as Node3D if apparatus != null else null

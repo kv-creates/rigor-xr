@@ -126,22 +126,23 @@ func _draw_laser(end_point: Vector3) -> void:
 
 
 func _on_button_pressed(action_name: String) -> void:
-    if action_name != "trigger_click" and action_name != "trigger" and action_name != "grip_click":
-        return
     if action_name == "grip_click":
         if is_instance_valid(_held_body):
-            _release_held_body(true)
+            _release_held_body(false)
         elif _interactable is RigidBody3D and (_interactable as Node).is_in_group("rigor_grabbable"):
             _grab_body(_interactable as RigidBody3D)
         return
+
+    if action_name != "trigger_click" and action_name != "trigger":
+        return
+
     if _interactable != null:
-        if _interactable is RigidBody3D and (_interactable as Node).is_in_group("rigor_grabbable"):
-            if is_instance_valid(_held_body):
-                _release_held_body(true)
-            else:
-                _grab_body(_interactable as RigidBody3D)
-        else:
-            interact_requested.emit(_interactable)
+        if _interactable is RigidBody3D:
+            var sample := (_interactable as Node).find_child("ChemistrySenseSample", true, false)
+            if sample != null and sample.has_method("interact_waft"):
+                sample.call("interact_waft")
+                return
+        interact_requested.emit(_interactable)
     elif _has_teleport_point and _origin != null:
         var target := _teleport_point
         target.y = _origin.global_position.y
@@ -158,6 +159,8 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     body.freeze = true
+    if GameSignals:
+        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
     body.collision_layer = 0
     body.collision_mask = 0
     body.reparent(_controller, true)
@@ -182,6 +185,8 @@ func _release_held_body(throw: bool) -> void:
     body.collision_mask = _held_collision_mask
     body.freeze = false
     body.sleeping = false
+    if GameSignals:
+        GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     if throw:

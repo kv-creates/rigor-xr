@@ -819,29 +819,50 @@ func _render_mastery_question() -> void:
 func _on_mastery_answer(index: int, explanation: String) -> void:
     if _assessment_complete or _mission == null:
         return
+    if index < 0 or index >= _assessment_questions[_assessment_question_index].get("choices", []).size():
+        return
     _assessment_attempts += 1
     _assessment_question_attempts += 1
+    var question: Dictionary = _assessment_questions[_assessment_question_index]
+    var phase := str(question.get("phase", "explain"))
+    var step_id := StringName("transfer_1700_k" if phase == "transfer" else "explain_%02d" % (_assessment_question_index + 1))
+    var choices: Array = question.get("choices", [])
+    var selected_answer := str(choices[index])
+    var evidence := {
+        "question": str(question.get("question", "")),
+        "selected_index": index,
+        "selected_answer": selected_answer,
+        "temperature_k": 1700.0 if phase == "transfer" else float(_parameter_values.get("temperature_k", 0.0)),
+        "attempt": _assessment_question_attempts
+    }
+
     if index != _assessment_correct_index:
         if is_instance_valid(_assessment_repair_button):
             _assessment_repair_button.visible = _mission.mission_id == &"reaction_landscape"
-        if _mission.mission_id == &"reaction_landscape":
-            var question: Dictionary = _assessment_questions[_assessment_question_index]
-            var hints: Array = question.get("misconception_hints", [])
-            var hint := str(hints[index]) if index >= 0 and index < hints.size() else ""
-            if hint.is_empty():
-                hint = "Recheck the instrument setting and evidence before trying again."
-            _last_patch_hint = hint
-            _assessment_feedback.text = "PATCH  /  " + hint
-        else:
-            _assessment_feedback.text = "Not quite. Look again and retry."
+        var hints: Array = question.get("misconception_hints", [])
+        var hint := str(hints[index]) if index >= 0 and index < hints.size() else ""
+        if hint.is_empty():
+            hint = "Recheck the instrument setting and the evidence before trying again."
+        _last_patch_hint = hint
+        _assessment_feedback.text = "PATCH  /  " + hint
         _assessment_feedback.add_theme_color_override("font_color", Color("#E9BE83"))
+        if GameSignals:
+            GameSignals.explanation_step_completed.emit(step_id, StringName("option_%d" % (index + 1)), false, evidence)
+            var misconception_id := &"transfer_extrapolation" if phase == "transfer" else (&"temperature_rate" if _assessment_question_index == 0 else &"kinetics_concept")
+            GameSignals.misconception_hint_requested.emit(misconception_id, evidence)
+            GameSignals.misconception_hint_provided.emit(misconception_id, hint)
+            if phase == "transfer":
+                GameSignals.transfer_case_completed.emit(1700.0, false, evidence)
+            GameSignals.audio_cue_requested.emit(&"error", {"volume_scale": 0.55})
+        var music_manager := get_node_or_null("/root/MusicManager")
+        if music_manager != null:
+            music_manager.call("hint_shown")
         return
+
     if is_instance_valid(_assessment_repair_button):
         _assessment_repair_button.visible = false
-
-    var selected_option := _assessment_options.get_child(index) as Button
-    var selected_answer := selected_option.text if selected_option != null else ""
     _assessment_responses.append({
+        "phase": phase,
         "question": _assessment_copy.text,
         "selected_answer": selected_answer,
         "attempts": _assessment_question_attempts,
@@ -849,6 +870,14 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
         "explanation": explanation
     })
     _assessment_correct_count += 1
+    if GameSignals:
+        GameSignals.explanation_step_completed.emit(step_id, &"correct", true, evidence)
+        if phase == "transfer":
+            GameSignals.transfer_case_completed.emit(1700.0, true, evidence)
+        GameSignals.audio_cue_requested.emit(&"success", {"volume_scale": 0.35})
+    var music_manager := get_node_or_null("/root/MusicManager")
+    if music_manager != null:
+        music_manager.call("hint_hidden")
 
     if _assessment_question_index + 1 < _assessment_questions.size():
         _assessment_question_index += 1
@@ -866,7 +895,7 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     for response: Dictionary in _assessment_responses:
         selected_answers.append(str(response.get("selected_answer", "")))
     var evidence_metrics: Dictionary = _last_result.get("metrics", {})
-    var evidence := {
+    var mastery_evidence := {
         "prediction": _last_prediction_statement if not _last_prediction_statement.is_empty() else "No explicit prediction; outcome explored through hands-on trial.",
         "parameters": _parameter_values.duplicate(true),
         "observation": str(_last_result.get("summary", "")),
@@ -884,7 +913,7 @@ func _on_mastery_answer(index: int, explanation: String) -> void:
     if is_instance_valid(_assessment_toggle_button):
         _assessment_toggle_button.text = "REVIEW CHECK"
         _assessment_toggle_button.disabled = false
-    mastery_completed.emit(_mission.mission_id, 1.0, evidence)
+    mastery_completed.emit(_mission.mission_id, 1.0, mastery_evidence)
 
 
 func get_patch_hint_summary() -> String:

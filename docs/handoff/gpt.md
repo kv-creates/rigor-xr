@@ -1,44 +1,39 @@
-# GPT handoff — chemistry-only entry integration
+# GPT handoff — Chemistry integration and release
 
-## This PR
+## Current task
 
-- Replaced the default app entry with `scenes/main.tscn`.
-- Added a direct Chemistry Wing launch root, desktop first-person entry and an Android/desktop OpenXR entry path.
-- Added the shared `GameSignals` autoload interface and stable scene-node contract.
-- Reduced science tests and CI to the reaction-kinetics experience.
-- Added a post-merge workflow that tags the pre-pivot main commit as `legacy-ten-worlds`.
+Integrating Antigravity room visuals and Nemotron audio/Sense Layer into the single Chemistry game. Work branch: gpt/integrate-nemotron. Do not claim that this branch is merged or tested until current PR and Actions evidence are recorded here.
 
-## Agent start gate
+## Upstream review
 
-Do not begin Antigravity or Nemotron implementation against this contract until this PR has been merged by the user.
+- Antigravity branch anti/final was reviewed: one commit ahead of the post-Task-1 main, with a furnished Chemistry GLB (13,928,904 bytes), Blender source, PBR maps, posters, shaders, room subclass, licence register and handoff. PR #20 merged after its Godot/Windows/Android jobs passed.
+- Nemotron branch nemo/nemotron-audio-senses was reviewed. Its 17 WAV files were explicitly marked as generated placeholder tones and not licensed field recordings. They were not copied into the release. Its audio and Sense Layer scripts were integrated after fixes for GDScript syntax, autoload lookups, haptics, captions, sample distance and stable virtual-hand lag.
+- Legacy tag legacy-ten-worlds exists and dereferences to the exact pre-pivot commit d0bdcb76395d3c061ccda0cac2a3892deecbd3ba. The tag workflow was repaired in PR #22 and its CI push job succeeded.
 
-## Antigravity handoff
+## Integration added
 
-Preserve these runtime names where possible:
-- `Lab/SpatialLearningStage/AfterhoursFurnishedChemistryRoom`
-- `Lab/ExperimentApparatus/ReactionPredictionPad`
-- `Lab/ExperimentApparatus/ShockTubeReactionVessel`
-- `Lab/ExperimentApparatus/ChemistryPrepBeaker`
-- `Lab/ExperimentApparatus/PatchRobotInteraction`
-- `Lab/SpatialLearningStage/ChemistryPowerRelay`
+- AudioManager, MusicManager and SenseManager are project autoloads. ProceduralAudio generates original cue streams at runtime; no third-party recording files are shipped.
+- SenseSample is attached to the actual separate ChemistryPrepBeaker. It is deliberately not represented as a real acetaldehyde sample or actual smell.
+- Desktop Q and headset trigger provide the waft cue. Haptics are emitted to tracked XR controllers or a connected joypad where supported.
+- The virtual stirring-hand cue uses stable first-order visual lag only.
+- Tutorial, Escape pause, settings, captions, seated/lower-camera mode, volume sliders, hand-cue toggle, local persistence and CSV/HTML teacher export were added.
+- The HUD emits explanation and transfer events; wrong choices request and display local misconception hints.
+- Full playthrough test and live gameplay screenshot capture were added to the workflow.
 
-Emit `GameSignals.visual_cue_requested` only for presentation requests; use `GameSignals.technique_observed` when a wafting, stirring or other technique has actually been observed. Do not infer technique success from a cue being played.
+## Current cleanup and validation status
 
-## Nemotron handoff
+- Branch head after legacy cleanup: `386b0936fcf94a66951297a138a54da364991765` (PR #23 remains open until green).
+- The active tree has been reduced from 239 files to 138. 101 legacy files (18,016,776 bytes) were removed: dashboard icons/art, campus/app launcher scripts, mission-card UI, all non-Chemistry experimental datasets, old ten-world screenshots, shell-only builder files and obsolete room shell resources. Chemistry/NIST data and the furnished Antigravity GLB remain.
+- The exact pre-pivot code/data tree remains recoverable via the verified `legacy-ten-worlds` tag.
+- A prior full playthrough run completed all major stages but failed one strict assertion: wafting did not emit `technique_observed`. The latest SenseSample now ensures it is registered before interaction; this is under re-test.
+- CI run `52714057013` on cleanup head `386b0936fcf94a66951297a138a54da364991765` is running the Godot import/tests/playthrough/screenshot and export gates. Record actual outcome before merging. Previous run `52713664146` passed unit/scene tests but the waft event assertion failed.
+- No Windows/Android artifacts or live screenshots are valid for the final head until the current workflow completes green.
+- Do not mark physical headset or PC validation as tested.
 
-Mount the Sense Layer under `RIGORChemistryGame/SenseLayer` and audio under `RIGORChemistryGame/Audio`. Subscribe to:
-- `sense_cue_requested`
-- `audio_cue_requested`
-- `haptic_cue_requested`
-- `caption_requested`
-- `misconception_hint_requested`
+## Known constraints
 
-Reply through `sense_cue_completed` and `misconception_hint_provided`. No network/API dependency. The cues are substitutes, not reproduction of smell, heat or real mechanical resistance.
-
-## Ownership boundary
-
-The following legacy folders are deliberately not modified here because they are not in the supplied ownership list: `scripts/app/`, `scripts/campus/`, `scripts/catalog/`, `scripts/lab/`, `scripts/player/`, `scripts/xr/`, and `data/`. The new main scene does not instantiate the old app root, campus or dashboard. Any physical deletion from those unassigned paths needs an explicit owner assignment.
-
-## Validation
-
-GitHub Actions is the execution environment for Godot import, Chemistry tests, Windows export and Android OpenXR APK export. No local Godot runtime is claimed.
+- This is a Chemistry-only playable path; the earlier ten-world UI/code and datasets are being removed after the legacy tag is confirmed.
+- Windows and Android exports are debug/dev deliverables.
+- No physical headset or external PC acceptance was performed here.
+- 1700 K is not a validated model run; it is a transfer prompt about extrapolation.
+- Sensory and haptic cues are substitutes, not actual smell, heat or mechanical force.

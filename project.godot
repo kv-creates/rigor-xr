@@ -15,6 +15,9 @@ config/features=PackedStringArray("4.8")
 [autoload]
 
 GameSignals="*res://scripts/game/game_signals.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
+MusicManager="*res://scripts/audio/music_manager.gd"
+SenseManager="*res://scripts/senses/sense_manager.gd"
 
 [display]
 

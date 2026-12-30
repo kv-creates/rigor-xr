@@ -1,88 +1,36 @@
-# RIGOR XR — architecture
+# Architecture — Chemistry-only runtime
 
-## Product shape
+## Entry and scene ownership
 
-RIGOR XR is a local-first first-person spatial science game. The shipped student experience has one walkable learning hub and ten explorable laboratory rooms:
+Godot loads scenes/main.tscn. Its RIGORChemistryGame root constructs:
+- the first-person desktop player and shared camera,
+- the Antigravity Chemistry lab scene and one Chemistry mission definition,
+- the Sense Layer beneath the stable SenseLayer mount,
+- the CanvasLayer system menu and XR rig,
+- the project autoload services for learning events, audio, music and Sense cues.
 
-| World ID | Learning goal | Primary 3D response |
-|---|---|---|
-| `monsoon_city` | Understand urban rainfall, infiltration, drainage and storage | Schematic neighbourhood catchment and water-balance response |
-| `beam` | Understand how span, load and stiffness affect bending | Segmented I-section beam deflection |
-| `pendulum` | Understand swing period and finite-amplitude motion | Animated pendulum |
-| `diffusion` | Understand how concentration spreads over time | 3D concentration field in a chamber |
-| `reaction_landscape` | Explore temperature effects on reaction kinetics | Reaction-rate indicator and source-bounded chamber |
-| `climate_co2` | Compare measured atmospheric CO₂ records | NOAA observation column field and baseline comparison |
-| `earthquake_catalog` | Explore historical earthquake catalogue patterns | Globe and filtered epicentre markers |
-| `openflume_piv` | Interpret measured fluid-flow profiles | Source PIV velocity profile |
-| `exoplanet_population` | Explore the confirmed exoplanet population | Filtered NASA catalogue planet atlas |
-| `battery_ocv` | Compare measured OCV relaxation | Eight-cell array and selected cell state |
+The player, lab and their gameplay children pause when the SceneTree is paused. The root and system menu continue processing so the user can resume or restart.
 
-The ten-world catalogue is defined in `scripts/catalog/mission_catalog.gd`. Supporting scenario presets are in `scripts/catalog/scenario_library.gd`.
+## Scientific model boundary
 
-## Runtime flow
+scripts/science/science_adapter.gd implements the acetaldehyde first-order Arrhenius fit. It reads the bundled NIST table and accepts only the published 1250–1650 K interval. No other science model is exposed by the active mission catalogue. The 1700 K transfer question tests evidence-boundary reasoning and is never evaluated as a validated experiment run.
 
-```mermaid
-flowchart TD
-    A["AppRoot"] --> B["Learning hub / dashboard"]
-    B --> C["Ten-world catalogue"]
-    C --> D["Learning world stage"]
-    D --> E["World-specific apparatus"]
-    D --> F["Experiment HUD"]
-    F --> G["Local science adapter"]
-    G --> E
-    F --> H["Three-question understanding check"]
-    H --> I["Local learning progress"]
-    B --> J["Device-local educator review"]
-```
+## Gameplay event flow
 
-## Main code areas
+Physical switches in the lab commit a prediction through the HUD. The HUD emits the run request; the lab calculates and presents the model result. The root translates lifecycle and prediction events into GameSignals. The Field Check emits explanation and transfer outcomes. On mastery, local LearningProgress writes an evidence record, the lab powers the relay and the music state changes.
 
-| Path | Responsibility |
-|---|---|
-| `scenes/app_root.tscn` | Application entry scene |
-| `scripts/app/app_root.gd` | App composition, world navigation and runtime setup |
-| `scripts/campus/` | Walkable learning hub and navigation |
-| `scripts/catalog/` | Ten world definitions and source-bounded starting scenarios |
-| `scripts/lab/lab_environment.gd` | Room shell, hard movement bounds, physical instrument console and model-driven visual response |
-| `scripts/lab/evidence_apparatus.gd` | Domain-specific 3D apparatus |
-| `scripts/player/first_person_controller.gd` | First-person movement, mouse look, animated reach hands and pickup/throw physics |
-| `scripts/lab/breakable_sample.gd` | Breakable sample and spawned rigid-body fragments |
-| `scripts/science/science_adapter.gd` | Local calculations used by the learning worlds plus retained research engines |
-| `scripts/ui/` | Dashboard, controls, assessment and educator presentation |
-| `scripts/core/learning_progress.gd` | Device-local learning progress |
-| `scripts/xr/` | OpenXR session, UI pointer and teleport interaction |
-| `tests/` | Automated model, navigation, UI and screenshot checks |
+PATCH hints are deterministic and local. No remote LLM or network call is involved.
 
-## Gameplay interaction
+## Audio and Sense Layer
 
-1. Choose a world from the directory or enter its marked campus portal.
-2. Walk through the room using the first-person player.
-3. Aim at the physical instrument console and use its plus/minus switches.
-4. For Chemistry, first commit RISE / FALL / SAME on the physical prediction pad; then run the model with R or the physical Run switch. Other worlds retain optional prediction.
-5. Observe the model-driven apparatus response and consequence readout.
-6. Handle the movable specimen props; the sample bottle can break on a hard impact.
-7. Complete the optional Field Check and review device-local progress. Chemistry uses three explanation prompts plus a 1700 K transfer case beyond the fit range.
+AudioManager listens for audio cue events. MusicManager reacts to lab entry and successful power restoration. Procedural audio streams are synthesized at runtime from authored code. SenseManager owns caption, vapour and optional haptic cues. SenseSample is a training interaction attached to the separate preparation beaker.
 
-The 3D scene is driven by model outputs. It is a schematic educational representation, not a photogrammetry scan or professional digital twin.
+Virtual hand lag changes the displayed controller-hand mesh only; the tracked controller itself remains authoritative. Haptics are optional substitute signals, never claims of actual heat or resistance.
 
-## Local data and privacy
+## Persistence and educator output
 
-- The core learning loop does not require an account or cloud service.
-- Learning progress and educator review are device-local.
-- No named class roster, cross-device sync or remote teacher dashboard is implemented.
-- CI artifacts are stored by GitHub Actions; runtime learning progress is not uploaded by the app.
+LearningProgress writes mastery evidence to user://learning_progress.json. Settings are stored in user://settings.cfg. Teacher CSV/HTML reports are exported locally to user://reports. No accounts, roster, cloud sync or remote reporting exist.
 
-## Research archive separation
+## Build and QA
 
-`data/experimental/` contains source datasets retained for internal science-engine tests and research implementations. A number of additional source-backed engines remain in `science_adapter.gd` and are now exposed as playable rooms in the ten-world learner catalogue. Their source provenance and licence notes remain under `data/experimental/*/README.md` and in [OPEN_DATA_SOURCES.md](OPEN_DATA_SOURCES.md).
-
-## Rendering and XR
-
-- Desktop uses the project's configured desktop renderer and a player-attached first-person camera.
-- Android uses the Compatibility renderer as a conservative starting point.
-- The Android export preset targets generic ARM64 OpenXR. Controller rays, teleportation, trigger interaction and controller pickup/throw are wired into the game path.
-- Passthrough is capability-gated and depends on device/runtime support.
-- The generic APK does not include a Quest/Pico vendor-specific passthrough integration.
-- No spatial anchors, room reconstruction or real-world occlusion are claimed.
-
-A successful Android export validates packaging and the OpenXR payload only. Physical headset comfort, controller behaviour and frame rate require device testing.
+The validate workflow imports the project, runs unit/scene tests and a full automated playthrough, captures screenshots using the running game, exports Windows and Android OpenXR artifacts, and verifies checksums and APK payload metadata. Physical PC/headset acceptance remains a separate manual step.

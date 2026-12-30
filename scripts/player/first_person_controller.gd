@@ -6,6 +6,7 @@ signal interact_requested(target: Object)
 signal mission_library_requested
 signal field_guide_requested
 signal run_requested
+signal waft_requested
 
 @export var walk_speed := 3.8
 @export var sprint_speed := 5.8
@@ -30,6 +31,8 @@ var _held_body: RigidBody3D
 var _held_body_parent: Node
 var _held_collision_layer := 0
 var _held_collision_mask := 0
+var _seated_mode := false
+var _hand_smoothing_enabled := true
 
 
 func _ready() -> void:
@@ -69,6 +72,33 @@ func _ready() -> void:
 
     _build_hands()
     add_to_group("rigor_player")
+
+
+func set_seated_mode(enabled: bool) -> void:
+    _seated_mode = enabled
+    _camera_rest_position.y = 1.24 if enabled else 1.68
+    var body_collider := get_node_or_null("BodyCollider") as CollisionShape3D
+    if body_collider != null:
+        var capsule := body_collider.shape as CapsuleShape3D
+        if capsule != null:
+            capsule.height = 1.42 if enabled else 1.76
+            body_collider.position.y = capsule.height * 0.5
+    if is_instance_valid(_camera):
+        _camera.position = _camera_rest_position
+
+
+func set_hand_smoothing_enabled(enabled: bool) -> void:
+    _hand_smoothing_enabled = enabled
+
+
+func get_right_hand_global_position() -> Vector3:
+    return _right_hand.global_position if is_instance_valid(_right_hand) else global_position
+
+
+func set_right_hand_global_position(position: Vector3) -> void:
+    if not _hand_smoothing_enabled or not is_instance_valid(_right_hand):
+        return
+    _right_hand.global_position = position
 
 
 func get_camera() -> Camera3D:
@@ -177,16 +207,14 @@ func _physics_process(delta: float) -> void:
             _grab_body(target as RigidBody3D)
     if not typing and Input.is_action_just_pressed("rigor_run_model"):
         run_requested.emit()
+    if not typing and Input.is_action_just_pressed("rigor_waft") and target != null:
+        var sample := (target as Node).find_child("ChemistrySenseSample", true, false)
+        if sample != null and sample.has_method("interact_waft"):
+            sample.call("interact_waft")
+            waft_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
-    if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
-        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-        else:
-            mission_library_requested.emit()
-        return
-
     if not _control_enabled or not _look_enabled:
         return
 
@@ -236,6 +264,8 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     body.freeze = true
+    if GameSignals:
+        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
     body.collision_layer = 0
     body.collision_mask = 0
     body.reparent(_camera, true)
@@ -261,6 +291,8 @@ func _release_held_body(throw: bool) -> void:
     body.collision_mask = _held_collision_mask
     body.freeze = false
     body.sleeping = false
+    if GameSignals:
+        GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     if throw:
@@ -444,6 +476,7 @@ func _ensure_input_actions() -> void:
     _add_key_action("rigor_field_guide", KEY_F1)
     _add_key_action("rigor_run_model", KEY_R)
     _add_key_action("rigor_grab", KEY_F)
+    _add_key_action("rigor_waft", KEY_Q)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:

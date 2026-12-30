@@ -1,86 +1,57 @@
-# RIGOR XR — agent integration contract
+# RIGOR XR — contributor and integration contract
 
-## Product boundary
+## Product scope
 
-RIGOR XR is one chemistry-lab game about acetaldehyde reaction kinetics. The player predicts a trend, runs a source-bounded experiment, explains evidence, and solves an unseen 1700 K transfer case to restore the dark lab. Target play time is 5–7 minutes.
+The released application is one first-person Chemistry laboratory game. A learner predicts, runs a source-bounded reaction-kinetics model, handles a separate sample beaker, explains evidence, answers an unseen 1700 K transfer prompt, and restores the Chemistry Wing. Target session length is 5–7 minutes.
 
-The **Sense Layer** substitutes for unavailable headset senses and resistance. It may use visible vapour, controller haptics, slower virtual-hand motion, sound and captions to teach technique. Never claim that a headset reproduces smell, heat, real liquid resistance or other physical sensations. The correct chemical-handling technique is wafting, not sniffing.
+The main project scene is scenes/main.tscn. Do not reintroduce the ten-world directory, campus launcher or unrelated science missions into the shipped experience. The pre-pivot tree is preserved by the annotated legacy-ten-worlds tag, targeting commit d0bdcb76395d3c061ccda0cac2a3892deecbd3ba.
 
-## Folder ownership
+## Safety and sensory claims
 
-| Owner | May edit | Must not edit |
-|---|---|---|
-| GPT / ChatGPT | `scripts/game/`, `scripts/science/`, `scripts/ui/`, `tests/`, `.github/`, `project.godot`, `scenes/main.tscn`, `AGENTS.md`, `docs/handoff/gpt.md`, `assets/licenses/gpt.csv` | Antigravity or Nemotron owned paths |
-| Antigravity | `scenes/lab/`, `assets/models/`, `assets/textures/`, `shaders/`, `scripts/interaction/`, `docs/handoff/antigravity.md`, `assets/licenses/antigravity.csv` | GPT or Nemotron owned paths |
-| OpenCode Nemotron | `assets/audio/`, `scripts/audio/`, `scripts/senses/`, `scenes/senses/`, `docs/handoff/nemotron.md`, `assets/licenses/nemotron.csv` | GPT or Antigravity owned paths |
+The Sense Layer provides visual vapour, procedural sound, captions, optional controller haptics and a visual-only lag on the virtual hand. It does not reproduce smell, heat or actual mechanical resistance. Teach wafting from a distance; never instruct users to sniff an unknown vapour. The purple beaker sample is an illustrative interaction prop, not a chemical sample or the shock-tube reaction vessel.
 
-Legacy paths not assigned above (including `scripts/app/`, `scripts/campus/`, `scripts/catalog/`, `scripts/lab/`, `scripts/player/`, `scripts/xr/` and `data/`) are read-only for this integration phase. Request an owner assignment before changing or deleting them.
+The 1700 K prompt is an extrapolation and evidence-boundary question. The model rejects temperatures outside the NIST fit interval of 1250–1650 K.
 
-## Shared runtime node paths
+## Runtime map
 
-The main scene is `res://scenes/main.tscn`. Its root is `RIGORChemistryGame`.
-
-| Absolute scene path | Owner / purpose |
+| Node / path | Purpose |
 |---|---|
-| `/root/RIGORChemistryGame` | GPT — chemistry game root and lifecycle |
-| `/root/RIGORChemistryGame/Player` | GPT integration — existing first-person controller instance |
-| `/root/RIGORChemistryGame/Player/FirstPersonCamera` | GPT integration — desktop camera |
-| `/root/RIGORChemistryGame/Lab` | GPT integration — active chemistry lab instance |
-| `/root/RIGORChemistryGame/Lab/SpatialLearningStage/AfterhoursFurnishedChemistryRoom` | Antigravity — authored room GLB root |
-| `/root/RIGORChemistryGame/Lab/ExperimentApparatus/ReactionPredictionPad` | Antigravity — three physical prediction switches |
-| `/root/RIGORChemistryGame/Lab/ExperimentApparatus/ShockTubeReactionVessel` | Antigravity — sealed horizontal shock tube |
-| `/root/RIGORChemistryGame/Lab/ExperimentApparatus/ChemistryPrepBeaker` | Antigravity — separate sample-handling beaker |
-| `/root/RIGORChemistryGame/Lab/ExperimentApparatus/PatchRobotInteraction` | Antigravity — PATCH interaction target |
-| `/root/RIGORChemistryGame/Lab/SpatialLearningStage/ChemistryPowerRelay` | Antigravity — powered/unpowered room state |
-| `/root/RIGORChemistryGame/SenseLayer` | Nemotron — Sense Layer scene mount point |
-| `/root/RIGORChemistryGame/Audio` | Nemotron — audio scene mount point |
+| scenes/main.tscn | Single Chemistry game entry |
+| RIGORChemistryGame/Player | Desktop first-person controller |
+| RIGORChemistryGame/Lab | Antigravity-authored furnished room and existing chemistry apparatus |
+| RIGORChemistryGame/SenseLayer/ChemistrySenseRuntime | Nemotron/GPT Sense Layer |
+| RIGORChemistryGame/Audio | Stable audio mount |
+| Lab/ExperimentApparatus/ReactionPredictionPad | RISE / FALL / SAME physical prediction gate |
+| Lab/ExperimentApparatus/ShockTubeReactionVessel | Sealed reaction apparatus visualisation |
+| Lab/ExperimentApparatus/ChemistryPrepBeaker | Separate sample-handling beaker |
+| Lab/ExperimentApparatus/PatchRobotInteraction | Offline PATCH hint station |
+| Lab/SpatialLearningStage/ChemistryPowerRelay | End-of-mission power state |
 
-The `Lab` node is the integration boundary. Antigravity may replace authored children while preserving the named apparatus nodes or documenting a requested path change in its handoff. Nemotron may instance its own scenes beneath `SenseLayer` and `Audio`.
+## Signal contract
 
-## Shared signal bus
+GameSignals is the autoload at /root/GameSignals. Keep typed event signatures stable unless all emitters, subscribers and tests are changed together. Key signals include prediction_committed, experiment_run_started/completed, explanation_step_completed, transfer_case_completed, misconception_hint_requested/provided, sense_cue_requested/completed, audio_cue_requested, haptic_cue_requested, caption_requested, technique_observed, mastery_completed and power_restored.
 
-`GameSignals` is an autoload singleton at `/root/GameSignals`, implemented in `scripts/game/game_signals.gd`. Signal names and typed arguments are the cross-agent API. Do not create parallel global buses or rename a shared signal without a handoff note and coordinated PR.
+## Ownership / integration
 
-| Signal | Typed arguments | Intended consumer |
-|---|---|---|
-| `lab_entered` | `mission_id: StringName` | All agents |
-| `prediction_committed` | `mission_id: StringName, prediction: Dictionary` | Antigravity, Nemotron |
-| `experiment_run_started` | `run_id: int, mission_id: StringName, parameters: Dictionary` | Nemotron |
-| `experiment_run_completed` | `run_id: int, mission_id: StringName, result: Dictionary` | Antigravity, Nemotron |
-| `explanation_step_completed` | `step_id: StringName, answer_id: StringName, correct: bool, evidence: Dictionary` | GPT, Nemotron |
-| `transfer_case_completed` | `temperature_k: float, passed: bool, evidence: Dictionary` | GPT, Nemotron |
-| `misconception_hint_requested` | `misconception_id: StringName, context: Dictionary` | GPT → Nemotron |
-| `misconception_hint_provided` | `misconception_id: StringName, message: String` | Nemotron → GPT |
-| `sense_cue_requested` | `cue_id: StringName, payload: Dictionary` | GPT → Nemotron |
-| `sense_cue_completed` | `cue_id: StringName, payload: Dictionary` | Nemotron → GPT |
-| `audio_cue_requested` | `cue_id: StringName, payload: Dictionary` | GPT → Nemotron |
-| `haptic_cue_requested` | `hand: StringName, amplitude: float, duration_s: float, frequency_hz: float` | GPT → Nemotron |
-| `visual_cue_requested` | `cue_id: StringName, payload: Dictionary` | GPT → Antigravity |
-| `caption_requested` | `caption_id: StringName, text: String, priority: StringName` | GPT → Nemotron |
-| `technique_observed` | `technique_id: StringName, quality: StringName, evidence: Dictionary` | Antigravity → GPT |
-| `mastery_completed` | `score: float, evidence: Dictionary` | All agents |
-| `power_restored` | `evidence: Dictionary` | Antigravity, Nemotron |
-| `lab_exit_requested` | no arguments | All agents |
+The current integration is maintained as one product; the old three-agent folder boundary is no longer a restriction. Review project-wide changes against the single-Chemistry scope and preserve per-file license provenance in assets/licenses/*.csv.
 
-Every signal above is declared even before its final gameplay emitter/consumer is implemented. Agents can connect to the stub and work independently. Use dictionaries for additive payload fields; do not change typed positional arguments without coordinating.
+- scripts/game, scripts/science, scripts/ui, scripts/core, scripts/player, scripts/xr: gameplay, model boundary, persistence, desktop and headset integration.
+- scripts/lab, scenes/lab: Chemistry apparatus and room runtime.
+- scripts/interaction, assets/models/chemistry_lab, assets/textures, shaders: furnished room source and presentation.
+- scripts/audio, scripts/senses, scenes/senses: audio and substitute sensory cues.
+- tests, .github/workflows: regression, screenshot capture, exports and release checks.
+- data/experimental/chemistry: only bundled reference dataset used by this build.
 
-## Integration rules
+## Change discipline
 
-- Prediction is committed before the model is allowed to run.
-- The accepted fit interval is 1250–1650 K. 1700 K is an unseen transfer case, not a validated fit result.
-- PATCH guidance is offline and rule-based. No API key, network request or cloud chatbot.
-- The shock tube is the source reaction vessel. The interactive beaker is a separate sample-handling prop.
-- Sense cues teach technique; they do not claim to reproduce physical smell, heat or resistance.
-- All important cues must have a caption-equivalent path.
-- Power restoration follows successful mastery and a successful local progress write.
+- Start from latest main and create a descriptive branch.
+- Never force-push; use expected-head checks on any ref update.
+- Do not merge a PR unless its required CI checks pass and the head SHA has not changed.
+- Keep tests strict. Fix the implementation rather than weakening assertions.
+- Capture screenshots from the running game. Never label renders, Blender views, placeholders or mockups as gameplay.
+- Never claim a physical headset or user PC test was run by CI.
+- Update docs/handoff/gpt.md after substantial integration or release tasks.
 
-## Git rules
+## CI gates
 
-1. Start every task from the latest `main`.
-2. GPT branches use `gpt/<task>`; one small PR per task.
-3. Never force-push. Never commit directly to `main`.
-4. Never edit another agent's owned folders. Put requests and required paths in your own `docs/handoff/<agent>.md`.
-5. Do not merge another agent's PR or start dependent work until the owner has reviewed and the user has merged the integration PR.
-6. Keep generated builds, APKs, cache directories and temporary captures out of Git.
-7. Record third-party assets and their licences in the owning agent's CSV.
-8. A CI pass is not a physical headset acceptance test. State exactly what was tested.
+The validate workflow must complete Godot import and unit/scene tests, the end-to-end playthrough, live runtime screenshot capture, Windows x86_64 export and Android ARM64 OpenXR APK export. Package artifacts must carry their checksum manifest.

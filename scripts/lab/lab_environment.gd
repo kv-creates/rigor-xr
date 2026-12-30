@@ -119,9 +119,9 @@ func _build_afterhours_chemistry_room() -> void:
     if _room_shell == null:
         push_error("Afterhours Chemistry room could not replace a missing room shell.")
         return
-    const model_path := "res://assets/models/reaction_kinetics/reaction_kinetics_lab.glb"
+    const model_path := "res://assets/models/chemistry_lab/rigor_chemistry_lab.glb"
     if not FileAccess.file_exists(model_path):
-        push_error("Furnished Chemistry GLB is missing. Run tools/blender/build_reaction_kinetics_lab.py before launching the project.")
+        push_error("Committed Antigravity Chemistry GLB is missing from assets/models/chemistry_lab/.")
         return
     var packed := load(model_path) as PackedScene
     if packed == null:
