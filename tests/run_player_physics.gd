@@ -63,7 +63,7 @@ func _run() -> void:
     _check(moved_z < 1.4, "Forward input moves the player with grounded acceleration")
 
     for _frame in range(48):
-        await process_frame
+        await get_tree().process_frame
     var residual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     _check(residual_speed < 0.18, "Braking removes residual movement without prolonged ice-like sliding")
 
@@ -82,7 +82,7 @@ func _run() -> void:
     world.add_child(prop)
 
     for _frame in range(3):
-        await process_frame
+        await get_tree().process_frame
 
     var original_parent := prop.get_parent()
     var original_gravity := prop.gravity_scale
@@ -102,7 +102,7 @@ func _run() -> void:
     _check(is_equal_approx(prop.gravity_scale, 0.0), "Hand constraint temporarily counteracts gravity")
 
     for _frame in range(48):
-        await process_frame
+        await get_tree().process_frame
 
     var held_offset: Vector3 = player.get("held_local_offset")
     var player_camera := player.get_node("FirstPersonCamera") as Camera3D
@@ -115,7 +115,7 @@ func _run() -> void:
 
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     world.queue_free()
-    await process_frame
+    await get_tree().process_frame
 
     if _failures > 0:
         push_error("RIGOR XR player physics tests failed: " + str(_failures) + " assertion(s).")
