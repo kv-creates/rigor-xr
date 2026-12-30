@@ -203,7 +203,7 @@ func trigger_sniff(sample: Node = null) -> void:
         var _am := get_node_or_null("/root/AudioManager") as RigorAudioManager
         if _am:
             _am.play_sfx_3d("error", target.global_position, 0.8, 0.7)
-        var warning := "SAFETY  /  Do not sniff ", str(odour.get("name", "this sample")), " directly. Use the waft gesture instead."
+        var warning := "SAFETY  /  Do not sniff " + str(odour.get("name", "this sample")) + " directly. Use the waft gesture instead."
         show_caption(warning, 5.0)
         safety_warning.emit(str(target.name), odour)
         return
