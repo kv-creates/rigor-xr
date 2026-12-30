@@ -68,7 +68,7 @@ func _run_full_playthrough() -> void:
     _use(mission, apparatus, "BuretteRinse")
     _use(mission, apparatus, "Funnel")
     _use(mission, apparatus, "NaOHStockBottle")
-    _use(mission, apparatus, "FunnelRemoval")
+    _use(mission, apparatus, "Funnel")
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     state = mission.call("get_state_snapshot") as Dictionary
