@@ -34,8 +34,8 @@ func _run_suite() -> void:
         return
 
     _reset()
-    _use("Funnel")
-    _use("Funnel")
+    await _use_funnel()
+    await _use_funnel()
     _expect("funnel_sequence")
 
     _reset()
@@ -51,7 +51,7 @@ func _run_suite() -> void:
     _expect("funnel_missing")
 
     _reset()
-    _use("Funnel")
+    await _use_funnel()
     _use("NaOHStockBottle")
     _expect("burette_water")
 
@@ -64,25 +64,25 @@ func _run_suite() -> void:
     _expect("meniscus_before_fill")
 
     _reset()
-    _prepare_burette()
+    await _prepare_burette()
     _use("MeniscusReader")
     _use("MeniscusReader")
     _expect("end_reading_no_sample")
 
     _reset()
-    _prepare_sample(false, true)
+    await _prepare_sample(false, true)
     _mission.call("_deliver_titrant", 21.05)
     _use("MeniscusReader")
     _expect("indicator_missing")
 
     _reset()
-    _prepare_sample(true, true)
+    await _prepare_sample(true, true)
     _mission.call("_deliver_titrant", 20.0)
     _use("MeniscusReader")
     _expect("early_endpoint")
 
     _reset()
-    _prepare_sample(true, true)
+    await _prepare_sample(true, true)
     _mission.call("_deliver_titrant", 22.0)
     _use("MeniscusReader")
     _expect("overshoot")
@@ -97,7 +97,7 @@ func _run_suite() -> void:
     _expect("pipette_volume")
 
     _reset()
-    _prepare_burette()
+    await _prepare_burette()
     _wear_ppe()
     _use("MeniscusReader")
     _use("PipetteFiller")
@@ -117,7 +117,7 @@ func _run_suite() -> void:
     _reset()
     _wear_ppe()
     _use("BuretteRinse")
-    _use("Funnel")
+    await _use_funnel()
     _use("NaOHStockBottle")
     _use("TipFlush")
     _use("MeniscusReader")
@@ -148,14 +148,14 @@ func _run_suite() -> void:
 
 func _prepare_burette() -> void:
     _use("BuretteRinse")
-    _use("Funnel")
+    await _use_funnel()
     _use("NaOHStockBottle")
-    _use("Funnel")
+    await _use_funnel()
     _use("TipFlush")
 
 
 func _prepare_sample(with_indicator: bool, with_filler: bool) -> void:
-    _prepare_burette()
+    await _prepare_burette()
     _wear_ppe()
     _use("MeniscusReader")
     if with_filler:
@@ -172,6 +172,13 @@ func _wear_ppe() -> void:
 
 func _reset() -> void:
     _mission.call("_reset_all_state")
+
+
+func _use_funnel() -> void:
+    _use("Funnel")
+    # The insert/remove animation takes 0.42 s. Wait for the action target
+    # to finish moving before trying the next funnel action in this test.
+    await create_timer(0.45).timeout
 
 
 func _use(node_name: String) -> void:
