@@ -204,7 +204,7 @@ func get_interaction_prompt(target: Object) -> String:
 
 func set_interaction_prompt(message: String) -> void:
     if is_instance_valid(_hud):
-        var fallback := "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP / DROP" if not _xr_enabled else "POINT TO TARGET   ·   TRIGGER USE   ·   GRIP PICK UP / RELEASE"
+        var fallback := "FOLLOW THE GREEN NEXT STEP MARKER" if not _xr_enabled else "POINT TO THE GREEN NEXT STEP MARKER"
         _hud.set_prompt(message if not message.is_empty() else fallback)
 
 
