@@ -244,11 +244,11 @@ static func _build_controls(parent: Node3D) -> void:
     _station(parent, "SeparationFunnelGrip", "separation_orient_funnel", "E  /  INVERT, THEN RETURN THE FUNNEL UPRIGHT", Vector3(0.28, 1.28, 0.14), Color("#B6CBD4"), Vector3(0.24, 0.20, 0.18))
     _station(parent, "SeparationVentSafe", "separation_vent_away", "E  /  HOLD AWAY FROM PEOPLE AND VENT BRIEFLY", Vector3(-0.28, 1.57, -0.10), Color("#65A88F"), Vector3(0.28, 0.10, 0.18))
     _station(parent, "SeparationVentUnsafe", "separation_vent_toward", "E  /  VENT TOWARD THE OPERATOR  (UNSAFE)", Vector3(0.93, 0.8625, 0.47), Color("#A95F68"), Vector3(0.35, 0.075, 0.22))
-    _station(parent, "SeparationSettle", "separation_settle_layers", "E  /  RETURN UPRIGHT AND ALLOW THE LAYERS TO SETTLE", Vector3(0.39, 0.8625, 0.47), Color("#6199A2"), Vector3(0.35, 0.075, 0.22))
-    _station(parent, "SeparationRemoveStopper", "separation_remove_stopper", "E  /  REMOVE THE TOP STOPPER AFTER THE LAYERS SETTLE", Vector3(0.79, 0.8625, 0.47), Color("#AA8A68"), Vector3(0.28, 0.075, 0.22))
-    _station(parent, "SeparationAqueousReceiver", "separation_place_aqueous_receiver", "E  /  POSITION THE AQUEOUS RECEIVER UNDER THE TAP", Vector3(-0.78, 0.8625, 0.70), Color("#367FAF"), Vector3(0.40, 0.075, 0.20))
-    _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN THE TAP; CLOSE WHEN THE BLUE/AMBER BOUNDARY ARRIVES", Vector3(-0.10, 0.8625, -0.22), Color("#D5A658"), Vector3(0.42, 0.075, 0.20))
-    _station(parent, "SeparationTransferOil", "separation_transfer_upper_layer", "E  /  POUR THE UPPER OIL PHASE INTO ITS RECEIVER", Vector3(0.25, 0.8625, 0.70), Color("#C28A3B"), Vector3(0.42, 0.075, 0.20))
+    _station(parent, "SeparationSettle", "separation_settle_layers", "E  /  START THE 1.5 s SETTLING INTERVAL", Vector3(0.39, 0.8625, 0.47), Color("#6199A2"), Vector3(0.35, 0.075, 0.22))
+    _station(parent, "SeparationRemoveStopper", "separation_remove_stopper", "E  /  REMOVE THE TOP STOPPER AFTER SETTLING", Vector3(0.79, 0.8625, 0.47), Color("#AA8A68"), Vector3(0.28, 0.075, 0.22))
+    _station(parent, "SeparationAqueousReceiver", "separation_place_aqueous_receiver", "E  /  CONFIRM THE BLUE AQUEOUS RECEIVER", Vector3(-0.78, 0.8625, 0.70), Color("#367FAF"), Vector3(0.40, 0.075, 0.20))
+    _station(parent, "SeparationStopcockHandle", "separation_rotate_stopcock", "E  /  OPEN TAP; PRESS AGAIN WHEN BLUE/AMBER BOUNDARY ARRIVES", Vector3(-0.10, 0.8625, -0.22), Color("#D5A658"), Vector3(0.42, 0.075, 0.20))
+    _station(parent, "SeparationTransferOil", "separation_transfer_upper_layer", "E  /  TRANSFER THE AMBER UPPER PHASE TO OIL RECEIVER", Vector3(0.25, 0.8625, 0.70), Color("#C28A3B"), Vector3(0.42, 0.075, 0.20))
     _station(parent, "SeparationRestart", "separation_restart", "E  /  RESET THIS STATION", Vector3(0.78, 0.8625, 0.70), Color("#7B8790"), Vector3(0.30, 0.075, 0.20))
 
 
