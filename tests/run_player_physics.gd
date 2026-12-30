@@ -127,6 +127,33 @@ func _run() -> void:
     var thrown_speed := prop.linear_velocity.length()
     _check(thrown_speed > 2.2 and thrown_speed < 3.4, "G throw produces a controlled, predictable toss (speed=%.3f m/s)" % thrown_speed)
 
+    # Instruments begin parked/frozen so they do not wander before use. Once
+    # picked up and released, they must re-enter physics and fall rather than
+    # remaining suspended at the hand socket.
+    var parked_prop := RigidBody3D.new()
+    parked_prop.name = "ParkedBenchInstrument"
+    parked_prop.mass = 0.18
+    parked_prop.collision_layer = 4
+    parked_prop.collision_mask = 5
+    parked_prop.freeze = true
+    var parked_shape := CollisionShape3D.new()
+    var parked_sphere := SphereShape3D.new()
+    parked_sphere.radius = 0.10
+    parked_shape.shape = parked_sphere
+    parked_prop.add_child(parked_shape)
+    world.add_child(parked_prop)
+    parked_prop.global_position = Vector3(1.5, 1.25, player.global_position.z - 1.0)
+    _check(parked_prop.freeze, "Unused bench instruments begin parked and stable")
+    player.call("_grab_body", parked_prop)
+    _check(not parked_prop.freeze, "Picking up a parked instrument enables its live physics")
+    for _frame in range(24):
+        await get_tree().process_frame
+    player.call("_release_held_body", false)
+    var release_y := parked_prop.global_position.y
+    _check(not parked_prop.freeze, "Releasing a picked-up bench instrument does not freeze it in mid-air")
+    await get_tree().create_timer(0.45).timeout
+    _check(parked_prop.global_position.y < release_y - 0.08, "Released bench instrument falls under gravity instead of hovering")
+
     var drop_test := RigidBody3D.new()
     drop_test.name = "DropAndSettleProp"
     drop_test.mass = 0.25
