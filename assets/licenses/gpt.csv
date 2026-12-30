@@ -1,7 +1,22 @@
-path,source,license,notes
-scripts/game/chemistry_game.gd,Original GPT-authored integration code,MIT,Project code; no third-party source incorporated
-scripts/game/chemistry_mission.gd,Original GPT-authored mission definition,MIT,Project code; references the existing mission resource type
-scripts/game/game_signals.gd,Original GPT-authored signal contract,MIT,Project code; typed event stubs
-scenes/main.tscn,Original GPT-authored Godot scene,MIT,Main scene integration
-tests/run_tests.gd,Original GPT-authored automated tests,MIT,Godot headless tests
-AGENTS.md,Original GPT-authored integration contract,MIT,Repository agent ownership and API contract
+path,source,author,license,notes
+project.godot,Original Chemistry-only Godot configuration,GPT,MIT,Main-scene and service autoload registration
+scenes/main.tscn,Original Chemistry-first application root scene,GPT,MIT,Launch scene and stable audio/SenseLayer mounts
+scripts/game/chemistry_game.gd,Original gameplay root and XR integration,GPT,MIT,Desktop and Android OpenXR launch and gameplay flow
+scripts/game/chemistry_mission.gd,Original NIST-bounded Chemistry mission definition,GPT,MIT,One supported 1250–1650 K parameter interval
+scripts/game/game_signals.gd,Original typed gameplay event contract,GPT,MIT,Shared event bus declarations
+scripts/catalog/mission_catalog.gd,Original Chemistry-only mission catalogue,GPT,MIT,Exposes reaction_landscape only
+scripts/catalog/scenario_library.gd,Original Chemistry-only scenario set,GPT,MIT,Three supported in-range conditions
+scripts/core/learning_progress.gd,Original local learning persistence and teacher report exporter,GPT,MIT,Stores local mastery evidence and creates CSV/HTML reports
+scripts/player/first_person_controller.gd,Original first-person controls and interaction logic,GPT,MIT,Desktop and beaker interaction controls
+scripts/xr/xr_teleport_controller.gd,Original OpenXR pointer/teleport integration,GPT,MIT,Controller trigger/grip interactions
+scripts/ui/chemistry_system_menu.gd,Original tutorial pause and accessibility menu,GPT,MIT,Local settings storage and user controls
+scripts/ui/experiment_hud.gd,Original Chemistry experiment and Field Check HUD,GPT,MIT,Prediction,explanation and transfer feedback
+scripts/science/science_adapter.gd,Original educational Arrhenius adapter,GPT,MIT,Uses the separately documented NIST reference data
+scripts/lab/lab_environment.gd,Original Chemistry apparatus and simulation logic,GPT,MIT,Includes physical prediction gate and separate preparation beaker
+scripts/audio/procedural_audio.gd,Original deterministic procedural sound design,GPT,MIT,Sound synthesized from code at runtime; not a field recording
+tests/run_tests.gd,Original Godot 4.8 unit and scene contract tests,GPT,MIT,Includes model range and active-scene checks
+tests/run_full_playthrough.gd,Original automated end-to-end regression test,GPT,MIT,Tests prediction through report and restart
+tests/capture_full_gameplay.gd,Original live gameplay screenshot capture test,GPT,MIT,Captures five images from the running main scene
+.github/workflows/validate.yml,Original Chemistry release and validation workflow,GPT,MIT,Godot tests and Windows/Android exports
+AGENTS.md,Original project scope and integration contract,GPT,MIT,Documents product boundary and technical ownership
+docs/,Original release guides reports and handoff documentation,GPT,MIT,All release docs are authored project documentation
