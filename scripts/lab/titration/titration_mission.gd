@@ -190,9 +190,13 @@ func interact_with(target: Object) -> void:
             _state["swirl_count"] = int(_state.get("swirl_count", 0)) + 1
             _record(action, "Flask swirled to mix the titrant throughout the sample.")
             _complete_step("swirl", "Flask mixed. Continue swirling while titrating.")
-            var flask := _world.get("flask") as Node3D
+            var flask := _world.get("flask") as RigidBody3D
             if is_instance_valid(flask):
-                flask.rotation.z = deg_to_rad(8.0 if int(_state["swirl_count"]) % 2 == 0 else -8.0)
+                # Apply a small yaw impulse rather than teleporting an active
+                # rigid body's transform. Contact with the bench and damping
+                # constrain the motion instead of leaving the flask at a fixed tilt.
+                var spin_sign := 1.0 if int(_state["swirl_count"]) % 2 == 0 else -1.0
+                flask.apply_torque_impulse(Vector3.UP * spin_sign * 0.012)
         "stopcock_rotate":
             _rotate_stopcock()
         "prepare_repeat":
