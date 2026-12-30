@@ -29,6 +29,9 @@ func _run_suite() -> void:
     _mission = lab.get_node_or_null("SeparationMission") if lab != null else null
     _apparatus = lab.get_node_or_null("ExperimentApparatus") if lab != null else null
     _check(_mission != null and _apparatus != null, "Independent separation mission and station props are mounted")
+    var hud := lab.get("_hud") as Control if lab != null else null
+    var guide_step := hud.get("_tutorial_step") as Label if hud != null else null
+    _check(guide_step != null, "Station B Field Guide exposes its current numbered step")
     if _mission == null or _apparatus == null:
         quit(1)
         return
@@ -120,6 +123,8 @@ func _run_suite() -> void:
     _expect("upper_before_lower")
 
     _reset()
+    _mission.call("activate_tutorial")
+    _check(guide_step != null and guide_step.text.contains("STEP 01"), "Station B begins at Field Guide step 1")
     var initial: Dictionary = _mission.call("get_state_snapshot")
     _check(is_equal_approx(float(initial.get("water_mass_g", 0.0)), 54.89), "Station state records the denser aqueous sample mass")
     _use("SeparationPredictionOilTop")
@@ -131,8 +136,13 @@ func _run_suite() -> void:
     await create_timer(1.7).timeout
     var state: Dictionary = _mission.call("get_state_snapshot")
     _check(bool(state.get("settled")), "Water and oil settle into a visible two-layer system")
+    _check(guide_step != null and guide_step.text.contains("STEP 07"), "Step 7 is specifically the stopper-removal action")
     _use("SeparationRemoveStopper")
+    _check(guide_step != null and guide_step.text.contains("STEP 08"), "Step 8 is the separate receiver-positioning action")
+    var parked_stopper := _apparatus.get_node_or_null("SeparatingFunnelStation/RemovedStopperRest") as Node3D
+    _check(is_instance_valid(parked_stopper) and parked_stopper.visible, "Removed stopper remains visibly parked beside the apparatus")
     _use("SeparationAqueousReceiver")
+    _check(guide_step != null and guide_step.text.contains("STEP 09"), "Step 9 is the lower-phase drainage action")
     _use("SeparationStopcockHandle")
     await create_timer(1.55).timeout
     state = _mission.call("get_state_snapshot")
@@ -140,6 +150,7 @@ func _run_suite() -> void:
     _use("SeparationStopcockHandle")
     state = _mission.call("get_state_snapshot")
     _check(bool(state.get("aqueous_collected")), "Lower aqueous phase is collected and the stopcock is closed")
+    _check(guide_step != null and guide_step.text.contains("STEP 10"), "Step 10 is the upper-oil transfer action")
     _use("SeparationTransferOil")
     state = _mission.call("get_state_snapshot")
     _check(bool(state.get("oil_transferred")) and bool(state.get("completed")), "Upper oil phase is transferred to its separate receiver")

@@ -35,6 +35,7 @@ func _run_suite() -> void:
 
     _reset()
     _use("Funnel")
+    await create_timer(0.52).timeout
     _use("Funnel")
     _expect("funnel_sequence")
 

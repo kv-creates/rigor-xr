@@ -31,6 +31,7 @@ var _state: Dictionary = {}
 var _stopcock_position := 0
 var _notice_cooldown := 0.0
 var _funnel_motion: Tween
+var _funnel_motion_active := false
 
 
 func configure(lab: Node3D, hud: RigorTitrationHUD) -> void:
@@ -110,11 +111,12 @@ func _reset_funnel_physical_state() -> void:
     if is_instance_valid(_funnel_motion):
         _funnel_motion.kill()
     _funnel_motion = null
+    _funnel_motion_active = false
     var funnel := _world.get("funnel") as RigidBody3D
     if not is_instance_valid(funnel):
         return
-    # Mission resets restore the actual prop as well as the state-machine flag.
-    # Freeze only during the reposition to avoid carrying stale motion into a retry.
+    # Park the funnel on the bench between actions. A deliberate F-pickup temporarily
+    # enables physics; releasing it restores this stable parked state.
     funnel.freeze = true
     funnel.position = Vector3(-0.86, 0.98, 0.12)
     funnel.rotation = Vector3.ZERO
@@ -122,8 +124,7 @@ func _reset_funnel_physical_state() -> void:
     funnel.angular_velocity = Vector3.ZERO
     funnel.set_meta("rigor_station_action", "insert_funnel")
     funnel.set_meta("rigor_prompt", "PLACE FUNNEL IN BURETTE")
-    funnel.freeze = false
-    funnel.sleeping = false
+    funnel.sleeping = true
 
 
 func _process(delta: float) -> void:
@@ -143,6 +144,9 @@ func interact_with(target: Object) -> void:
     var station := target as Node
     var action := str(station.get_meta("rigor_station_action", ""))
     if action.is_empty():
+        return
+    if action in ["insert_funnel", "remove_funnel"] and _funnel_motion_active:
+        _notice("FUNNEL IN MOTION  /  Let it finish parking before using it again.")
         return
 
     match action:
@@ -277,6 +281,7 @@ func _set_funnel_inserted(inserted: bool) -> void:
     if is_instance_valid(_funnel_motion):
         _funnel_motion.kill()
     _funnel_motion = null
+    _funnel_motion_active = true
     funnel.linear_velocity = Vector3.ZERO
     funnel.angular_velocity = Vector3.ZERO
     funnel.freeze = true
@@ -291,12 +296,15 @@ func _set_funnel_inserted(inserted: bool) -> void:
     _funnel_motion.tween_property(funnel, "global_rotation", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
     _funnel_motion.finished.connect(func() -> void:
         if not is_instance_valid(funnel):
+            _funnel_motion_active = false
             return
-        funnel.freeze = inserted
-        funnel.sleeping = inserted
-        if not inserted:
-            funnel.linear_velocity = Vector3.ZERO
-            funnel.angular_velocity = Vector3.ZERO
+        # Both the burette seat and bench rest are stable parking positions.
+        # Keep the prop frozen until the learner deliberately picks it up.
+        funnel.linear_velocity = Vector3.ZERO
+        funnel.angular_velocity = Vector3.ZERO
+        funnel.freeze = true
+        funnel.sleeping = true
+        _funnel_motion_active = false
     )
 
 
@@ -820,9 +828,9 @@ func _sync_tutorial_guide() -> void:
             step = 8
         elif bubble_remaining > 0.001 and bool(_state.get("burette_filled", false)) and not bool(_state.get("funnel_inserted", false)):
             target = "TipFlush"
-            title = "Clear the burette-tip air bubble"
-            instruction = "Run a small amount of titrant through the tip until the liquid column is continuous. The measured displacement must reach the flask."
-            tip = "This step is also PATCH's correction for the transfer case."
+            title = "Step 7 — clear the burette tip"
+            instruction = "The filling funnel has already been removed and is resting on the bench. Aim at the small TIP FLUSH control directly below the burette and press E to clear the trapped air bubble."
+            tip = "This is a different action from removing the funnel. Keep the funnel parked; flush the burette outlet before reading the meniscus."
             step = 7 if primary else 16
         elif not bool(_state.get("goggles", false)):
             target = "SafetyGoggles"

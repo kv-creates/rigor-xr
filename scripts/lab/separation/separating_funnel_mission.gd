@@ -160,18 +160,18 @@ func _sync_tutorial_guide() -> void:
     var instruction := ""
     var tip := "Windows: E / click to use the highlighted control. OpenXR: point and press trigger."
     var step := 1
-    var total := 9
+    var total := 10
     if bool(_state.get("completed", false)):
         title = "Station B complete"
         instruction = "Both liquid phases have been collected separately. Review the sequence and repeat to improve consistency."
         tip = "The educator can review the local action and mistake history."
-        step = 9
+        step = 10
     elif bool(_state.get("interface_at_tap", false)) and bool(_state.get("stopcock_open", false)):
         target = "SeparatingFunnelStation/SeparationStopcockHandle"
         title = "Close at the phase boundary"
         instruction = "The water/oil interface has reached the tap. Close the stopcock now to keep oil out of the aqueous receiver."
         tip = "A brief delay contaminates the lower-phase collection."
-        step = 8
+        step = 9
     elif not bool(_state.get("prediction_correct", false)):
         target = "SeparatingFunnelStation/SeparationPredictionOilTop"
         title = "Predict the layer order"
@@ -183,7 +183,7 @@ func _sync_tutorial_guide() -> void:
         title = "Secure the stopper"
         instruction = "Seat the stopper and confirm the stopcock is closed before lifting or inverting the separating funnel."
         step = 2
-    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)):
+    elif not bool(_state.get("inverted", false)) and bool(_state.get("upright", true)) and not bool(_state.get("vented_safely", false)):
         target = "SeparatingFunnelStation/SeparationFunnelGrip"
         title = "Invert the funnel"
         instruction = "Hold the stopper in place and invert the funnel. Keep the stopcock closed during the turn."
@@ -201,32 +201,35 @@ func _sync_tutorial_guide() -> void:
         step = 5
     elif not bool(_state.get("settled", false)):
         target = "SeparatingFunnelStation/SeparationSettle"
-        title = "Let the phases settle"
-        instruction = "Keep the funnel upright and still until a sharp boundary appears between the lower water and upper oil layers."
-        tip = "The practical waits for a clear interface before drainage."
+        title = "Start the settling interval"
+        instruction = "Press E on the highlighted SETTLE control. Keep the funnel upright and still for the 1.5-second interval while the blue water layer separates below the amber oil."
+        tip = "Do not open the stopcock yet. Wait for the Field Guide to advance to Step 07."
         step = 6
     elif not bool(_state.get("stopper_removed", false)):
         target = "SeparatingFunnelStation/SeparationRemoveStopper"
-        title = "Remove the stopper"
-        instruction = "With the funnel upright and the interface clear, remove the stopper so air can enter during controlled drainage."
-        step = 6
+        title = "Remove the top stopper"
+        instruction = "Press E on the highlighted REMOVE STOPPER control. The stopper is removed from the funnel and appears on the marked rest spot beside the stand."
+        step = 7
     elif not bool(_state.get("aqueous_receiver_positioned", false)):
         target = "SeparatingFunnelStation/SeparationAqueousReceiver"
-        title = "Position the water receiver"
-        instruction = "Place the labelled clean receiver under the tap. The denser aqueous phase is collected first."
-        step = 7
+        title = "Confirm the aqueous receiver"
+        instruction = "The blue AQUEOUS beaker is already shown beneath the tap. Press E on the highlighted receiver control to confirm it is ready before opening the valve."
+        tip = "Do not use the amber OIL receiver for the lower water phase."
+        step = 8
     elif not bool(_state.get("aqueous_collected", false)):
         target = "SeparatingFunnelStation/SeparationStopcockHandle"
-        title = "Drain the lower phase"
-        instruction = "Open the stopcock and watch the boundary. Close it as soon as the water/oil interface reaches the tap."
-        tip = "The upper oil layer must stay out of the aqueous receiver."
-        step = 8
+        title = "Drain the lower water phase"
+        instruction = "Press E on the highlighted TAP control to open it. Watch the blue/amber boundary move down the neck, then press E again as soon as it reaches the tap to close the valve."
+        tip = "The interface can arrive quickly. Keep your view on the funnel and close the tap before amber oil enters the blue receiver."
+        step = 9
     else:
         target = "SeparatingFunnelStation/SeparationTransferOil"
         title = "Transfer the upper oil layer"
-        instruction = "Keep the stopcock closed and pour the remaining upper oil layer from the top into its separate receiver."
-        step = 9
-    _hud.call("set_tutorial_card", title, instruction, tip, float(step - 1) / float(total), "STATION B  /  STEP %02d" % step)
+        instruction = "With the tap closed, press E on the highlighted OIL TRANSFER control once. The remaining amber upper phase is moved to the separate OIL receiver; it does not drain through the tap."
+        tip = "Check that the blue lower phase has already been collected before transferring the amber upper phase."
+        step = 10
+    var progress := 1.0 if bool(_state.get("completed", false)) else float(step - 1) / float(total)
+    _hud.call("set_tutorial_card", title, instruction, tip, progress, "STATION B  /  STEP %02d" % step)
     if is_instance_valid(_lab) and _lab.has_method("set_tutorial_target"):
         _lab.call("set_tutorial_target", target)
 
@@ -377,11 +380,14 @@ func _refresh_visuals() -> void:
     var valve := _refs.get("valve_visual") as MeshInstance3D
     var water_receiver := _refs.get("water_receiver") as Node3D
     var oil_receiver := _refs.get("oil_receiver") as Node3D
+    var stopper_rest := _refs.get("stopper_rest") as Node3D
 
     if is_instance_valid(funnel):
         funnel.rotation.z = PI if bool(_state.get("inverted", false)) else 0.0
     if is_instance_valid(stopper):
         stopper.visible = not bool(_state.get("stopper_removed", false))
+    if is_instance_valid(stopper_rest):
+        stopper_rest.visible = bool(_state.get("stopper_removed", false))
     if is_instance_valid(valve):
         valve.rotation.z = deg_to_rad(65.0) if bool(_state.get("stopcock_open", false)) else 0.0
     if is_instance_valid(water):

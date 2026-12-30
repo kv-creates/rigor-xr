@@ -93,13 +93,15 @@ Station B uses **55 mL of water** and **45 mL of vegetable oil**. The phases are
 ### Separation sequence
 
 1. Predict the layer order using the relative densities.
-2. Secure the stopper and keep the stopcock closed.
+2. Secure the stopper and check that the stopcock is closed.
 3. Invert the funnel while holding the stopper.
 4. Vent briefly with the outlet directed away from people.
-5. Return the funnel upright and allow the two phases to settle.
-6. Remove the stopper and position a clean aqueous receiver.
-7. Drain the denser lower water phase and close the stopcock when the interface reaches the tap.
-8. Transfer the remaining upper oil phase through the top into its separate receiver.
+5. Return the funnel upright and secure it in the stand.
+6. Keep the funnel still until a sharp water/oil interface is visible.
+7. Remove the stopper; its resting position is marked on the bench.
+8. Position a clean, labelled aqueous receiver directly beneath the tap.
+9. Drain the lower water phase and close the stopcock immediately when the interface reaches the tap.
+10. Keep the tap closed and pour the remaining upper oil phase through the top into its separate receiver.
 
 The station includes deliberate errors for unsafe vent direction, incorrect density prediction, incorrect stopper sequence, premature drainage, missing receiver and interface overrun. A reset control enables another attempt.
 
@@ -150,6 +152,8 @@ The completed state shows the aqueous and oil phases collected separately.
 ![Separated water and oil phases](docs/screenshots/gameplay/06-separated-liquid-phases.png)
 
 ## Desktop and OpenXR controls
+
+The in-app movement legend stays visible while practising, separate from the contextual prompt for the currently highlighted object. New learners can follow the green **NEXT STEP** marker, use **E** for the lab action, and use **F** only when they need to physically pick up or drop an instrument.
 
 | Action | Windows desktop | Android OpenXR |
 |---|---|---|
