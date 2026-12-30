@@ -29,6 +29,8 @@ func _capture() -> void:
 		if nm == "Funnel":
 			await create_timer(0.45).timeout
 	mission.call("_deliver_titrant", 21.05)
+	# Keep the evidence frame focused on the apparatus; the Field Guide remains visible.
+	lab.call("set_tutorial_target", "")
 
 	# Frame close-up camera looking straight at the burette tip and flask alignment
 	var cam := Camera3D.new()
