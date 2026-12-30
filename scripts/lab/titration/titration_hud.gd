@@ -127,7 +127,7 @@ func _ready() -> void:
 
     _prompt = Label.new()
     _prompt.name = "InteractionPrompt"
-    _prompt.text = "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP / DROP"
+    _prompt.text = "FOLLOW THE GREEN NEXT STEP MARKER"
     _prompt.anchor_left = 0.15
     _prompt.anchor_top = 0.905
     _prompt.anchor_right = 0.85
