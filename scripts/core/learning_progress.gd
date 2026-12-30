@@ -94,7 +94,7 @@ static func export_teacher_report() -> Dictionary:
         var updated_at := str(record.get("updated_at", ""))
         var prediction := str(evidence.get("prediction", ""))
         var observation := str(evidence.get("observation", ""))
-        var responses := evidence.get("responses", [])
+        var responses: Variant = evidence.get("responses", [])
         var response_json := JSON.stringify(responses)
         csv += ",".join([
             _csv_cell(str(mission_id)),
