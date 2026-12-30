@@ -46,7 +46,7 @@ func _capture_live_gameplay() -> void:
     _use(mission, apparatus, "BuretteRinse")
     _use(mission, apparatus, "Funnel")
     _use(mission, apparatus, "NaOHStockBottle")
-    _use(mission, apparatus, "FunnelRemoval")
+    _use(mission, apparatus, "Funnel")
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     await _capture("01-burette-preparation.png")
@@ -56,7 +56,7 @@ func _capture_live_gameplay() -> void:
     _use(mission, apparatus, "PhenolphthaleinDropper")
     _use(mission, apparatus, "WaterBottle")
     _use(mission, apparatus, "WaterQuestionMoles")
-    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "TitrationFlask")
     await _capture("02-prepared-aliquot.png")
 
     _use(mission, apparatus, "StopcockHandle")
