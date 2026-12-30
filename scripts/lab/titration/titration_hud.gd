@@ -260,6 +260,15 @@ func set_experience_mode(xr_enabled: bool) -> void:
         _controls_hint.text = "MOVE  WASD  ·  LOOK  MOUSE  ·  E  USE\nF  PICK UP / DROP  ·  RMB  CURSOR  ·  ESC  PAUSE"
 
 
+func set_station_context(title_text: String, objective_text: String, show_chemistry: bool) -> void:
+    if is_instance_valid(_title):
+        _title.text = title_text
+    if is_instance_valid(_objective):
+        _objective.text = objective_text
+    if is_instance_valid(_chemistry):
+        _chemistry.visible = show_chemistry
+
+
 func set_objective(message: String) -> void:
     if is_instance_valid(_objective):
         _objective.text = message
