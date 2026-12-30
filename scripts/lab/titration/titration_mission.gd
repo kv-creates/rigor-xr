@@ -145,13 +145,15 @@ func interact_with(target: Object) -> void:
         "fill_burette":
             _fill_burette()
         "remove_funnel":
-            if bool(_state.get("funnel_inserted", false)):
+            if not bool(_state.get("funnel_inserted", false)):
+                _record_mistake("funnel_sequence", "FUNNEL SEQUENCE", "The funnel is not seated in the burette.", "Place the funnel into the burette before filling.")
+            elif not bool(_state.get("burette_filled", false)):
+                _record_mistake("funnel_sequence", "FUNNEL REMOVED TOO SOON", "The funnel was removed before the burette was filled.", "Fill the burette through the seated funnel, then remove it before the initial reading.")
+            else:
                 _state["funnel_inserted"] = false
                 _set_funnel_inserted(false)
-                _record(action, "Funnel removed before initial meniscus reading.")
-                _complete_step("funnel_removed", "Funnel removed.")
-            else:
-                _record_mistake("funnel_sequence", "FUNNEL SEQUENCE", "The funnel was not in the burette when you tried to remove it.", "Place the funnel before filling, then remove it before the initial reading.")
+                _record(action, "Funnel removed after filling and before the initial meniscus reading.")
+                _complete_step("funnel_removed", "Funnel removed. Read the meniscus at eye level.")
         "flush_bubble":
             _flush_burette_tip()
         "read_meniscus":
