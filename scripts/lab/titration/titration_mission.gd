@@ -828,9 +828,9 @@ func _sync_tutorial_guide() -> void:
             step = 8
         elif bubble_remaining > 0.001 and bool(_state.get("burette_filled", false)) and not bool(_state.get("funnel_inserted", false)):
             target = "TipFlush"
-            title = "Clear the burette-tip air bubble"
-            instruction = "Run a small amount of titrant through the tip until the liquid column is continuous. The measured displacement must reach the flask."
-            tip = "This step is also PATCH's correction for the transfer case."
+            title = "Step 7 — clear the burette tip"
+            instruction = "The filling funnel has already been removed and is resting on the bench. Aim at the small TIP FLUSH control directly below the burette and press E to clear the trapped air bubble."
+            tip = "This is a different action from removing the funnel. Keep the funnel parked; flush the burette outlet before reading the meniscus."
             step = 7 if primary else 16
         elif not bool(_state.get("goggles", false)):
             target = "SafetyGoggles"
