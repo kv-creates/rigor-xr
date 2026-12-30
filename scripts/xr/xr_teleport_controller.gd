@@ -123,7 +123,7 @@ func _process_snap_turn() -> void:
 
 
 static func stopcock_twist_exceeded(previous_roll: float, current_roll: float) -> bool:
-    return absf(wrapf(current_roll - previous_roll, -PI, PI)) >= STOPCOCK_WRIST_STEP
+    return RigorStopcockWristMath.twist_exceeded(previous_roll, current_roll)
 
 
 func _process_stopcock_twist() -> void:
@@ -187,8 +187,9 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     body.freeze = true
-    if GameSignals:
-        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
+    var signals := get_node_or_null("/root/GameSignals")
+    if signals != null:
+        signals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
     body.collision_layer = 0
     body.collision_mask = 0
     body.reparent(_controller, true)
@@ -213,8 +214,9 @@ func _release_held_body(throw: bool) -> void:
     body.collision_mask = _held_collision_mask
     body.freeze = false
     body.sleeping = false
-    if GameSignals:
-        GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
+    var signals := get_node_or_null("/root/GameSignals")
+    if signals != null:
+        signals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     if throw:
