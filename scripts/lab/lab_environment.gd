@@ -197,14 +197,14 @@ func get_interaction_prompt(target: Object) -> String:
     description = description.trim_prefix("E  /  ").trim_prefix("E / ").trim_prefix("USE  /  ")
     var use_hint := "TRIGGER  USE" if _xr_enabled else "E  USE"
     if node is RigidBody3D and node.is_in_group("rigor_grabbable"):
-        var pickup_hint := "GRIP  PICK UP" if _xr_enabled else "F  PICK UP"
+        var pickup_hint := "GRIP  PICK UP / RELEASE" if _xr_enabled else "F  PICK UP / DROP"
         return description + "\n" + use_hint + "   ·   " + pickup_hint
     return description + "   ·   " + use_hint
 
 
 func set_interaction_prompt(message: String) -> void:
     if is_instance_valid(_hud):
-        var fallback := "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP" if not _xr_enabled else "POINT TO TARGET   ·   TRIGGER USE   ·   GRIP PICK UP"
+        var fallback := "WASD MOVE   ·   MOUSE LOOK   ·   E USE   ·   F PICK UP / DROP" if not _xr_enabled else "POINT TO TARGET   ·   TRIGGER USE   ·   GRIP PICK UP / RELEASE"
         _hud.set_prompt(message if not message.is_empty() else fallback)
 
 
