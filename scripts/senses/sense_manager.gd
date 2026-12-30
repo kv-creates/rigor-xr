@@ -60,6 +60,8 @@ func _ready() -> void:
     heat_haptics.connect(_on_heat_haptics)
 
 func _process(delta: float) -> void:
+    if get_tree().paused:
+        return
     var players := get_tree().get_nodes_in_group("rigor_player")
     if not players.is_empty() and is_instance_valid(players[0]):
         update_heat_haptics((players[0] as Node3D).global_position, delta)
