@@ -1,0 +1,8 @@
+path,source,author,license,notes
+scripts/audio/audio_manager.gd,Original Nemotron audio manager with GPT integration,Nemotron + GPT,MIT,Runtime manager; no third-party recordings or bundled sample WAVs
+scripts/audio/music_manager.gd,Original Nemotron music state manager,Nemotron,MIT,Dark-lab and power-restored cue selection
+scripts/audio/procedural_audio.gd,Original deterministic procedural synthesis,GPT,MIT,Generated at runtime; synthetic cues are not field recordings
+scripts/senses/sense_manager.gd,Original Nemotron sense layer with GPT integration,Nemotron + GPT,MIT,Captions; particle vapour; haptic substitute cues; safe waft flow
+scripts/senses/sense_sample.gd,Original Nemotron interactive sample node,Nemotron + GPT,MIT,Attached to the separate preparation beaker; does not model an actual chemical substance
+scripts/senses/stirring_resistance.gd,Original Nemotron virtual hand lag,Nemotron + GPT,MIT,Visual-only first-order lag; never represents physical fluid resistance
+scenes/senses/chemistry_sense_layer.tscn,Original Godot Sense Layer scene,Nemotron + GPT,MIT,Runtime scene containing the virtual hand lag controller
