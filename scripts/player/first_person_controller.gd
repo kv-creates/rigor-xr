@@ -367,7 +367,7 @@ func _release_held_body(throw: bool) -> void:
         GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
     if throw and not body.freeze:
         var launch_direction := -_camera.global_basis.z
-        body.apply_central_impulse(launch_direction * 2.4 + Vector3.UP * 0.65)
+        body.apply_central_impulse((launch_direction * 2.4 + Vector3.UP * 0.65) * maxf(body.mass, 0.05))
 
 
 func _set_interaction_target(target: Object) -> void:
