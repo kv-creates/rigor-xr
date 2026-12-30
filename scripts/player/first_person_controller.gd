@@ -228,8 +228,10 @@ func _physics_process(delta: float) -> void:
     var target: Object = null
     if _interaction_ray.is_colliding():
         var collider := _interaction_ray.get_collider()
-        if collider is Node and (collider as Node).is_in_group("rigor_interactable"):
-            target = collider
+        if collider is Node:
+            var collider_node := collider as Node
+            if collider_node.is_in_group("rigor_interactable") or collider_node.is_in_group("rigor_grabbable"):
+                target = collider
     _set_interaction_target(target)
 
     if not typing and Input.is_action_just_pressed("rigor_interact") and target != null:
@@ -259,8 +261,10 @@ func _input(event: InputEvent) -> void:
                 _interaction_ray.force_raycast_update()
                 if _interaction_ray.is_colliding():
                     var collider := _interaction_ray.get_collider()
-                    if collider is Node and (collider as Node).is_in_group("rigor_interactable"):
-                        _use_hand(collider, true)
+                    if collider is Node:
+                        var collider_node := collider as Node
+                        if collider_node.is_in_group("rigor_interactable") or collider_node.is_in_group("rigor_grabbable"):
+                            _use_hand(collider, true)
 
     if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
         var motion := event as InputEventMouseMotion
@@ -278,10 +282,8 @@ func _input(event: InputEvent) -> void:
 func _use_hand(target: Object, right_hand: bool) -> void:
     if target == null:
         return
-    if target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
-        _grab_body(target as RigidBody3D)
-        _animate_hand(right_hand)
-        return
+    # E / mouse click always performs the object's authored lab interaction.
+    # F is reserved for picking up and releasing a grabbable rigid body.
     interact_requested.emit(target)
     _animate_hand(right_hand)
 
