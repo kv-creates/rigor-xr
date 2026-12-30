@@ -36,6 +36,7 @@ func _run() -> void:
         await physics_frame
 
     _check(player.is_on_floor(), "Player capsule settles on the walkable floor")
+    _check(player.collision_mask == 5, "Player collides with world and movable props, not interaction-only controls")
 
     Input.action_press("rigor_move_forward")
     for _frame in range(36):
@@ -52,7 +53,7 @@ func _run() -> void:
     var prop := RigidBody3D.new()
     prop.name = "MovableTestBeaker"
     prop.mass = 0.45
-    prop.collision_layer = 2
+    prop.collision_layer = 4
     prop.collision_mask = 1
     prop.add_to_group("rigor_grabbable")
     var prop_collision := CollisionShape3D.new()
@@ -70,6 +71,12 @@ func _run() -> void:
     var original_gravity := prop.gravity_scale
     var original_layer := prop.collision_layer
     var original_mask := prop.collision_mask
+    var interacted: Array = []
+    player.interact_requested.connect(func(target: Object) -> void: interacted.append(target))
+    player.call("_use_hand", prop, false)
+    _check(interacted.size() == 1 and interacted[0] == prop, "E-style use dispatches the flask interaction")
+    _check(player.get("_held_body") == null, "Using a grabbable flask does not silently pick it up")
+
     player.call("_grab_body", prop)
 
     _check(prop.get_parent() == original_parent, "Grabbed prop remains in the physical world hierarchy")
