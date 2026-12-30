@@ -166,12 +166,14 @@ func _ensure_xr_toggle_action() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event.is_action_pressed("rigor_toggle_xr") and not event.is_echo():
-        if _xr_enabled:
-            _leave_xr_mode()
-        else:
-            _enter_xr_mode()
-        get_viewport().set_input_as_handled()
+    if event is InputEventKey:
+        var key_event := event as InputEventKey
+        if key_event.pressed and not key_event.echo and key_event.keycode == KEY_F8:
+            if _xr_enabled:
+                _leave_xr_mode()
+            else:
+                _enter_xr_mode()
+            get_viewport().set_input_as_handled()
 
 
 func _enter_xr_mode() -> void:
