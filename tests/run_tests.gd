@@ -4,7 +4,7 @@ const Chemistry = preload("res://scripts/science/titration_chemistry.gd")
 const MissionDefinition = preload("res://scripts/game/chemistry_mission.gd")
 const RepairRobot = preload("res://scripts/lab/titration/titration_repair_robot.gd")
 const WorldBuilder = preload("res://scripts/lab/titration/titration_world_builder.gd")
-const XRTeleport = preload("res://scripts/xr/xr_teleport_controller.gd")
+const StopcockWristMath = preload("res://scripts/xr/stopcock_wrist_math.gd")
 
 var _failures := 0
 
@@ -124,7 +124,7 @@ func _test_audio_assets() -> void:
 
 
 func _test_xr_stopcock_twist() -> void:
-    _check(XRTeleport.stopcock_twist_exceeded(0.0, deg_to_rad(30.0)), "XR wrist roll reaches one deliberate stopcock step")
+    _check(StopcockWristMath.twist_exceeded(0.0, deg_to_rad(30.0)), "XR wrist roll reaches one deliberate stopcock step")
     _check(not XRTeleport.stopcock_twist_exceeded(0.0, deg_to_rad(8.0)), "Small wrist jitter does not advance the stopcock")
     _check(XRTeleport.stopcock_twist_exceeded(deg_to_rad(179.0), deg_to_rad(-179.0)), "Wrist-roll threshold handles angular wraparound")
 
