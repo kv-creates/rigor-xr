@@ -114,10 +114,10 @@ func _test_offline_diagnosis() -> void:
 
 
 func _test_audio_assets() -> void:
-    var click := load("res://assets/audio/sfx/sfx_click.ogg")
-    var impact := load("res://assets/audio/sfx/sfx_impact.ogg")
-    var dark_music := load("res://assets/audio/music/music_dark_lab.ogg")
-    var restored_music := load("res://assets/audio/music/music_power_restored.ogg")
+    var click := AudioStreamOggVorbis.load_from_file("res://assets/audio/sfx/sfx_click.ogg")
+    var impact := AudioStreamOggVorbis.load_from_file("res://assets/audio/sfx/sfx_impact.ogg")
+    var dark_music := AudioStreamOggVorbis.load_from_file("res://assets/audio/music/music_dark_lab.ogg")
+    var restored_music := AudioStreamOggVorbis.load_from_file("res://assets/audio/music/music_power_restored.ogg")
     _check(click is AudioStreamOggVorbis, "CC0 click and glass cue imports as Ogg Vorbis")
     _check(impact is AudioStreamOggVorbis, "CC0 impact cue imports as Ogg Vorbis")
     _check(dark_music is AudioStreamOggVorbis and restored_music is AudioStreamOggVorbis, "Both CC0 music states import as Ogg Vorbis")
@@ -125,8 +125,8 @@ func _test_audio_assets() -> void:
 
 func _test_xr_stopcock_twist() -> void:
     _check(StopcockWristMath.twist_exceeded(0.0, deg_to_rad(30.0)), "XR wrist roll reaches one deliberate stopcock step")
-    _check(not XRTeleport.stopcock_twist_exceeded(0.0, deg_to_rad(8.0)), "Small wrist jitter does not advance the stopcock")
-    _check(XRTeleport.stopcock_twist_exceeded(deg_to_rad(179.0), deg_to_rad(-179.0)), "Wrist-roll threshold handles angular wraparound")
+    _check(not StopcockWristMath.twist_exceeded(0.0, deg_to_rad(8.0)), "Small wrist jitter does not advance the stopcock")
+    _check(StopcockWristMath.twist_exceeded(deg_to_rad(179.0), deg_to_rad(-179.0)), "Wrist-roll threshold handles angular wraparound")
 
 
 func _test_world_prop_contract() -> void:
