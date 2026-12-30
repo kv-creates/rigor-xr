@@ -263,6 +263,7 @@ func get_state_snapshot() -> Dictionary:
 
 
 func has_concordant_titres() -> bool:
+    var titres: Array = _state.get("case_titres_ml", [])
     if titres.size() < 2:
         return false
     return Chemistry.titres_concordant(float(titres[titres.size() - 2]), float(titres[titres.size() - 1]), CONCORDANCE_LIMIT_ML)
