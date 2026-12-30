@@ -14,6 +14,13 @@ For the exact commit recorded by GitHub Actions, a green run can prove:
 
 A green run does not prove physical PC performance, headset tracking quality, controller ergonomics, comfort, audio audibility or thermal behaviour on a specific device.
 
+## Movement and physics boundaries
+
+- The first-person controller is a capsule-based character with grounded acceleration/braking, slope handling, limited air control and subtle camera/hand follow-through.
+- Designated glassware and bench instruments are rigid bodies with gravity and collision response. The grip interaction uses a damped spring, not a camera-parented freeze; the room shell and built-in benches remain static architecture.
+- The current first-person hands are procedural glove meshes, not a full skeletal character with motion-captured locomotion, contextual animation blending or motion matching. This is not a reproduction of a AAA character-animation stack.
+- The spring grip approximates hand constraint; it is not a deformable-object solver, fluid simulation or fully articulated finger-contact model.
+
 ## Scientific boundaries
 
 - The simulation uses ideal 1:1 strong acid/strong base stoichiometry at a 25 °C reference condition.
