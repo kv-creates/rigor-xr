@@ -16,21 +16,21 @@ static func build(parent: Node3D) -> Dictionary:
     _station(parent, "TipFlush", "flush_bubble", "E  /  FLUSH THE TIP UNTIL THE AIR BUBBLE IS GONE", Vector3(-0.35, 0.76, 0.12), Color("#78C8D6"), Vector3(0.24, 0.14, 0.18))
     _station(parent, "MeniscusReader", "read_meniscus", "E  /  READ THE MENISCUS AT EYE LEVEL", Vector3(-0.78, 1.66, -0.12), Color("#F1C779"), Vector3(0.20, 0.10, 0.18))
 
-    _station(parent, "PipetteFiller", "collect_pipette_filler", "E  /  TAKE THE PIPETTE FILLER", Vector3(0.55, 1.00, 0.12), Color("#5C91B7"), Vector3(0.22, 0.20, 0.22), "cylinder")
-    _station(parent, "VolumetricPipette", "pipette_sample", "E  /  DELIVER 25.0 mL OF UNKNOWN HCl", Vector3(0.96, 1.00, 0.12), Color("#B5D4DA"), Vector3(0.12, 0.48, 0.12), "cylinder")
-    _station(parent, "PhenolphthaleinDropper", "add_indicator", "E  /  ADD PHENOLPHTHALEIN", Vector3(1.35, 1.00, 0.12), Color("#C17DAB"), Vector3(0.16, 0.30, 0.16), "cylinder")
-    _station(parent, "FlaskRinseTap", "rinse_flask", "E  /  RINSE THE FLASK WITH DISTILLED WATER", Vector3(1.78, 1.00, 0.12), Color("#5EA5BB"), Vector3(0.22, 0.20, 0.22))
-    _station(parent, "WaterBottle", "add_flask_water", "E  /  ADD WATER TO THE FLASK  ·  THEN EXPLAIN WHY TITRE IS UNCHANGED", Vector3(2.16, 1.00, 0.12), Color("#70B8D0"), Vector3(0.18, 0.34, 0.18), "cylinder")
+    _station(parent, "PipetteFiller", "collect_pipette_filler", "E  /  TAKE THE PIPETTE FILLER", Vector3(0.55, 0.925, 0.12), Color("#5C91B7"), Vector3(0.22, 0.20, 0.22), "cylinder")
+    _station(parent, "VolumetricPipette", "pipette_sample", "E  /  DELIVER 25.0 mL OF UNKNOWN HCl", Vector3(0.96, 1.09, 0.12), Color("#B5D4DA"), Vector3(0.12, 0.48, 0.12), "cylinder")
+    _station(parent, "PhenolphthaleinDropper", "add_indicator", "E  /  ADD PHENOLPHTHALEIN", Vector3(1.06, 0.95, -0.02), Color("#C17DAB"), Vector3(0.16, 0.30, 0.16), "cylinder")
+    _station(parent, "FlaskRinseTap", "rinse_flask", "E  /  RINSE THE FLASK WITH DISTILLED WATER", Vector3(-1.08, 0.95, 0.32), Color("#5EA5BB"), Vector3(0.22, 0.20, 0.22))
+    _station(parent, "WaterBottle", "add_flask_water", "E  /  ADD WATER TO THE FLASK  ·  THEN EXPLAIN WHY TITRE IS UNCHANGED", Vector3(0.76, 0.98, 0.24), Color("#70B8D0"), Vector3(0.18, 0.34, 0.18), "cylinder")
     refs["stopcock"] = _station(parent, "StopcockHandle", "stopcock_rotate", "E  /  ROTATE THE STOPCOCK: FAST → DROPWISE → CLOSED", Vector3(-0.35, 0.76, 0.42), Color("#E1B36A"), Vector3(0.34, 0.10, 0.12))
     _station(parent, "FlaskSwirlGrip", "swirl_flask", "E  /  SWIRL THE TITRATION FLASK", Vector3(0.12, 1.00, 0.35), Color("#CA91C4"), Vector3(0.20, 0.16, 0.20))
-    _station(parent, "PrepareNextTrial", "prepare_repeat", "E  /  PREPARE A CLEAN FLASK FOR THE NEXT TITRE", Vector3(2.58, 1.00, 0.12), Color("#9DB9A3"), Vector3(0.24, 0.18, 0.22))
+    _station(parent, "PrepareNextTrial", "prepare_repeat", "E  /  PREPARE A CLEAN FLASK FOR THE NEXT TITRE", Vector3(-0.92, 0.94, -0.32), Color("#9DB9A3"), Vector3(0.24, 0.18, 0.22))
 
-    _station(parent, "WaterQuestionMoles", "answer_water_moles", "E  /  WATER DILUTES; IT DOES NOT REMOVE HCl MOLES", Vector3(0.70, 0.94, -0.64), Color("#4DAD8E"), Vector3(0.48, 0.16, 0.18))
-    _station(parent, "WaterQuestionVolume", "answer_water_volume", "E  /  WATER NEUTRALISES THE ACID", Vector3(1.34, 0.94, -0.64), Color("#AE7777"), Vector3(0.48, 0.16, 0.18))
+    _station(parent, "WaterQuestionMoles", "answer_water_moles", "E  /  WATER DILUTES; IT DOES NOT REMOVE HCl MOLES", Vector3(0.32, 0.94, -0.34), Color("#4DAD8E"), Vector3(0.48, 0.16, 0.18))
+    _station(parent, "WaterQuestionVolume", "answer_water_volume", "E  /  WATER NEUTRALISES THE ACID", Vector3(0.88, 0.94, -0.34), Color("#AE7777"), Vector3(0.48, 0.16, 0.18))
 
     _station(parent, "RepairRobot", "repair_diagnose", "E  /  ASK THE OFFLINE REPAIR ROBOT TO DIAGNOSE YOUR TECHNIQUE", Vector3(-3.25, 0.95, 2.15), Color("#8DB6BB"), Vector3(0.42, 0.55, 0.36), "cylinder")
-    _station(parent, "TransferBottle", "start_transfer", "E  /  START THE UNSEEN TRANSFER TITRATION", Vector3(2.95, 1.00, 2.10), Color("#B29B6C"), Vector3(0.28, 0.38, 0.24), "cylinder")
-    _station(parent, "TeacherClipboard", "export_report", "E  /  EXPORT THE TEACHER TECHNIQUE REPORT", Vector3(2.10, 1.00, 2.10), Color("#D1B77C"), Vector3(0.34, 0.10, 0.28))
+    _station(parent, "TransferBottle", "start_transfer", "E  /  START THE UNSEEN TRANSFER TITRATION", Vector3(3.80, 0.98, 1.34), Color("#B29B6C"), Vector3(0.28, 0.38, 0.24), "cylinder")
+    _station(parent, "TeacherClipboard", "export_report", "E  /  EXPORT THE TEACHER TECHNIQUE REPORT", Vector3(0.92, 0.871, 3.68), Color("#D1B77C"), Vector3(0.34, 0.10, 0.28))
 
     _station(parent, "AcidWasteBin", "dispose_acid_waste", "E  /  SORT UNUSED ACID INTO ACID WASTE", Vector3(-3.20, 0.55, -1.65), Color("#D19A61"), Vector3(0.48, 0.42, 0.42))
     _station(parent, "BaseWasteBin", "dispose_base_waste", "E  /  SORT NaOH / FLUSH WASTE INTO BASE WASTE", Vector3(-2.55, 0.55, -1.65), Color("#78A9C4"), Vector3(0.48, 0.42, 0.42))
@@ -148,12 +148,13 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
 static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
     var board := Node3D.new()
     board.name = "BenchKeypad"
-    board.position = Vector3(2.15, 1.02, 0.52)
+    # Seated flush on HeroBenchTop (X in [1.81, 2.69], Y = 0.86, Z in [-1.75, 0.65]).
+    board.position = Vector3(2.14, 0.89, 0.39)
     parent.add_child(board)
 
     var backing := MeshInstance3D.new()
     var backing_mesh := BoxMesh.new()
-    backing_mesh.size = Vector3(0.92, 0.10, 0.72)
+    backing_mesh.size = Vector3(0.62, 0.06, 0.48)
     backing.mesh = backing_mesh
     backing.material_override = _material(Color("#172C3E"), 0.34)
     board.add_child(backing)
@@ -162,8 +163,8 @@ static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
     display.name = "KeypadDisplay"
     display.text = "HCl  /  — mol/L"
     display.font_size = 14
-    display.pixel_size = 0.006
-    display.position = Vector3(0.0, 0.10, -0.24)
+    display.pixel_size = 0.0055
+    display.position = Vector3(0.0, 0.09, -0.21)
     display.modulate = Color("#A8E9D8")
     board.add_child(display)
     refs["keypad_display"] = display
@@ -171,13 +172,13 @@ static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
     var keys := ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "ENTER"]
     for index in range(keys.size()):
         var key: String = str(keys[index])
-        var x := float(index % 3) * 0.25 - 0.25
-        var z := float(index / 3) * 0.16 - 0.04
+        var x := float(index % 3) * 0.17 - 0.17
+        var z := float(index / 3) * 0.085 - 0.13
         var action: String = "keypad_enter" if key == "ENTER" else "keypad_decimal" if key == "." else "keypad_digit_" + key
         var key_node_name: String = "Key_decimal" if key == "." else "Key_" + key
-        var target := _station(board, key_node_name, action, "E  /  " + key, Vector3(x, 0.10, z), Color("#4B7892") if key != "ENTER" else Color("#4A9A7D"), Vector3(0.20, 0.08, 0.12))
+        var target := _station(board, key_node_name, action, "E  /  " + key, Vector3(x, 0.055, z), Color("#4B7892") if key != "ENTER" else Color("#4A9A7D"), Vector3(0.14, 0.045, 0.07))
         target.set_meta("rigor_key_value", key)
-    _station(board, "Key_Clear", "keypad_clear", "E  /  CLEAR", Vector3(0.0, 0.10, 0.53), Color("#A56F6F"), Vector3(0.30, 0.08, 0.12))
+    _station(board, "Key_Clear", "keypad_clear", "E  /  CLEAR", Vector3(0.0, 0.055, 0.195), Color("#A56F6F"), Vector3(0.24, 0.045, 0.065))
 
 
 static func _station(parent: Node3D, node_name: String, action: String, prompt: String, position: Vector3, tint: Color, size: Vector3, shape_kind: String = "box") -> StaticBody3D:

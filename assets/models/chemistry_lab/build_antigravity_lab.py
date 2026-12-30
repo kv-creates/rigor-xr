@@ -833,13 +833,13 @@ def build_wall_graphics() -> None:
     add_quad_image("Schematic_Face", 0.64, 0.85, (0.0, 0.01, 0.0), (0.0, 0.0, math.pi), "Mat_PosterSchematic", p3)
     register_prop("safety_poster_schematic", "SafetyPoster_Schematic", (hw - 0.04, -0.78, 1.72))
 
-    # 5. Analog wall clock on Entry/Right upper wall
-    clk = add_empty("WallClock_Lab", (-hw + 0.04, 1.95, 2.38), (0.0, 0.0, -math.pi * 0.5))
+    # 5. Analog wall clock on Right upper wall (clear above UpperWallCabinet_Right top at Z=2.36)
+    clk = add_empty("WallClock_Lab", (-hw + 0.05, 2.05, 2.74), (0.0, 0.0, -math.pi * 0.5))
     add_cyl("Clock_Rim", 0.20, 0.045, (0.0, 0.0, 0.0), "Mat_DarkSteel", clk, segs=24, rot=(math.pi * 0.5, 0.0, 0.0))
     add_cyl("Clock_Face", 0.175, 0.048, (0.0, 0.004, 0.0), "Mat_PlasticWhite", clk, segs=24, rot=(math.pi * 0.5, 0.0, 0.0))
     add_box("Clock_Hr", (0.012, 0.012, 0.095), (0.0, 0.032, 0.035), "Mat_RubberBlack", clk, bevel=0.002, rot=(0.0, 0.6, 0.0))
     add_box("Clock_Min", (0.009, 0.012, 0.13), (0.0, 0.035, 0.045), "Mat_RubberBlack", clk, bevel=0.002, rot=(0.0, -0.9, 0.0))
-    register_prop("wall_clock_lab", "WallClock_Lab", (-hw + 0.04, 1.95, 2.38))
+    register_prop("wall_clock_lab", "WallClock_Lab", (-hw + 0.05, 2.05, 2.74))
 
 
 def build_furniture_and_clutter() -> None:
@@ -892,7 +892,7 @@ def build_furniture_and_clutter() -> None:
     build_microscope("Microscope_Side", (3.82, -1.78, BENCH_H), rot_z=-1.35)
     build_wash_bottle("WashBottle_Micro", (3.88, -2.55, BENCH_H))
     add_box("Clipboard_Base", (0.24, 0.32, 0.012), (-3.72, -0.82, BENCH_H + 0.006), "Mat_DarkSteel", bevel=0.003, rot=(0.0, 0.0, 0.22))
-    add_quad_image("Clipboard_Sheet", 0.21, 0.28, (-3.72, -0.82, BENCH_H + 0.015), (math.pi * 0.5, 0.0, 0.22), "Mat_Notepad")
+    add_quad_image("Clipboard_Sheet", 0.21, 0.28, (-3.72, -0.82, BENCH_H + 0.0125), (math.pi * 0.5, 0.0, 0.22), "Mat_Notepad")
     register_prop("clipboard_notepad", "Clipboard_Base", (-3.72, -0.82, BENCH_H))
 
     # Blue-top right bench apparatus
@@ -941,7 +941,7 @@ def build_furniture_and_clutter() -> None:
     # Upper wall cabinet contents on right wall
     build_tray("WallCab_TrayA", (-4.18, 1.52, 1.78), mat_name="Mat_TrayYellow", rot_z=math.pi * 0.5)
     build_tray("WallCab_TrayB", (-4.18, 2.05, 1.78), mat_name="Mat_TrayBlue", rot_z=math.pi * 0.5)
-    build_reagent_bottle("WallCab_Bot", (-4.18, 2.55, 2.07), amber=False, cap_mat="Mat_TrayRed")
+    build_reagent_bottle("WallCab_Bot", (-4.18, 2.55, 2.064), amber=False, cap_mat="Mat_TrayRed")
 
     # Small corner accent props on central island ends (leaving middle clean for shock tube!)
     build_beaker("Island_BeakerA", (-0.98, -0.22, BENCH_H), liq_mat="Mat_LiquidBlue")

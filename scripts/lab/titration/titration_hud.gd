@@ -2,12 +2,44 @@ extends Control
 class_name RigorTitrationHUD
 ## Read-only instrument/status overlay. All mission input remains in the 3D world.
 
+
+class CircularCrosshair extends Control:
+    var _hovered := false
+    var _hover_blend := 0.0
+
+    func _init() -> void:
+        name = "DesktopCrosshair"
+        mouse_filter = Control.MOUSE_FILTER_IGNORE
+        set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+    func set_hovered(active: bool) -> void:
+        _hovered = active
+
+    func _process(delta: float) -> void:
+        var target := 1.0 if _hovered else 0.0
+        if not is_equal_approx(_hover_blend, target):
+            _hover_blend = move_toward(_hover_blend, target, delta * 9.0)
+            queue_redraw()
+
+    func _draw() -> void:
+        var center := size * 0.5
+        var radius := lerpf(6.5, 9.5, _hover_blend)
+        var inner_color := Color(0.97, 0.99, 1.0, 0.92).lerp(Color(0.55, 0.95, 0.87, 0.98), _hover_blend)
+        var outline_color := Color(0.03, 0.05, 0.08, 0.62)
+        var ring_width := lerpf(1.6, 2.1, _hover_blend)
+        # Subtle dark outer/inner halo keeps the ring legible over bright and dark surfaces.
+        draw_arc(center, radius, 0.0, TAU, 36, outline_color, ring_width + 2.0, true)
+        draw_arc(center, radius, 0.0, TAU, 36, inner_color, ring_width, true)
+
+
 var _title: Label
 var _objective: Label
 var _prompt: Label
 var _chemistry: Label
 var _notice: Label
+var _notice_panel: PanelContainer
 var _notice_time := 0.0
+var _crosshair: CircularCrosshair
 
 
 func _ready() -> void:
@@ -57,26 +89,55 @@ func _ready() -> void:
     column.add_child(_chemistry)
 
     _prompt = Label.new()
+    _prompt.name = "InteractionPrompt"
     _prompt.text = "Look at a laboratory object to see its interaction prompt."
-    _prompt.anchor_left = 0.32
-    _prompt.anchor_top = 0.89
-    _prompt.anchor_right = 0.68
-    _prompt.anchor_bottom = 0.95
+    _prompt.anchor_left = 0.24
+    _prompt.anchor_top = 0.845
+    _prompt.anchor_right = 0.76
+    _prompt.anchor_bottom = 0.895
     _prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    _prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _prompt.add_theme_font_size_override("font_size", 13)
-    _prompt.add_theme_color_override("font_color", Color("#F0F7F7"))
+    _prompt.add_theme_color_override("font_color", Color("#F2F7FA"))
+    _prompt.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
+    _prompt.add_theme_constant_override("shadow_offset_x", 0)
+    _prompt.add_theme_constant_override("shadow_offset_y", 1)
     add_child(_prompt)
 
+    _notice_panel = PanelContainer.new()
+    _notice_panel.name = "NoticePanel"
+    _notice_panel.anchor_left = 0.26
+    _notice_panel.anchor_right = 0.74
+    _notice_panel.anchor_top = 0.83
+    _notice_panel.anchor_bottom = 0.83
+    _notice_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+    _notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _notice_panel.visible = false
+    var notice_style := StyleBoxFlat.new()
+    notice_style.bg_color = Color(0.04, 0.075, 0.115, 0.82)
+    notice_style.border_color = Color(0.68, 0.86, 0.92, 0.38)
+    notice_style.set_border_width_all(1)
+    notice_style.set_corner_radius_all(8)
+    notice_style.content_margin_left = 16
+    notice_style.content_margin_right = 16
+    notice_style.content_margin_top = 8
+    notice_style.content_margin_bottom = 8
+    _notice_panel.add_theme_stylebox_override("panel", notice_style)
+    add_child(_notice_panel)
+
     _notice = Label.new()
-    _notice.anchor_left = 0.29
-    _notice.anchor_top = 0.78
-    _notice.anchor_right = 0.71
-    _notice.anchor_bottom = 0.85
+    _notice.name = "NoticeLabel"
     _notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _notice.add_theme_font_size_override("font_size", 14)
-    _notice.add_theme_color_override("font_color", Color("#FFE1A7"))
-    add_child(_notice)
+    _notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _notice.add_theme_font_size_override("font_size", 15)
+    _notice.add_theme_color_override("font_color", Color("#F5F9FC"))
+    _notice_panel.add_child(_notice)
+
+    _crosshair = CircularCrosshair.new()
+    add_child(_crosshair)
 
 
 func set_objective(message: String) -> void:
@@ -89,6 +150,16 @@ func set_prompt(message: String) -> void:
         _prompt.text = message
 
 
+func set_interactable_hovered(hovered: bool) -> void:
+    if is_instance_valid(_crosshair):
+        _crosshair.set_hovered(hovered)
+
+
+func set_crosshair_visible(is_visible: bool) -> void:
+    if is_instance_valid(_crosshair):
+        _crosshair.visible = is_visible
+
+
 func set_chemistry(ph: float, pink: bool, delivered_ml: float, trial_index: int) -> void:
     if not is_instance_valid(_chemistry):
         return
@@ -99,13 +170,15 @@ func set_chemistry(ph: float, pink: bool, delivered_ml: float, trial_index: int)
 
 
 func show_notice(message: String) -> void:
-    if not is_instance_valid(_notice):
+    if not is_instance_valid(_notice) or not is_instance_valid(_notice_panel):
         return
     _notice.text = message
     _notice_time = 4.0
+    _notice_panel.visible = not message.is_empty()
 
 
 func _process(delta: float) -> void:
     if _notice_time > 0.0:
         _notice_time = maxf(0.0, _notice_time - delta)
-        _notice.visible = _notice_time > 0.0
+        if is_instance_valid(_notice_panel):
+            _notice_panel.visible = _notice_time > 0.0 and not _notice.text.is_empty()
