@@ -328,6 +328,10 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_velocity *= 0.20
     body.angular_velocity *= 0.25
     body.add_collision_exception_with(self)
+    if body.name == "TitrationFlask":
+        var mission := get_tree().get_first_node_in_group("rigor_titration_mission")
+        if mission != null and mission.has_method("on_flask_grabbed"):
+            mission.call("on_flask_grabbed", body)
 
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
@@ -363,21 +367,27 @@ func _release_held_body(throw: bool) -> void:
     # A parked instrument is frozen only while resting on its authored bench spot.
     # Once picked up, release must return it to live physics; restoring its old
     # frozen flag here would suspend it in mid-air at the hand socket.
-    body.freeze = false
-    body.sleeping = false
+    var snapped := false
+    if body.name == "TitrationFlask":
+        var mission := get_tree().get_first_node_in_group("rigor_titration_mission")
+        if mission != null and mission.has_method("on_flask_released"):
+            snapped = bool(mission.call("on_flask_released", body, not throw))
+    if not snapped:
+        body.freeze = false
+        body.sleeping = false
 
     if GameSignals:
         GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
-    if throw:
+    if throw and not snapped:
         var launch_direction := -_camera.global_basis.z
         # A deliberate, predictable toss; it does not inherit spring momentum.
         body.linear_velocity = launch_direction * 2.8 + Vector3.UP * 0.45
         body.angular_velocity = body.angular_velocity.limit_length(1.8)
-    elif _held_original_freeze:
+    elif not snapped and _held_original_freeze:
         # A previously parked tool starts falling cleanly from the release point.
         body.linear_velocity = Vector3.ZERO
         body.angular_velocity = Vector3.ZERO
-    else:
+    elif not snapped:
         # Let go cleanly instead of preserving an accidental spring launch.
         body.linear_velocity = body.linear_velocity.limit_length(0.75)
         body.angular_velocity = body.angular_velocity.limit_length(1.25)

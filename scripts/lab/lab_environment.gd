@@ -30,6 +30,7 @@ var _tutorial_target_path := ""
 var _tutorial_glow_meshes: Array[MeshInstance3D] = []
 var _tutorial_previous_overlays: Array[Material] = []
 var _tutorial_marker: Label3D
+var _tutorial_marker_base_y := 0.34
 var _tutorial_ring: MeshInstance3D
 var _tutorial_elapsed_s := 0.0
 
@@ -75,7 +76,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
 func _process(delta: float) -> void:
     _tutorial_elapsed_s += delta
     if is_instance_valid(_tutorial_marker):
-        _tutorial_marker.position.y = 0.34 + sin(_tutorial_elapsed_s * 2.4) * 0.035
+        _tutorial_marker.position.y = _tutorial_marker_base_y + sin(_tutorial_elapsed_s * 2.4) * 0.035
 
 
 func _remove_retired_kinetics_graphics() -> void:
@@ -315,7 +316,8 @@ func set_tutorial_target(target_name: String) -> void:
     _tutorial_marker.outline_modulate = Color(0.015, 0.04, 0.055, 0.95)
     _tutorial_marker.modulate = Color("#9AF5DF")
     _tutorial_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    _tutorial_marker.position = Vector3(0.0, 0.34, 0.0)
+    _tutorial_marker_base_y = float(target.get_meta("rigor_marker_y_offset", 0.34))
+    _tutorial_marker.position = Vector3(0.0, _tutorial_marker_base_y, 0.0)
     target.add_child(_tutorial_marker)
 
 

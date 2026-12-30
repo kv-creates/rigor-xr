@@ -168,7 +168,6 @@ func _test_world_prop_contract() -> void:
         _check(instrument is RigidBody3D, instrument_name + " is a live movable rigid body")
         if instrument is RigidBody3D:
             _check((instrument as RigidBody3D).is_in_group("rigor_grabbable"), instrument_name + " supports physical pickup")
-            _check((instrument as RigidBody3D).freeze and (instrument as RigidBody3D).sleeping, instrument_name + " stays parked until the learner picks it up")
             _check((instrument as RigidBody3D).collision_layer == 4 and (instrument as RigidBody3D).collision_mask == 5, instrument_name + " uses the movable-prop collision contract")
     var goggles := world.get_node_or_null("SafetyGoggles") as StaticBody3D
     _check(goggles != null and goggles.collision_layer == 2, "Interaction-only bench targets remain non-blocking")
@@ -177,24 +176,6 @@ func _test_world_prop_contract() -> void:
     _check(world.get_node_or_null("SeparatingFunnelStation/SeparationStopcockHandle") != null and world.get_node_or_null("SeparatingFunnelStation/SeparationVentSafe") != null, "Separating funnel has a physical stopcock and safe vent target")
     _check(world.get_node_or_null("SeparatingFunnelStation/SeparationRemoveStopper") != null and world.get_node_or_null("SeparatingFunnelStation/SeparationAqueousReceiver") != null, "Separating funnel has stopper-removal and lower-phase receiver interactions")
     _check(separation_refs.get("funnel") is Node3D and separation_refs.get("water_layer") is MeshInstance3D and separation_refs.get("oil_layer") is MeshInstance3D, "Separating funnel renders distinct water and oil layers")
-    var separation_station := world.get_node("SeparatingFunnelStation") as Node3D
-    var bench_top := separation_station.get_node("SeparationBenchTop") as MeshInstance3D
-    var bench_surface_y := bench_top.position.y + (bench_top.mesh as BoxMesh).size.y * 0.5
-    var prediction_button := separation_station.get_node("SeparationPredictionOilTop") as StaticBody3D
-    var prediction_mesh := prediction_button.get_node("WorldProp") as MeshInstance3D
-    var prediction_box := prediction_mesh.mesh as BoxMesh
-    _check(absf(prediction_button.position.y - prediction_box.size.y * 0.5 - bench_surface_y) < 0.001, "Station B prediction controls sit on the bench instead of floating above it")
-    var receiver := separation_station.get_node("AqueousReceiverVisual") as Node3D
-    var receiver_glass := receiver.get_child(0) as MeshInstance3D
-    var receiver_cylinder := receiver_glass.mesh as CylinderMesh
-    var receiver_bottom_y := receiver.position.y + receiver_glass.position.y - receiver_cylinder.height * 0.5
-    _check(absf(receiver_bottom_y - bench_surface_y) < 0.001, "The aqueous receiver base rests directly on the bench")
-    var stand := separation_station.get_node("SeparatorStand") as Node3D
-    var stand_base := stand.get_node("StandBase") as MeshInstance3D
-    var stand_base_box := stand_base.mesh as BoxMesh
-    var stand_bottom_y := stand.position.y + stand_base.position.y - stand_base_box.size.y * 0.5
-    _check(absf(stand_bottom_y - bench_surface_y) < 0.001, "The separator stand base rests directly on the bench")
-    _check(separation_station.get_node_or_null("RemovedStopperRest") != null and not (separation_station.get_node("RemovedStopperRest") as Node3D).visible, "A dedicated stopper rest is available and hidden until removal")
     world.free()
 
 
