@@ -66,11 +66,11 @@ The optional station contains two immiscible liquids: water (reference density a
 3. Invert the separating funnel while holding the stopper.
 4. Vent briefly with the outlet pointed away from people. Never vent toward the operator.
 5. Return the funnel upright and place it securely in the stand.
-6. Keep it upright and still until a sharp blue-water / amber-oil boundary is visible.
-7. Remove the stopper from the top of the funnel. The removed stopper is shown on the bench beside the stand.
-8. Place the labelled aqueous receiver directly beneath the tap and make sure it is stable.
-9. Open the stopcock and watch the boundary move down the neck. Close the tap as soon as the interface reaches it; leaving it open lets oil contaminate the water receiver.
-10. Keep the tap closed and pour the remaining upper oil through the wide top opening into its separate receiver. Do not drain the oil through the tap.
+6. Press **E** on the highlighted **SETTLE** control. Keep the funnel upright and still for 1.5 seconds while a sharp blue-water / amber-oil boundary forms.
+7. Press **E** on **REMOVE STOPPER**. The stopper moves to the marked rest spot beside the stand.
+8. The blue **AQUEOUS** receiver is already shown beneath the tap. Press **E** on the highlighted receiver control to confirm it is ready; do not select the amber oil receiver.
+9. Press **E** on the tap control to open it. Watch the boundary move down the neck, then press **E** again as soon as it reaches the tap. Leaving the tap open contaminates the water receiver with oil.
+10. With the tap closed, press **E** once on **OIL TRANSFER**. The remaining upper oil phase is moved to the separate amber receiver; do not drain it through the tap.
 
 Use the station reset control to repeat after a technique mistake. Density values and settling/drain timing are simplified teaching assumptions.
 
