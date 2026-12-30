@@ -1,0 +1,107 @@
+extends SceneTree
+## Regression coverage for grounded first-person movement and physically constrained props.
+
+const PlayerScript = preload("res://scripts/player/first_person_controller.gd")
+
+var _failures := 0
+
+
+func _initialize() -> void:
+    call_deferred("_run")
+
+
+func _run() -> void:
+    var world := Node3D.new()
+    world.name = "PlayerPhysicsTestWorld"
+    root.add_child(world)
+
+    var floor_body := StaticBody3D.new()
+    floor_body.name = "TestFloor"
+    floor_body.collision_layer = 1
+    floor_body.collision_mask = 1
+    floor_body.position.y = -0.10
+    var floor_collision := CollisionShape3D.new()
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(18.0, 0.20, 18.0)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    world.add_child(floor_body)
+
+    var player := PlayerScript.new() as CharacterBody3D
+    player.name = "Player"
+    world.add_child(player)
+    player.call("place_at", Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, -1.0))
+
+    for _frame in range(4):
+        await physics_frame
+
+    _check(player.is_on_floor(), "Player capsule settles on the walkable floor")
+
+    Input.action_press("rigor_move_forward")
+    for _frame in range(36):
+        await physics_frame
+    Input.action_release("rigor_move_forward")
+    var moved_z := player.global_position.z
+    _check(moved_z < 1.4, "Forward input moves the player with grounded acceleration")
+
+    for _frame in range(48):
+        await physics_frame
+    var residual_speed := Vector2(player.velocity.x, player.velocity.z).length()
+    _check(residual_speed < 0.18, "Braking removes residual movement without prolonged ice-like sliding")
+
+    var prop := RigidBody3D.new()
+    prop.name = "MovableTestBeaker"
+    prop.mass = 0.45
+    prop.collision_layer = 2
+    prop.collision_mask = 1
+    prop.add_to_group("rigor_grabbable")
+    var prop_collision := CollisionShape3D.new()
+    var prop_shape := SphereShape3D.new()
+    prop_shape.radius = 0.12
+    prop_collision.shape = prop_shape
+    prop.add_child(prop_collision)
+    prop.global_position = Vector3(0.0, 1.36, player.global_position.z - 1.35)
+    world.add_child(prop)
+
+    for _frame in range(3):
+        await physics_frame
+
+    var original_parent := prop.get_parent()
+    var original_gravity := prop.gravity_scale
+    var original_layer := prop.collision_layer
+    var original_mask := prop.collision_mask
+    player.call("_grab_body", prop)
+
+    _check(prop.get_parent() == original_parent, "Grabbed prop remains in the physical world hierarchy")
+    _check(not prop.freeze, "Grabbed prop remains a live rigid body rather than a frozen camera child")
+    _check(prop.collision_layer == original_layer and prop.collision_mask == original_mask, "Grabbed prop retains its world collision layers")
+    _check(is_equal_approx(prop.gravity_scale, 0.0), "Hand constraint temporarily counteracts gravity")
+
+    for _frame in range(48):
+        await physics_frame
+
+    var hand_target: Vector3 = player.get_camera().to_global(player.get("held_local_offset"))
+    _check(prop.global_position.distance_to(hand_target) < 0.38, "Damped hand constraint brings the prop to the hand socket")
+
+    player.call("_release_held_body", false)
+    _check(is_equal_approx(prop.gravity_scale, original_gravity), "Release restores the prop's original gravity")
+    _check(prop.collision_layer == original_layer and prop.collision_mask == original_mask, "Release preserves the prop's original collision configuration")
+
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    world.queue_free()
+    await process_frame
+
+    if _failures > 0:
+        push_error("RIGOR XR player physics tests failed: " + str(_failures) + " assertion(s).")
+        quit(1)
+        return
+    print("RIGOR XR player movement/physics tests: PASS")
+    quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+    if condition:
+        print("PASS  ", message)
+    else:
+        _failures += 1
+        push_error("FAIL  " + message)
