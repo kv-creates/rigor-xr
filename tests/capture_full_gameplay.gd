@@ -39,14 +39,20 @@ func _capture_live_gameplay() -> void:
         quit(1)
         return
     player.call("begin_first_person")
+    player.call("place_at", Vector3(0.0, 0.0, -1.55), Vector3(0.0, 0.0, 1.0))
+    var capture_camera := player.call("get_camera") as Camera3D
+    if capture_camera != null:
+        capture_camera.rotation.x = deg_to_rad(-18.0)
 
     await _capture("00-mystery-bottle-lab.png")
     _use(mission, apparatus, "SafetyGoggles")
     _use(mission, apparatus, "LabGloves")
     _use(mission, apparatus, "BuretteRinse")
     _use(mission, apparatus, "Funnel")
+    await _settle_motion()
     _use(mission, apparatus, "NaOHStockBottle")
     _use(mission, apparatus, "Funnel")
+    await _settle_motion()
     _use(mission, apparatus, "TipFlush")
     _use(mission, apparatus, "MeniscusReader")
     await _capture("01-burette-preparation.png")
@@ -57,10 +63,13 @@ func _capture_live_gameplay() -> void:
     _use(mission, apparatus, "WaterBottle")
     _use(mission, apparatus, "WaterQuestionMoles")
     _use(mission, apparatus, "TitrationFlask")
+    await _settle_motion()
     await _capture("02-prepared-aliquot.png")
 
     _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 19.80)
     _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 1.25)
     _use(mission, apparatus, "StopcockHandle")
     _use(mission, apparatus, "MeniscusReader")
     await _capture("03-pink-endpoint.png")
@@ -120,8 +129,13 @@ func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
         mission.call("interact_with", enter)
 
 
+func _settle_motion() -> void:
+    for _frame in range(28):
+        await process_frame
+
+
 func _capture(file_name: String) -> void:
-    for frame_index in range(5):
+    for frame_index in range(18):
         await process_frame
     await RenderingServer.frame_post_draw
     var image := root.get_texture().get_image()
