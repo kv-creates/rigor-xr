@@ -46,6 +46,7 @@ static func _build_separator(parent: Node3D, refs: Dictionary) -> void:
     parent.add_child(support)
 
     var base := MeshInstance3D.new()
+    base.name = "StandBase"
     var base_mesh := BoxMesh.new()
     base_mesh.size = Vector3(0.62, 0.045, 0.34)
     base.mesh = base_mesh
