@@ -71,7 +71,7 @@ func _run() -> void:
     prop.name = "MovableTestBeaker"
     prop.mass = 0.45
     prop.collision_layer = 4
-    prop.collision_mask = 1
+    prop.collision_mask = 5
     prop.add_to_group("rigor_grabbable")
     var prop_collision := CollisionShape3D.new()
     var prop_shape := SphereShape3D.new()
