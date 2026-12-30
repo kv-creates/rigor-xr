@@ -171,7 +171,7 @@ static func _build_separator(parent: Node3D, refs: Dictionary) -> void:
 
 
 static func _build_receivers(parent: Node3D, refs: Dictionary) -> void:
-    var water_receiver := _receiver(parent, "AqueousReceiverVisual", Vector3(-0.08, 0.85, 0.31), Color("#2F8FC6"))
+    var water_receiver := _receiver(parent, "AqueousReceiverVisual", Vector3(-0.08, 0.85, -0.29), Color("#2F8FC6"))
     var oil_receiver := _receiver(parent, "OilReceiverVisual", Vector3(0.66, 0.85, 0.31), Color("#C98A35"))
     refs["water_receiver"] = water_receiver
     refs["oil_receiver"] = oil_receiver
