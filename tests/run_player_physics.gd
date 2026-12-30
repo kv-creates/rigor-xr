@@ -29,7 +29,7 @@ func _run() -> void:
     var floor_body := StaticBody3D.new()
     floor_body.name = "TestFloor"
     floor_body.collision_layer = 1
-    floor_body.collision_mask = 1
+    floor_body.collision_mask = 5
     floor_body.position.y = -0.10
     var floor_collision := CollisionShape3D.new()
     var floor_shape := BoxShape3D.new()
@@ -112,6 +112,21 @@ func _run() -> void:
     player.call("_release_held_body", false)
     _check(is_equal_approx(prop.gravity_scale, original_gravity), "Release restores the prop's original gravity")
     _check(prop.collision_layer == original_layer and prop.collision_mask == original_mask, "Release preserves the prop's original collision configuration")
+
+    var drop_test := RigidBody3D.new()
+    drop_test.name = "DropAndSettleProp"
+    drop_test.mass = 0.25
+    drop_test.collision_layer = 4
+    drop_test.collision_mask = 5
+    var drop_shape := CollisionShape3D.new()
+    var drop_sphere := SphereShape3D.new()
+    drop_sphere.radius = 0.10
+    drop_shape.shape = drop_sphere
+    drop_test.add_child(drop_shape)
+    world.add_child(drop_test)
+    drop_test.global_position = Vector3(3.0, 2.0, 0.0)
+    await get_tree().create_timer(0.75).timeout
+    _check(drop_test.global_position.y > 0.08 and drop_test.global_position.y < 0.28, "A dropped prop settles on the room floor instead of falling through it")
 
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     world.queue_free()
