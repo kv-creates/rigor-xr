@@ -8,8 +8,8 @@ const VEGETABLE_OIL_DENSITY_G_ML := 0.910
 const DENSITY_TOLERANCE_G_ML := 0.0005
 
 
-static func is_immiscible_pair(_phase_a: String, _phase_b: String) -> bool:
-    return true
+static func is_immiscible_pair(phase_a: String, phase_b: String) -> bool:
+    return phase_a != phase_b and phase_a in ["water", "vegetable_oil"] and phase_b in ["water", "vegetable_oil"]
 
 
 static func upper_phase_name(phase_a: String, density_a: float, phase_b: String, density_b: float) -> String:
