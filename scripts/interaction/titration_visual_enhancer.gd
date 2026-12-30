@@ -13,6 +13,16 @@ const TEX_NAOH_LABEL := preload("res://assets/textures/graphics/stock_naoh_label
 const TEX_TRANSFER_LABEL := preload("res://assets/textures/graphics/transfer_hcl_label.png")
 const TEX_PHENOL_LABEL := preload("res://assets/textures/graphics/phenolphthalein_label.png")
 const TEX_NOTEPAD := preload("res://assets/textures/graphics/notepad_sheet.png")
+const SAFETY_GLASSES_SCENE := "res://assets/models/props/safety_glasses.glb"
+const RUBBER_GLOVES_PAIR_SCENE := "res://assets/models/props/rubber_gloves_pair.glb"
+# Note: in KOMODOZ source GLB, Glove_rubber_low.001 is anatomically the LEFT hand
+# and Glove_rubber_low is anatomically the RIGHT hand.
+const RUBBER_GLOVE_LEFT_SCENE := "res://assets/models/props/rubber_glove_right.glb"
+const RUBBER_GLOVE_RIGHT_SCENE := "res://assets/models/props/rubber_glove_left.glb"
+# Fingers forward (-Z), dorsal/back of hand up (+Y), palm down (-Y), thumb inward.
+const GLOVE_LOCAL_POS := Vector3(0.0, -0.004, -0.145)
+const GLOVE_LOCAL_SCALE := Vector3(0.95, 0.95, 0.95)
+const GLOVE_LOCAL_ROT_DEG := Vector3(90.0, 180.0, 0.0)
 
 
 static func enhance_apparatus(apparatus: Node3D, mobile_preset: bool = false) -> Dictionary:
@@ -336,6 +346,8 @@ static func _enhance_stopcock(apparatus: Node3D) -> void:
 static func _enhance_station_props(apparatus: Node3D) -> void:
 	_replace_prop_box(apparatus, "SafetyGoggles", _goggles_mesh(), _std_mat(Color(0.18, 0.62, 0.88, 0.72), 0.12, 0.05))
 	_replace_prop_box(apparatus, "LabGloves", _box_mesh(Vector3(0.26, 0.10, 0.16)), _std_mat(Color(0.16, 0.64, 0.68), 0.42, 0.0))
+	_mount_glb_pickup(apparatus, "SafetyGoggles", SAFETY_GLASSES_SCENE, "SafetyGlassesGLB", Vector3(1.65, 1.65, 1.65), Vector3(0.0, -0.08, 0.0), Vector3(0.0, 180.0, 0.0))
+	_mount_glb_pickup(apparatus, "LabGloves", RUBBER_GLOVES_PAIR_SCENE, "LabGlovesGLB", Vector3(1.05, 1.05, 1.05), Vector3(0.0, -0.08, 0.0), Vector3(0.0, 90.0, 0.0))
 	_replace_prop_box(apparatus, "Funnel", _cone_mesh(0.095, 0.014, 0.18), _glass_material(0.22))
 	_replace_prop_box(apparatus, "NaOHStockBottle", _cyl_mesh(0.085, 0.28), _std_mat(Color(0.88, 0.92, 0.96, 0.85), 0.18, 0.0))
 	_add_label_quad(apparatus, "NaOHStockBottle", TEX_NAOH_LABEL, Vector2(0.14, 0.09), Vector3(0.0, 0.0, 0.088))
@@ -438,6 +450,76 @@ static func _tidy_station_labels(apparatus: Node3D) -> void:
 			stack.append(ch)
 		if n is Label3D and String(n.name) != "KeypadDisplay":
 			(n as Label3D).visible = false
+
+
+static func load_glb_scene(scene_path: String) -> Node3D:
+	if ResourceLoader.exists(scene_path):
+		var packed := load(scene_path) as PackedScene
+		if packed != null:
+			return packed.instantiate() as Node3D
+	var abs_path := ProjectSettings.globalize_path(scene_path)
+	if FileAccess.file_exists(abs_path):
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(abs_path, state) == OK:
+			return doc.generate_scene(state) as Node3D
+	return null
+
+
+static func _mount_glb_pickup(apparatus: Node3D, node_name: String, scene_path: String, child_name: String, scale_vec: Vector3, local_pos: Vector3, rot_deg: Vector3) -> void:
+	var n := apparatus.get_node_or_null(node_name) as Node3D
+	if n == null or n.get_node_or_null(child_name) != null:
+		return
+	var inst := load_glb_scene(scene_path)
+	if inst == null:
+		return
+	inst.name = child_name
+	inst.position = local_pos
+	inst.rotation_degrees = rot_deg
+	inst.scale = scale_vec
+	n.add_child(inst)
+	var wp := n.get_node_or_null("WorldProp") as MeshInstance3D
+	if wp != null:
+		wp.visible = false
+
+
+static func apply_rubber_glove_to_hand(hand: Node3D, is_right: bool) -> bool:
+	if hand == null:
+		return false
+	if hand.get_node_or_null("EquippedRubberGlove") != null:
+		return true
+	var scene_path := RUBBER_GLOVE_RIGHT_SCENE if is_right else RUBBER_GLOVE_LEFT_SCENE
+	var glove := load_glb_scene(scene_path)
+	if glove == null:
+		return false
+	glove.name = "EquippedRubberGlove"
+	# Exact positive-scale orientation (no negative scale / inverted normals):
+	# cuff seated into WorkwearSleeve (+Z), fingers forward (-Z), palm down (-Y),
+	# dorsal/back of hand up (+Y), thumbs pointing inward toward screen center.
+	var basis := get_glove_local_basis(is_right)
+	glove.transform = Transform3D(basis.scaled(GLOVE_LOCAL_SCALE), GLOVE_LOCAL_POS)
+	hand.add_child(glove)
+
+	# Hide procedural hand glove parts while keeping WorkwearSleeve and GripGlove node intact.
+	for ch in hand.get_children():
+		if ch.name == "WorkwearSleeve" or ch.name == "EquippedRubberGlove":
+			continue
+		if ch is Node3D:
+			(ch as Node3D).visible = false
+	return true
+
+
+static func get_glove_local_basis(is_right: bool = true) -> Basis:
+	# Start from vertical back-facing pose (-90, 180, 0) in raw glove space, then pitch forward
+	# by -90 deg around camera/hand X so fingers point along -Z and back of hand faces +Y.
+	# The KOMODOZ source left glove lies palm-opposite to the right glove, so roll it 180 deg
+	# around the forearm axis (positive scale only — zero inverted normals).
+	var upright_back := Basis.from_euler(Vector3(deg_to_rad(-90.0), deg_to_rad(180.0), 0.0))
+	var pitch_forward := Basis.from_euler(Vector3(deg_to_rad(-90.0), 0.0, 0.0))
+	var base := (pitch_forward * upright_back).orthonormalized()
+	if not is_right:
+		base = (Basis(Vector3.FORWARD, PI) * base).orthonormalized()
+	return base
 
 
 static func _replace_prop_box(apparatus: Node3D, node_name: String, mesh: Mesh, mat: Material) -> void:

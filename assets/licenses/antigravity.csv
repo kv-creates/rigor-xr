@@ -64,3 +64,9 @@ assets/models/chemistry_lab/rigor_chemistry_lab_periodic_table.png,Original proc
 assets/models/chemistry_lab/rigor_chemistry_lab_poster_caution.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original caution poster
 assets/models/chemistry_lab/rigor_chemistry_lab_poster_schematic.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original shock-tube schematic poster
 assets/models/chemistry_lab/rigor_chemistry_lab_poster_waft.png,Original procedural Pillow generation,Antigravity (RIGOR XR),MIT,Model-folder copy of the registered original wafting poster
+assets/models/props/prepare_props.py,Original Blender 5.3 optimization script,Antigravity (RIGOR XR),MIT,Scales/decimates/exports temps/ models into real-scale OpenXR-friendly GLBs
+assets/models/props/microscope.glb,temps/microscope.blend,User-supplied (temps/microscope.blend),See source blend (includes Fingerprints003_2K_Roughness.jpg CC0),Optimized 0.38 m compound microscope GLB replacing procedural microscope geometry
+assets/models/props/safety_glasses.glb,temps/eye_protection_glasses_cc_by_vinigor.glb,vinigor,CC-BY-4.0,Eye protection safety glasses GLB scaled to 0.155 m and decimated with 1K textures
+assets/models/props/rubber_gloves_pair.glb,temps/rubber_med_gloves_free_to_download_cc_by_KOMODOZ.glb,KOMODOZ,CC-BY-4.0,Pair of rubber medical gloves pickup GLB scaled to real size and decimated with 1K textures
+assets/models/props/rubber_glove_left.glb,temps/rubber_med_gloves_free_to_download_cc_by_KOMODOZ.glb,KOMODOZ,CC-BY-4.0,Left rubber medical glove GLB derived from KOMODOZ source for first-person hand rig
+assets/models/props/rubber_glove_right.glb,temps/rubber_med_gloves_free_to_download_cc_by_KOMODOZ.glb,KOMODOZ,CC-BY-4.0,Right rubber medical glove GLB derived from KOMODOZ source for first-person hand rig

@@ -1,0 +1,1 @@
+# Ignore raw authoring assets in temps/ during Godot import and export.

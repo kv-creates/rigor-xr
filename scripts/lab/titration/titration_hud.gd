@@ -32,6 +32,27 @@ class CircularCrosshair extends Control:
         draw_arc(center, radius, 0.0, TAU, 36, inner_color, ring_width, true)
 
 
+class GogglesWornOverlay extends Control:
+    func _init() -> void:
+        name = "GogglesWornOverlay"
+        mouse_filter = Control.MOUSE_FILTER_IGNORE
+        set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        visible = false
+
+    func _draw() -> void:
+        var w := size.x
+        var h := size.y
+        var pad := 10.0
+        var rect := Rect2(pad, pad, w - pad * 2.0, h - pad * 2.0)
+        # Keep the view crisp and clear: only a faint edge frame indicates worn goggles.
+        var tint := Color(0.70, 0.90, 0.96, 0.035)
+        draw_rect(Rect2(0.0, 0.0, w, 18.0), tint, true)
+        draw_rect(Rect2(0.0, h - 18.0, w, 18.0), tint, true)
+        draw_rect(Rect2(0.0, 0.0, 18.0, h), tint, true)
+        draw_rect(Rect2(w - 18.0, 0.0, 18.0, h), tint, true)
+        draw_rect(rect, Color(0.68, 0.88, 0.96, 0.22), false, 2.0)
+
+
 var _title: Label
 var _objective: Label
 var _prompt: Label
@@ -40,6 +61,7 @@ var _notice: Label
 var _notice_panel: PanelContainer
 var _notice_time := 0.0
 var _crosshair: CircularCrosshair
+var _goggles_overlay: GogglesWornOverlay
 
 
 func _ready() -> void:
@@ -139,6 +161,9 @@ func _ready() -> void:
     _crosshair = CircularCrosshair.new()
     add_child(_crosshair)
 
+    _goggles_overlay = GogglesWornOverlay.new()
+    add_child(_goggles_overlay)
+
 
 func set_objective(message: String) -> void:
     if is_instance_valid(_objective):
@@ -158,6 +183,12 @@ func set_interactable_hovered(hovered: bool) -> void:
 func set_crosshair_visible(is_visible: bool) -> void:
     if is_instance_valid(_crosshair):
         _crosshair.visible = is_visible
+
+
+func set_goggles_worn(worn: bool) -> void:
+    if is_instance_valid(_goggles_overlay):
+        _goggles_overlay.visible = worn
+        _goggles_overlay.queue_redraw()
 
 
 func set_chemistry(ph: float, pink: bool, delivered_ml: float, trial_index: int) -> void:
