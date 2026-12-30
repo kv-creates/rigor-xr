@@ -156,6 +156,7 @@ func _test_world_prop_contract() -> void:
     var flask := refs.get("flask") as RigidBody3D
     _check(not flask.freeze and flask.gravity_scale > 0.0, "The titration flask participates in live rigid-body physics")
     _check(flask.is_in_group("rigor_interactable") and flask.is_in_group("rigor_grabbable"), "The flask supports both E interaction and F physical pickup")
+    _check(flask.collision_layer == 4, "The flask uses the movable-prop physics layer")
     _check((flask.collision_mask & 1) == 1, "The flask collides with the laboratory's static environment")
     var separation_refs := SeparationWorldBuilder.build(world)
     _check(world.get_node_or_null("SeparatingFunnelStation") != null, "Optional liquid-liquid separation station mounts in the same lab")
