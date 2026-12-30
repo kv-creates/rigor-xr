@@ -157,15 +157,17 @@ The [GitHub Actions validation workflow](https://github.com/kv-creates/rigor-xr/
 | Windows build | Windows x86_64 export and SHA-256 verification |
 | Android build | ARM64 OpenXR APK export, package/signature/ABI/OpenXR payload checks and SHA-256 verification |
 
-**Latest validated titration release baseline:** [main validation run](https://github.com/kv-creates/rigor-xr/actions/runs/52737810255), following merge commit `2b18b48913e714c0989644f26c1b581b4d00b7e5`. Station B is being added in a separate PR; its own run must pass the expanded gates before it is described as released.
+**Latest validated two-station release:** [post-merge main validation run](https://github.com/kv-creates/rigor-xr/actions/runs/52741229473) passed on merge commit `f8a93c9ab73bebe01e4db39c7b1644bd498652fd`. The run includes Godot 4.8 import, chemistry and scene tests, all recorded titration and separation mistake routes, both correct end-to-end practicals, seven live gameplay captures, Windows x86_64 export, and Android ARM64 OpenXR APK verification and checksum. The screenshot gallery is committed on current `main` at `06bf4bc80b65222fc893a01a2bc1ec474297de26`.
 
-For downloadable builds, open the latest fully green workflow run and download the artifacts:
+### Verified build and evidence downloads
 
-- **Windows x86_64** — executable, PCK and checksum manifest.
-- **Android ARM64 OpenXR** — debug APK and SHA-256 checksum.
-- **Gameplay proof** — runtime PNG captures and test logs.
+These artifacts were uploaded by the successful [main validation run](https://github.com/kv-creates/rigor-xr/actions/runs/52741229473):
 
-A green CI run verifies automated export and package checks for that commit. It does not certify physical headset comfort, Windows-device performance or manual hardware acceptance.
+- [**Windows x86_64 build**](https://api.github.com/repos/kv-creates/rigor-xr/actions/artifacts/18236367800/zip) — executable, PCK and SHA-256 manifest.
+- [**Android ARM64 OpenXR debug APK**](https://api.github.com/repos/kv-creates/rigor-xr/actions/artifacts/18236869086/zip) — APK and SHA-256 checksum.
+- [**Seven live gameplay captures and test logs**](https://api.github.com/repos/kv-creates/rigor-xr/actions/artifacts/18237705422/zip) — five Mystery Bottle views, two Station B views and run logs.
+
+The Android package is a debug evaluation build, not a production Play Store release. A green CI run verifies automated export and package checks for that commit; it does not certify physical headset comfort, Windows-device performance or manual hardware acceptance.
 
 ## Build from source
 
