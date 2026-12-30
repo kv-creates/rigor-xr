@@ -56,6 +56,8 @@ func _run() -> void:
 	# 2. Chemistry preservation setup
 	for nm in ["SafetyGoggles", "LabGloves", "BuretteRinse", "Funnel", "NaOHStockBottle", "Funnel", "TipFlush", "MeniscusReader", "PipetteFiller", "VolumetricPipette", "PhenolphthaleinDropper", "WaterBottle", "WaterQuestionMoles"]:
 		mission.call("interact_with", apparatus.get_node(nm))
+		if nm == "Funnel":
+			await create_timer(0.45).timeout
 	var state_before := mission.call("get_state_snapshot") as Dictionary
 	var moles_before := float(state_before.get("sample_moles", 0.0))
 	var water_before := float(state_before.get("flask_water_ml", 0.0))

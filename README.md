@@ -2,284 +2,224 @@
 
 # RIGOR XR
 
-### Immersive laboratory practicals · Chemistry learning in spatial context
+### Immersive chemistry practicals in spatial context
 
 **SEE THE INSTRUMENT. UNDERSTAND THE STEP. PRACTISE THE PROCEDURE.**
 
-RIGOR XR is a first-person chemistry practical built with **Godot 4.8** for Windows desktop and Android OpenXR. Learners move through a furnished laboratory, work directly with spatial instruments, receive guided step-by-step support, observe chemistry outcomes and review evidence of their technique.
+A guided first-person Chemistry Wing built with **Godot 4.8**. Learners work directly with spatial laboratory equipment, follow a Field Guide that highlights the next action, observe chemistry outcomes and review their technique.
 
 [![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
-[![Windows x86_64](https://img.shields.io/badge/Windows-x86__64-0078D4)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
-[![Android OpenXR](https://img.shields.io/badge/Android-OpenXR_ARM64-6B57FF)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
-[![CI](https://img.shields.io/github/actions/workflow/status/kv-creates/rigor-xr/validate.yml?branch=main&label=automated%20validation)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+[![Windows](https://img.shields.io/badge/Windows-x86__64-0078D4)](docs/BUILD_WINDOWS_ANDROID.md)
+[![Android OpenXR](https://img.shields.io/badge/Android-OpenXR_ARM64-6B57FF)](docs/BUILD_WINDOWS_ANDROID.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/kv-creates/rigor-xr/validate.yml?branch=main&label=validation)](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
 [![MIT](https://img.shields.io/badge/Code-MIT-2D9B79)](LICENSE)
 
-[**Play guide**](docs/USER_GUIDE.md) · [**Technical specification**](docs/TITRATION_SPEC.md) · [**Demo walkthrough**](docs/DEMO_SCRIPT.md) · [**Build and test workflow**](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml)
+[Player guide](docs/USER_GUIDE.md) · [Scientific models](docs/SCIENTIFIC_MODELS.md) · [Architecture](docs/ARCHITECTURE.md) · [Demo walkthrough](docs/DEMO_SCRIPT.md) · [Build guide](docs/BUILD_WINDOWS_ANDROID.md) · [Actions & builds](https://github.com/kv-creates/rigor-xr/actions)
 
 </div>
 
 ---
 
-## The learning problem
+## The experience
 
-A virtual laboratory can look convincing and still leave a first-time learner unsure **where to go, which object is interactive, what to do next or why an action matters**. Dense menus and detached instructions break the connection between spatial objects and the procedure being taught. In a real practical, learners also need repeated opportunities to rehearse a sequence, observe consequences and understand how technique errors change a result.
+RIGOR XR is designed around a practical learning problem: a realistic virtual laboratory is not enough if a first-time learner cannot tell **where to go, which instrument is active, what action comes next or why it matters**.
 
-RIGOR XR addresses these experience gaps through a guided, object-centred workflow:
+The project brings instructions into the laboratory rather than separating them into long menus. The active apparatus receives a visible highlight, while a persistent Field Guide presents one action, a short explanation and a technique cue. The guide advances only when the mission state confirms the action. Incorrect actions produce a correction or recovery path instead of silently progressing.
 
-- **Discoverability:** the active instrument glows in the room and is paired with a clear interaction prompt.
-- **Procedural guidance:** a persistent Field Guide card presents the next action, the reason for it and a concise technique tip.
-- **Contextual feedback:** the liquid state, pH, delivered volume, endpoint and mistakes respond to the learner's sequence.
-- **Repeatable practice:** learners can revisit a technique, encounter seeded faults and compare a corrected attempt.
-- **Evidence for educators:** a local report summarises actions, mistakes, observations and calculated results.
+![RIGOR XR Chemistry Wing](docs/screenshots/gameplay/00-mystery-bottle-lab.png)
 
-These features are designed to reduce wayfinding and procedural-navigation friction in immersive learning. They are prototype capabilities, not a claim of measured learning-outcome improvement.
+### What is included
 
-## What learners can do
+| Capability | Learner experience |
+|---|---|
+| **Object-centred guidance** | A highlighted target and Field Guide connect the next instruction to the actual instrument in the room. |
+| **Interactive apparatus** | Pick up, position and release selected glassware; use physical controls for the practical actions. |
+| **Live chemistry feedback** | Titrant delivery, pH, volume, endpoint state, liquid phases and technique mistakes respond to the learner's sequence. |
+| **Recovery and repeat practice** | Seeded technique faults and Station B reset paths let learners diagnose, correct and repeat. |
+| **Educator evidence** | Local reports summarise actions, errors, readings and calculated results without requiring a learner account. |
 
-RIGOR XR includes two connected practical stations in one furnished Chemistry Wing.
+## Two practical stations
 
-| Station | Practical challenge | Learning focus |
-|---|---|---|
-| **A · The Mystery Bottle** | Determine an unknown HCl concentration using 0.100 mol/L NaOH, obtain concordant titres and diagnose a hidden transfer fault. | Volumetric technique, eye-level meniscus reading, endpoint control, stoichiometry and fault diagnosis. |
-| **B · Liquid–Liquid Separation** | Separate immiscible water and vegetable-oil phases, vent the funnel safely and collect each layer without cross-contamination. | Density ordering, safe sequencing, settling, interface recognition and controlled drainage. |
+### Station A — The Mystery Bottle
 
-## Guided interaction
+Determine the concentration of an unknown hydrochloric acid sample using **0.100 mol/L sodium hydroxide** and a **25.0 mL** acid aliquot.
 
-The Field Guide is visible throughout a practical. It identifies the next instrument, describes the action in plain language and provides a technique cue. The matching object receives an animated marker and glow, so the instruction remains tied to the learner's position in the room. The card advances when the mission state confirms an action; an incorrect technique leaves the learner with a clear correction rather than silently advancing.
+The learner prepares the burette, clears the tip, reads the meniscus at eye level, prepares the sample, adds phenolphthalein and titrates to the first persistent pale-pink endpoint. Repeated titres are checked for concordance before the concentration is entered.
 
-This guidance is available in both practical stations and complements the object-level interaction prompts. On desktop, use the keyboard or mouse; in OpenXR, point with a controller and use the trigger.
+The simulation includes technique-dependent effects such as residual burette water, a trapped air bubble, an unremoved filling funnel, a contaminated flask, meniscus parallax, an incorrect aliquot and endpoint overshoot. After the primary result, PATCH provides an offline diagnosis of a separately seeded transfer-case fault.
 
-## Station A — The Mystery Bottle
-
-The laboratory has a standard **0.100 mol/L sodium hydroxide** solution and an unknown hydrochloric-acid sample. The learner completes the technique sequence and enters the calculated concentration on a physical bench keypad.
-
-### Practical sequence
-
-1. Put on safety goggles and lab gloves.
-2. Condition the burette with NaOH, seat the funnel, fill the burette and remove the funnel.
-3. Flush the burette tip to remove the air bubble and record the initial meniscus at eye level.
-4. Use the pipette filler and 25.0 mL volumetric pipette to deliver the unknown HCl; add phenolphthalein.
-5. Swirl the flask while titrating. Use faster delivery away from the endpoint and switch to dropwise flow near the first persistent pale-pink colour.
-6. Record the final meniscus and repeat until two successive titres agree within **0.10 mL**.
-7. Calculate the concentration and enter the result on the bench keypad.
-8. Start the Transfer Bottle. PATCH, the offline repair assistant, analyses the new case history and identifies its seeded air-bubble fault.
-9. Complete the transfer practical, sort the waste streams, clean the glassware and export the teacher report.
-
-### Chemistry and technique feedback
-
-For the monoprotic strong-acid/strong-base reaction:
+For the monoprotic reaction
 
 \[
 \mathrm{HCl + NaOH \longrightarrow NaCl + H_2O}
 \]
 
-At equivalence, the reaction uses a 1:1 mole ratio:
+the concentration is calculated from the 1:1 equivalence relationship
 
 \[
 C_{\mathrm{HCl}} =
-\frac{C_{\mathrm{NaOH}}\,V_{\mathrm{eq}}}{V_{\mathrm{HCl}}}
+\frac{C_{\mathrm{NaOH}}\,V_{\mathrm{eq}}}{V_{\mathrm{HCl}}}.
 \]
 
-The simulation calculates pH from the current acid moles, hydroxide moles and total liquid volume. Technique errors alter the measured or delivered state: residual burette water dilutes the titrant, an unflushed bubble consumes displacement, a funnel left in place can add unmetered titrant, a dirty flask contributes base, meniscus parallax changes a reading, a short aliquot changes the acid moles and endpoint overshoot adds excess hydroxide.
+The titration flask can be picked up and returned beneath the burette. A placement indicator appears while it is held; releasing it close to the anchor snaps it upright into alignment. A flask left away from the anchor remains subject to normal physics, and titrant delivery is blocked until the flask is correctly positioned.
 
-The dilution question makes a key concept observable: added water changes concentration and instantaneous pH, but does not change the moles of HCl that must be neutralised.
+### Station B — Liquid–Liquid Separation
 
-The primary unknown is authored at 0.0840 mol/L HCl. The transfer case uses a different concentration and a separately seeded technique fault so the learner must diagnose a fresh situation.
+Separate **55 mL of water** and **45 mL of vegetable oil** using a separating funnel.
 
-## Station B — Liquid–Liquid Separation
+The learner predicts the layer order, secures the stopper, inverts the funnel, vents it away from people, returns it upright and waits for the phases to settle. The lower aqueous phase is drained first; the stopcock is closed at the interface before the upper oil phase is transferred separately.
 
-Station B uses **55 mL of water** and **45 mL of vegetable oil**. The phases are immiscible. The reference densities are approximately 0.998 g/mL for water and 0.910 g/mL for vegetable oil, so the less-dense oil forms the upper layer.
+The Field Guide follows the full ten-action sequence. The practical includes mistakes such as unsafe vent direction, premature drainage, missing receiver placement and interface overrun, with an explicit station reset for recovery.
 
-### Separation sequence
+## Gameplay gallery
 
-1. Predict the layer order using the relative densities.
-2. Secure the stopper and check that the stopcock is closed.
-3. Invert the funnel while holding the stopper.
-4. Vent briefly with the outlet directed away from people.
-5. Return the funnel upright and secure it in the stand.
-6. Keep the funnel still until a sharp water/oil interface is visible.
-7. Remove the stopper; its resting position is marked on the bench.
-8. Position a clean, labelled aqueous receiver directly beneath the tap.
-9. Drain the lower water phase and close the stopcock immediately when the interface reaches the tap.
-10. Keep the tap closed and pour the remaining upper oil phase through the top into its separate receiver.
+Each image is generated from the running Godot application. The gallery follows the two practicals from preparation through completion.
 
-The station includes deliberate errors for unsafe vent direction, incorrect density prediction, incorrect stopper sequence, premature drainage, missing receiver and interface overrun. A reset control enables another attempt.
+| Laboratory overview | Burette preparation |
+|---|---|
+| ![Chemistry laboratory](docs/screenshots/gameplay/00-mystery-bottle-lab.png) | ![Burette preparation](docs/screenshots/gameplay/01-burette-preparation.png) |
+| **Measured acid aliquot** | **Pink endpoint** |
+| ![Prepared aliquot](docs/screenshots/gameplay/02-prepared-aliquot.png) | ![Pink endpoint](docs/screenshots/gameplay/03-pink-endpoint.png) |
+| **Accepted titration result** | **Station B apparatus** |
+| ![Power restored](docs/screenshots/gameplay/04-power-restored.png) | ![Separating funnel station](docs/screenshots/gameplay/05-separating-funnel-station.png) |
+| **Interface at the stopcock** | **Separated liquid phases** |
+| ![Interface at tap](docs/screenshots/gameplay/06-station-b-interface-at-tap.png) | ![Separated phases](docs/screenshots/gameplay/07-separated-liquid-phases.png) |
 
-## Runtime screenshots
-
-The following are individual gameplay captures from the running Godot application. Each image documents a distinct learner state; screenshots are not combined into a collage.
-
-### 01 — The furnished Chemistry Wing
-
-Explore the room and locate the two practical areas before interacting with the apparatus.
-
-![Furnished Chemistry Wing](docs/screenshots/gameplay/00-mystery-bottle-lab.png)
-
-### 02 — Burette preparation
-
-The burette, funnel and stock solution are presented as spatial instruments in the preparation sequence.
-
-![Burette preparation](docs/screenshots/gameplay/01-burette-preparation.png)
-
-### 03 — Measured acid aliquot
-
-The learner transfers a 25.0 mL sample into the titration flask using volumetric glassware.
-
-![Prepared aliquot](docs/screenshots/gameplay/02-prepared-aliquot.png)
-
-### 04 — Endpoint observation
-
-The indicator response communicates the endpoint state while the learner controls the final titrant delivery.
-
-![Pink endpoint](docs/screenshots/gameplay/03-pink-endpoint.png)
-
-### 05 — Result accepted
-
-A valid concentration restores the Chemistry Wing power relay and advances the practical to the transfer case.
-
-![Power restored](docs/screenshots/gameplay/04-power-restored.png)
-
-### 06 — Station B: separating funnel
-
-The second practical focuses on the physical sequence for separating two liquid phases.
-
-![Separating funnel station](docs/screenshots/gameplay/05-separating-funnel-station.png)
-
-### 07 — Separated phases
-
-The completed state shows the aqueous and oil phases collected separately.
-
-![Separated water and oil phases](docs/screenshots/gameplay/06-separated-liquid-phases.png)
-
-### 08 — Flask returned to the burette anchor
-
-The titration flask can be picked up and released near its bench anchor. A successful placement aligns it directly beneath the burette tip.
-
-![Titration flask aligned beneath the burette](docs/screenshots/gameplay/07-flask-aligned.png)
-
-### 09 — Placement guidance
-
-When the flask is held or outside the placement zone, the bench indicator shows where it needs to be returned before titrant can flow.
-
-![Flask placement indicator](docs/screenshots/gameplay/08-flask-placement-indicator.png)
-
-## Desktop and OpenXR controls
-
-The in-app movement legend stays visible while practising, separate from the contextual prompt for the currently highlighted object. New learners can follow the green **NEXT STEP** marker, use **E** for the lab action, and use **F** only when they need to physically pick up or drop an instrument.
+## Controls
 
 | Action | Windows desktop | Android OpenXR |
 |---|---|---|
-| Move / look | W / A / S / D and mouse | Head tracking |
-| Interact with highlighted object | E or left click | Controller trigger |
-| Grab / drop an instrument | F | Controller grip |
-| Throw a held instrument | G | Release grip to drop |
-| Rotate a held instrument | Hold N and move mouse | Controller hand pose |
-| Step the titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
-| Pause / accessibility | Esc | Right-controller menu |
+| Move / look | W / A / S / D + mouse | Head tracking |
+| Use highlighted instrument | E or left click | Controller trigger |
+| Pick up / drop instrument | F | Controller grip |
+| Throw held object | G | Release grip to drop |
+| Rotate held instrument | Hold N + move mouse | Controller hand pose |
+| Step titration stopcock | Mouse wheel while aimed at the handle | Hold right grip and roll wrist while aimed at the handle |
+| Pause / comfort settings | Esc | Right-controller menu |
 
-Grabbable instruments use physical rigid bodies and spring-constrained hand interaction. The visual laboratory includes a furnished science room, volumetric glassware, a compound microscope, safety glasses and nitrile gloves. Paarth's contribution adds the microscope and PPE GLB models, equipment pickup visuals and glove-equipping animations. Asset provenance and licence details are recorded in the third-party notices and asset licence register.
+The in-app movement legend remains visible during the practical. **E** performs the highlighted laboratory action; **F** physically picks up or drops an instrument.
 
-## Teacher evidence and privacy
+## Run on Windows — no headset required
 
-The Station A clipboard exports a local CSV and HTML report under Godot's user:// directory. The report records technique actions, case and trial identifiers, meniscus viewing angles, reading offsets, mistakes, titres, entered and calculated concentration, and final relative error.
-
-- mystery_bottle_teacher_report.csv
-- mystery_bottle_teacher_report.html
-
-The practical and PATCH diagnosis operate locally. The project does not require a learner account, cloud service, online roster or personal data.
-
-## Validation and builds
-
-Flask placement and Station B recovery have dedicated regression assertions. The current mainline movement and physics tests are retained. Check the latest Actions run before quoting a passing build or distributing an artifact.
-
-The GitHub Actions workflow pins **Godot 4.8.0** and runs the project's automated gates on pushes and pull requests:
-
-- Project resource import and chemistry/scene tests.
-- First-person movement, collision and prop-physics regression.
-- Negative and successful Mystery Bottle end-to-end playthroughs.
-- Station B density, safety-sequence and separation playthroughs.
-- Runtime gameplay screenshot capture.
-- Windows x86_64 export with SHA-256 verification.
-- Android ARM64 OpenXR APK export and package, ABI and OpenXR-payload checks.
-
-The workflow's latest run and downloadable build artifacts are available from the Actions page. A successful automated export verifies the build pipeline; educator review and physical-device acceptance should still be completed on the intended Windows machine and headset.
-
-## Run locally
+The desktop build is the recommended way to explore and test the project on a regular Windows PC. An XR headset is not required for desktop mode.
 
 ### Requirements
 
-| Component | Version |
-|---|---|
-| Engine | Godot 4.8.0 Standard |
-| Export templates | Matching Godot 4.8.0 templates |
-| Windows target | x86_64 |
-| Java for Android | JDK 17 |
-| Android SDK platform | 36 |
-| Android build tools | 36.1.0 |
-| Android NDK | 29.0.14206865 |
-| XR target | Android ARM64 OpenXR runtime |
+- Godot **4.8.0 Standard** editor.
+- Matching Godot 4.8.0 export templates only if you plan to export a build.
+- Windows x86_64 for the packaged desktop application.
 
-The furnished Chemistry Wing GLB, models and textures are committed. Blender is not required for normal import, run or export.
+### Launch from source
 
-### Clone, import and launch
+1. Clone the repository.
+2. Open the repository's `project.godot` file in Godot 4.8.0.
+3. Allow the initial resource import to finish.
+4. Press **F6** only when you want to run an individual scene; press **F5** to launch the configured project main scene.
+
+Command-line launch:
 
 ~~~bash
 git clone https://github.com/kv-creates/rigor-xr.git
 cd rigor-xr
 
+# Import project resources once.
 godot --headless --xr-mode off --editor --path . --quit
-godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
-godot --headless --xr-mode off --path . --script res://tests/run_mistake_playthrough.gd
-godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
-godot --headless --xr-mode off --path . --script res://tests/run_separation_playthrough.gd
+
+# Launch the configured main scene in desktop mode.
+godot --xr-mode off --path .
 ~~~
 
-Open the project.godot file in Godot and run the scenes/main.tscn scene.
-
-### Export
-
-Use the matching Godot export templates and repository export presets.
+### Export a Windows build
 
 ~~~bash
 mkdir -p dist/windows
 godot --headless --xr-mode off --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
-
-mkdir -p dist/android
-godot --headless --xr-mode off --path . --export-debug "Android OpenXR Generic" "dist/android/RIGOR-XR.apk"
 ~~~
 
-Distribute RIGOR-XR.exe and RIGOR-XR.pck together. The Android APK generated by the workflow is a debug evaluation build.
+Keep **RIGOR-XR.exe** and its generated **RIGOR-XR.pck** together in the same folder.
 
-## Repository map
+### Android OpenXR build
+
+The Android target is an ARM64 OpenXR evaluation build. The automated workflow configures JDK 17, Android SDK platform 36, build tools 36.1.0, NDK 29.0.14206865 and the Godot 4.8.0 Android export templates. The workflow verifies the APK signature, package identifier, ARM64 Godot library and OpenXR action-map payload.
+
+Download the Windows and Android build artifacts from [GitHub Actions](https://github.com/kv-creates/rigor-xr/actions/workflows/validate.yml). The Android artifact is a debug/evaluation APK, not a Play Store release.
+
+## Automated validation
+
+The `Validate RIGOR XR Chemistry Lab Practicals` workflow is configured to:
+
+- Import the Godot project and run chemistry/scene contract tests.
+- Check first-person movement, collision and prop physics.
+- Run negative and successful titration playthroughs.
+- Run the Station B separation and recovery playthrough.
+- Run the flask-placement regression, including misalignment gating, snap alignment and chemistry-state preservation.
+- Capture the gameplay gallery from the running application.
+- Export a Windows x86_64 build and an Android ARM64 OpenXR APK.
+- Verify build outputs and generate SHA-256 checksums.
+
+Run the same automated checks locally:
+
+~~~bash
+godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
+godot --headless --xr-mode off --path . res://tests/run_player_physics.tscn
+godot --headless --xr-mode off --path . --script res://tests/run_mistake_playthrough.gd
+godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
+godot --headless --xr-mode off --path . --script res://tests/run_separation_playthrough.gd
+godot --headless --xr-mode off --path . --script res://tests/run_flask_placement.gd
+~~~
+
+A passing automated export verifies the build pipeline. It does not replace educator review or acceptance testing on the intended physical headset. Desktop mode can be evaluated without XR hardware.
+
+## Teacher evidence and privacy
+
+Station A can export a local CSV and HTML teacher report under Godot's `user://` directory. The report records practical actions, case/trial identifiers, meniscus viewing angles, reading offsets, mistakes, titres, entered and calculated concentration and final relative error.
+
+The core practicals and PATCH diagnosis run locally. RIGOR XR does not require learner accounts, a cloud roster or a remote inference service for the documented learning flow.
+
+## Project structure
 
 ~~~text
 scenes/
-  main.tscn                             First-person Chemistry Wing entry
+  main.tscn                         Chemistry Wing entry scene
 scripts/
-  game/                                 Game root, mission definitions and signals
-  science/                              Titration chemistry and calculations
+  game/                             Mission definitions and signals
   lab/
-    lab_environment.gd                  Runtime mounts, HUD and mission routing
-    titration/                          Mystery Bottle state, props, Field Guide and report
-    separation/                         Density model, separating funnel and Station B
-  player/                               Desktop first-person movement and interaction
-  ui/                                   Accessibility and pause panel
-  senses/                               Captions and optional sensory cues
-  xr/                                   OpenXR session, pointers, teleport and controls
+    titration/                      Mystery Bottle state, apparatus and reports
+    separation/                     Separating-funnel mission and station builder
+  player/                           Desktop movement and physical interaction
+  xr/                               OpenXR session, pointers and teleport controls
+  ui/                               Shared visual theme and system menu
+  science/                          Titration chemistry calculations
+  senses/                           Captions and optional sensory cues
 assets/
-  models/chemistry_lab/                 Furnished laboratory and source assets
-  models/props/                         Microscope, PPE and instrument models
-  audio/                                Sound cues and music
-  textures/                             Lab materials and diagrams
-  licenses/                             Asset and contributor provenance
-tests/                                  Science, physics and end-to-end validation
-docs/
-  screenshots/gameplay/                 Individual runtime evidence captures
-  USER_GUIDE.md                         Desktop and OpenXR player instructions
-  TITRATION_SPEC.md                     Chemistry and assessment specification
-  DEMO_SCRIPT.md                        Presentation walkthrough
+  models/                           Furnished laboratory and apparatus
+  textures/                         Materials and diagrams
+  audio/                            Sound cues and music
+  licenses/                         Asset provenance and licensing records
+tests/                              Science, physics and end-to-end regression tests
+docs/                               User, build, architecture and scientific references
 ~~~
 
-## Credits and licensing
+## Project documentation
 
-RIGOR XR application code is licensed under the MIT License. Third-party models, textures and audio retain their respective licences and attribution requirements; see the third-party notices and asset licence registers. Paarth's microscope and PPE contribution is retained in the project with its source and licence provenance.
+| Document | Purpose |
+|---|---|
+| [Player guide](docs/USER_GUIDE.md) | First-time navigation, controls and both practical sequences |
+| [Scientific models](docs/SCIENTIFIC_MODELS.md) | Chemistry and physical assumptions |
+| [Titration specification](docs/TITRATION_SPEC.md) | Mission states, calculations and assessment details |
+| [Chemistry Wing](docs/CHEMISTRY_WING.md) | Room and station layout |
+| [Architecture](docs/ARCHITECTURE.md) | Runtime structure and responsibilities |
+| [Build pipeline](docs/BUILD_PIPELINE.md) | Automated exports and validation |
+| [Build guide](docs/BUILD_WINDOWS_ANDROID.md) | Windows and Android setup |
+| [Known limits](docs/KNOWN_LIMITS.md) | Current limitations and acceptance notes |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Asset and dependency attribution |
+
+### Submission files
+
+- [Final presentation — PDF](RIGOR-XR-Realms-Final.pdf)
+- [Final presentation — editable PowerPoint](RIGOR-XR-Realms-Final.pptx)
+- [Demo walkthrough](docs/DEMO_SCRIPT.md)
+
+## License
+
+The project code is released under the [MIT License](LICENSE). Individual third-party models, textures, fonts and audio assets may have separate terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the asset licence records before redistributing the full project.

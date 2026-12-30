@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: rigor-titration-${{ github.workflow }}-${{ github.ref }}
+  group: rigor-xr-validation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -75,6 +75,14 @@ jobs:
             echo "::error::Godot emitted a separating-funnel playthrough error."
             exit 1
           fi
+      - name: Run flask placement and titration alignment regression
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --path . --script res://tests/run_flask_placement.gd 2>&1 | tee flask-placement.log
+          if grep -E "SCRIPT ERROR:|ERROR:" flask-placement.log; then
+            echo "::error::Godot emitted a flask-placement regression error."
+            exit 1
+          fi
       - name: Capture live gameplay screenshots
         run: |
           set -o pipefail
@@ -82,11 +90,11 @@ jobs:
           mkdir -p docs/screenshots/gameplay
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_full_gameplay.gd 2>&1 | tee mystery-bottle-capture.log
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_separation_station.gd 2>&1 | tee separation-capture.log
-          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 7
+          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 8
       - name: Upload gameplay proof
         uses: actions/upload-artifact@v4
         with:
-          name: RIGOR-XR-Mystery-Bottle-live-gameplay
+          name: RIGOR-XR-live-gameplay-validation
           path: |
             docs/screenshots/gameplay/*.png
             titration-tests.log
@@ -96,6 +104,7 @@ jobs:
             mystery-bottle-capture.log
             separation-playthrough.log
             separation-capture.log
+            flask-placement.log
           if-no-files-found: error
       - name: Commit verified screenshots to main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
