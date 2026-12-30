@@ -241,7 +241,7 @@ func _add_antigravity_collisions() -> void:
     var body := StaticBody3D.new()
     body.name = "WalkableLearningFloor"
     body.collision_layer = 1
-    body.collision_mask = 1
+    body.collision_mask = 5
     body.add_to_group("rigor_teleportable")
     _room_shell.add_child(body)
 
@@ -256,7 +256,7 @@ func _add_antigravity_collisions() -> void:
     var ceiling_body := StaticBody3D.new()
     ceiling_body.name = "RoomCeilingBoundary"
     ceiling_body.collision_layer = 1
-    ceiling_body.collision_mask = 1
+    ceiling_body.collision_mask = 5
     _room_shell.add_child(ceiling_body)
     _add_chemistry_collision_box(ceiling_body, "CeilingCollision", Vector3(ROOM_HALF_W * 2.0 + 0.8, 0.24, ROOM_HALF_D * 2.0 + 0.8), Vector3(0.0, ROOM_HEIGHT + 0.12, 0.0))
 
