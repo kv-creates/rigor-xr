@@ -108,7 +108,7 @@ static func _build_flask(parent: Node3D, refs: Dictionary) -> void:
     flask.continuous_cd = true
     flask.freeze = false
     flask.collision_layer = 4
-    flask.collision_mask = 1
+    flask.collision_mask = 5
     flask.add_to_group("rigor_interactable")
     flask.add_to_group("rigor_grabbable")
     flask.set_meta("rigor_station_action", "swirl_flask")
@@ -196,7 +196,7 @@ static func _station(parent: Node3D, node_name: String, action: String, prompt: 
         rigid.angular_damp = 1.65
         body = rigid
         body.collision_layer = 4
-        body.collision_mask = 1
+        body.collision_mask = 5
         body.add_to_group("rigor_grabbable")
     else:
         var stationary := StaticBody3D.new()
