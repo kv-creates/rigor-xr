@@ -122,9 +122,9 @@ func _mount_sense_layer() -> void:
         return
     var sample := SenseSampleScript.new()
     sample.name = "ChemistrySenseSample"
-    sample.odour_name = "Acetaldehyde vapour"
-    sample.odour_description = "sharp, pungent vapour"
-    sample.odour_caption = "Waft gently from a distance. Never sniff an unknown vapour directly."
+    sample.odour_name = "Simulated training sample"
+    sample.odour_description = "visual and sound cue only; no real substance"
+    sample.odour_caption = "Simulated cue only. Practise wafting from a distance; no real vapour is present."
     sample.vapour_color = Color(0.62, 0.30, 0.82, 0.5)
     sample.heat_level = 0.35
     sample.dangerous_to_sniff = true
