@@ -91,3 +91,16 @@ CI exports are not physical-device testing. Still test on an actual Windows mach
 - README rebuilt to cover both stations, science boundaries, runtime screenshot gallery, desktop/OpenXR controls, teacher report, artifacts, build requirements, repository map and manual acceptance. The required statement remains explicit: “The game trains procedure, observation and judgement, not real stopcock or pipette feel.”
 - No physical Windows PC or OpenXR headset testing is claimed. Hardware acceptance must include Station B reach/comfort and safe-vent interaction.
 - Next: run PR CI. Fix every Godot/runtime/test/export error without weakening assertions. Do not merge until Godot import, both playthroughs, seven live screenshots, Windows build and Android OpenXR APK all pass. After merge, verify the corresponding main run and screenshot-gallery commit.
+
+
+## Final two-station release — merged and CI-verified
+
+- PR #27: https://github.com/kv-creates/rigor-xr/pull/27
+- Merge commit: `f8a93c9ab73bebe01e4db39c7b1644bd498652fd`
+- Successful post-merge validation: https://github.com/kv-creates/rigor-xr/actions/runs/52741229473
+- Screenshot-gallery commit/current main SHA: `06bf4bc80b65222fc893a01a2bc1ec474297de26`
+- The post-merge run passed project import, chemistry/scene tests, all titration mistake routes, correct Mystery Bottle two-case playthrough, Station B density/scene checks, 17 separation mistake routes plus correct phase separation, seven runtime captures, Windows x86_64 export, Android ARM64 OpenXR APK export, APK signature/package/ABI/OpenXR payload checks and checksum.
+- Verified artifact IDs from that main run: Windows `18236367800`, Android OpenXR APK `18236869086`, gameplay evidence `18237705422`.
+- README now links these build and evidence artifacts, shows the seven committed real runtime captures and contains the explicit learning boundary: “The game trains procedure, observation and judgement, not real stopcock or pipette feel.”
+- Station B remains a separate `RigorSeparatingFunnelMission` with a `separation_*` interaction namespace. It does not alter the HCl/NaOH titration state machine.
+- No physical Windows PC or OpenXR headset manual test has been performed. The README's target-device checklist remains open; the exports are verified CI artifacts only.
