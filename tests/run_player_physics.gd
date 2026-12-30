@@ -42,6 +42,9 @@ func _run() -> void:
     player.name = "Player"
     world.add_child(player)
     player.call("place_at", Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, -1.0))
+    var hands_root := player.get_node("FirstPersonCamera/HandsMotionRoot") as Node3D
+    _check(hands_root != null and hands_root.get_node_or_null("LeftReachHand") != null and hands_root.get_node_or_null("RightReachHand") != null, "Both first-person glove hands are mounted in the camera view")
+    _check(InputMap.has_action("rigor_throw"), "The desktop throw action is registered")
 
     for _frame in range(4):
         await get_tree().physics_frame
@@ -113,6 +116,12 @@ func _run() -> void:
     _check(is_equal_approx(prop.gravity_scale, original_gravity), "Release restores the prop's original gravity")
     _check(prop.collision_layer == original_layer and prop.collision_mask == original_mask, "Release preserves the prop's original collision configuration")
 
+    # Explicit G throw applies a bounded impulse; F release above remains a drop.
+    prop.global_position = Vector3(0.0, 1.0, player.global_position.z - 1.0)
+    player.call("_grab_body", prop)
+    player.call("_release_held_body", true)
+    _check(prop.linear_velocity.length() > 0.5, "G throw imparts momentum to a held prop")
+
     var drop_test := RigidBody3D.new()
     drop_test.name = "DropAndSettleProp"
     drop_test.mass = 0.25
@@ -127,6 +136,32 @@ func _run() -> void:
     drop_test.global_position = Vector3(3.0, 2.0, 0.0)
     await get_tree().create_timer(0.75).timeout
     _check(drop_test.global_position.y > 0.08 and drop_test.global_position.y < 0.28, "A dropped prop settles on the room floor instead of falling through it")
+
+    var stack_base := RigidBody3D.new()
+    stack_base.name = "PropStackBase"
+    stack_base.collision_layer = 4
+    stack_base.collision_mask = 5
+    var base_shape := CollisionShape3D.new()
+    var base_sphere := SphereShape3D.new()
+    base_sphere.radius = 0.18
+    base_shape.shape = base_sphere
+    stack_base.add_child(base_shape)
+    world.add_child(stack_base)
+    stack_base.global_position = Vector3(4.0, 0.20, 0.0)
+
+    var stack_top := RigidBody3D.new()
+    stack_top.name = "PropStackTop"
+    stack_top.collision_layer = 4
+    stack_top.collision_mask = 5
+    var top_shape := CollisionShape3D.new()
+    var top_sphere := SphereShape3D.new()
+    top_sphere.radius = 0.18
+    top_shape.shape = top_sphere
+    stack_top.add_child(top_shape)
+    world.add_child(stack_top)
+    stack_top.global_position = Vector3(4.0, 1.30, 0.0)
+    await get_tree().create_timer(1.0).timeout
+    _check(stack_top.global_position.y > stack_base.global_position.y + 0.24, "Movable props collide with and stack on other movable props")
 
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     world.queue_free()
