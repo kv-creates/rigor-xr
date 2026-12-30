@@ -88,7 +88,7 @@ func _ready() -> void:
     _interaction_ray = RayCast3D.new()
     _interaction_ray.name = "HandReachRay"
     _interaction_ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
-    _interaction_ray.collision_mask = 6
+    _interaction_ray.collision_mask = 7 # World occlusion + interaction targets + movable props.
     _interaction_ray.collide_with_areas = true
     _interaction_ray.collide_with_bodies = true
     _interaction_ray.enabled = true
@@ -144,6 +144,8 @@ func set_control_enabled(enabled: bool) -> void:
 
 
 func begin_first_person() -> void:
+    collision_layer = 1
+    collision_mask = 5
     visible = true
     set_control_enabled(true)
     if is_instance_valid(_camera):
@@ -156,6 +158,9 @@ func end_first_person() -> void:
         _release_held_body(false)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     set_control_enabled(false)
+    # The hidden desktop capsule must not block physical props in OpenXR mode.
+    collision_layer = 0
+    collision_mask = 0
 
 
 func is_control_enabled() -> bool:
