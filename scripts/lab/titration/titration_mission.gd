@@ -139,6 +139,7 @@ func interact_with(target: Object) -> void:
             _complete_step("burette_rinse", "Burette rinsed with the standard titrant.")
         "insert_funnel":
             _state["funnel_inserted"] = true
+            _set_funnel_inserted(true)
             _record(action, "Funnel seated in the burette.")
             _complete_step("funnel_in", "Funnel seated. Fill the burette from the NaOH stock.")
         "fill_burette":
@@ -146,6 +147,7 @@ func interact_with(target: Object) -> void:
         "remove_funnel":
             if bool(_state.get("funnel_inserted", false)):
                 _state["funnel_inserted"] = false
+                _set_funnel_inserted(false)
                 _record(action, "Funnel removed before initial meniscus reading.")
                 _complete_step("funnel_removed", "Funnel removed.")
             else:
@@ -177,13 +179,11 @@ func interact_with(target: Object) -> void:
             _state["water_question_correct"] = true
             _record(action, "Correct explanation: water changes concentration, not acid moles.")
             GameSignals.audio_cue_requested.emit(&"success", {"volume_scale": 0.28})
-            GameSignals.audio_cue_requested.emit(&"success", {"volume_scale": 0.28})
             _complete_step("water_explanation", "Correct. Dilution does not change the moles of HCl in the flask.")
         "answer_water_volume":
             _state["water_question_answered"] = true
             _state["water_question_correct"] = false
             _record_mistake("water_misconception", "DILUTION MISCONCEPTION", "Adding distilled water does not neutralise HCl. It changes concentration, not the amount of acid present.", "The equivalence titre depends on acid moles and titrant concentration, not the initial flask volume.")
-            GameSignals.audio_cue_requested.emit(&"error", {"volume_scale": 0.25})
             GameSignals.audio_cue_requested.emit(&"error", {"volume_scale": 0.25})
             _notice("Not quite. Water dilutes the acid; it does not react with or remove HCl.")
         "swirl_flask":
@@ -196,7 +196,7 @@ func interact_with(target: Object) -> void:
                 # rigid body's transform. Contact with the bench and damping
                 # constrain the motion instead of leaving the flask at a fixed tilt.
                 var spin_sign := 1.0 if int(_state["swirl_count"]) % 2 == 0 else -1.0
-                flask.apply_torque_impulse(Vector3.UP * spin_sign * 0.012)
+                flask.apply_torque_impulse(Vector3(spin_sign * 0.0012, 0.0, -0.0008 * spin_sign))
         "stopcock_rotate":
             _rotate_stopcock()
         "prepare_repeat":
@@ -245,6 +245,34 @@ func has_concordant_titres() -> bool:
     return Chemistry.titres_concordant(float(titres[titres.size() - 2]), float(titres[titres.size() - 1]), CONCORDANCE_LIMIT_ML)
 
 
+func _set_funnel_inserted(inserted: bool) -> void:
+    var funnel := _world.get("funnel") as RigidBody3D
+    if not is_instance_valid(funnel):
+        return
+
+    funnel.linear_velocity = Vector3.ZERO
+    funnel.angular_velocity = Vector3.ZERO
+    funnel.freeze = true
+    funnel.sleeping = true
+    funnel.set_meta("rigor_station_action", "remove_funnel" if inserted else "insert_funnel")
+    funnel.set_meta("rigor_prompt", "REMOVE FUNNEL FROM BURETTE" if inserted else "PLACE FUNNEL IN BURETTE")
+
+    var target_position := Vector3(-0.78, 2.32, 0.12) if inserted else Vector3(-0.86, 0.98, 0.12)
+    var motion := create_tween()
+    motion.set_parallel(true)
+    motion.tween_property(funnel, "global_position", target_position, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+    motion.tween_property(funnel, "global_rotation", Vector3.ZERO, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+    motion.finished.connect(func() -> void:
+        if not is_instance_valid(funnel):
+            return
+        funnel.freeze = inserted
+        funnel.sleeping = inserted
+        if not inserted:
+            funnel.linear_velocity = Vector3.ZERO
+            funnel.angular_velocity = Vector3.ZERO
+    )
+
+
 func _fill_burette() -> void:
     if not bool(_state.get("funnel_inserted", false)):
         _record_mistake("funnel_missing", "FUNNEL NOT USED", "The burette was filled without the funnel. Some NaOH was spilled and the fill level is unreliable.", "Seat the funnel before filling.")
@@ -255,6 +283,7 @@ func _fill_burette() -> void:
     _state["stock_naoh_ml"] = fill_volume_ml
     _state["burette_stock_ml"] = fill_volume_ml
     _record("fill_burette", "Filled from 0.100 mol/L NaOH stock through the funnel.")
+    _update_chemistry_and_visuals()
     _complete_step("burette_fill", "Burette filled with standard NaOH. Remove the funnel next.")
 
 
@@ -612,7 +641,11 @@ func _update_chemistry_and_visuals() -> void:
     if is_instance_valid(_hud):
         _hud.set_chemistry(ph, pink, delivered_ml, int(_state.get("trial_index", 1)))
     var liquid := _world.get("flask_liquid") as MeshInstance3D
+    var flask_volume_ml := float(_state.get("sample_volume_ml", 0.0)) + float(_state.get("flask_water_ml", 0.0)) + delivered_ml
     if is_instance_valid(liquid):
+        liquid.visible = flask_volume_ml > 0.1
+        var fill_ratio := clampf(flask_volume_ml / 60.0, 0.12, 1.0) if liquid.visible else 0.0
+        liquid.scale.y = maxf(fill_ratio, 0.01)
         var material := liquid.material_override as StandardMaterial3D
         if material != null:
             material.albedo_color = Color("#F1A6CE") if pink else Color("#E8F0E9")
@@ -621,8 +654,16 @@ func _update_chemistry_and_visuals() -> void:
             material.emission_energy_multiplier = 0.22 if pink else 0.0
     var burette_liquid := _world.get("burette_liquid") as Node3D
     if is_instance_valid(burette_liquid):
-        var remaining := maxf(0.0, STOCK_NAOH_ML - float(_state.get("total_indicated_ml", 0.0)))
-        burette_liquid.scale.y = maxf(0.05, remaining / STOCK_NAOH_ML)
+        var filled := bool(_state.get("burette_filled", false))
+        var stock_volume := maxf(float(_state.get("stock_naoh_ml", STOCK_NAOH_ML)), 0.001)
+        var remaining := clampf(stock_volume - float(_state.get("total_indicated_ml", 0.0)), 0.0, stock_volume)
+        var fill_ratio := remaining / stock_volume
+        burette_liquid.visible = filled and fill_ratio > 0.005
+        burette_liquid.scale.y = maxf(0.005, fill_ratio)
+        var liquid_mesh := burette_liquid.mesh as CylinderMesh
+        var full_height := liquid_mesh.height if liquid_mesh != null else 1.20
+        var base_y := float(_world.get("burette_liquid_base_y", 0.06))
+        burette_liquid.position.y = base_y + full_height * fill_ratio * 0.5
     _update_keypad()
 
 
