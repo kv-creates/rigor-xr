@@ -34,7 +34,7 @@ func shatter() -> void:
         var shard := RigidBody3D.new()
         shard.name = "GlassShard_%02d" % index
         shard.mass = 0.035 + float(index % 3) * 0.012
-        shard.collision_layer = 2
+        shard.collision_layer = 4
         shard.collision_mask = 1
         shard.linear_damp = 0.10
         shard.angular_damp = 0.12
