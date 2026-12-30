@@ -68,8 +68,10 @@ func _ready() -> void:
     shape.height = 1.76
     capsule.shape = shape
     capsule.position.y = 0.88
+    # Layer 1 = world, layer 2 = interaction-only targets, layer 3 = movable props.
+    # This keeps invisible interaction hitboxes from physically blocking the player.
     collision_layer = 1
-    collision_mask = 3
+    collision_mask = 5
     add_child(capsule)
 
     _camera = Camera3D.new()
@@ -84,7 +86,7 @@ func _ready() -> void:
     _interaction_ray = RayCast3D.new()
     _interaction_ray.name = "HandReachRay"
     _interaction_ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
-    _interaction_ray.collision_mask = 2
+    _interaction_ray.collision_mask = 6
     _interaction_ray.collide_with_areas = true
     _interaction_ray.collide_with_bodies = true
     _interaction_ray.enabled = true
