@@ -31,7 +31,9 @@ func _capture() -> void:
 	cam.current = true
 
 	# Walk straight through Steps 1 -> 8
-	lab.call("interact_with", station.get_node("SeparationPredictionOilTop"))
+	var prediction := station.get_node("SeparationPredictionOilTop")
+	lab.call("get_interaction_prompt", prediction)
+	lab.call("interact_with", prediction)
 	mission.call("interact_with", station.get_node("SeparationStopper"))
 	mission.call("interact_with", station.get_node("SeparationFunnelGrip"))
 	mission.call("interact_with", station.get_node("SeparationVentSafe"))
