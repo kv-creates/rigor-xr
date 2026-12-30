@@ -93,7 +93,7 @@ func _build_room_mounts() -> void:
     var floor_body := StaticBody3D.new()
     floor_body.name = "WalkableLearningFloor"
     floor_body.collision_layer = 1
-    floor_body.collision_mask = 1
+    floor_body.collision_mask = 5
     floor_body.add_to_group("rigor_teleportable")
     _room_shell.add_child(floor_body)
     _add_chemistry_collision_box(floor_body, "FallbackFloor", Vector3(12.0, 0.20, 10.0), Vector3(0.0, -0.10, 0.0))
