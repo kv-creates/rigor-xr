@@ -36,7 +36,9 @@ var _gravity := 9.8
 var _pitch := -0.025
 var _left_hand: Node3D
 var _right_hand: Node3D
-var _hand_tween: Tween
+var _hands_motion_root: Node3D
+var _left_hand_tween: Tween
+var _right_hand_tween: Tween
 var _head_bob_time := 0.0
 var _landing_recoil := 0.0
 var _was_on_floor := false
@@ -92,6 +94,9 @@ func _ready() -> void:
     _interaction_ray.enabled = true
     _camera.add_child(_interaction_ray)
 
+    _hands_motion_root = Node3D.new()
+    _hands_motion_root.name = "HandsMotionRoot"
+    _camera.add_child(_hands_motion_root)
     _build_hands()
     add_to_group("rigor_player")
 
@@ -376,7 +381,7 @@ func _make_hand(hand_name: String, side: float) -> Node3D:
     hand.position = Vector3(side * 0.31, -0.67, -0.60)
     hand.scale = Vector3.ONE * 0.84
     hand.rotation_degrees = Vector3(-3.0, side * -4.0, side * -2.0)
-    _camera.add_child(hand)
+    _hands_motion_root.add_child(hand)
 
     var sleeve_material := StandardMaterial3D.new()
     sleeve_material.albedo_color = Color("#142B47")
@@ -488,29 +493,40 @@ func _animate_hand(right_hand: bool) -> void:
     var hand := _right_hand if right_hand else _left_hand
     if not is_instance_valid(hand):
         return
-    if is_instance_valid(_hand_tween):
-        _hand_tween.kill()
 
+    var tween: Tween
+    if right_hand:
+        if is_instance_valid(_right_hand_tween):
+            _right_hand_tween.kill()
+        _right_hand_tween = create_tween()
+        tween = _right_hand_tween
+    else:
+        if is_instance_valid(_left_hand_tween):
+            _left_hand_tween.kill()
+        _left_hand_tween = create_tween()
+        tween = _left_hand_tween
+
+    # Each hand has its own animation timeline. A two-handed action no longer
+    # kills the opposite hand's reach halfway through.
     var rest := Vector3(0.31 if right_hand else -0.31, -0.67, -0.60)
     var reach := Vector3(0.24 if right_hand else -0.24, -0.52, -0.86)
-    _hand_tween = create_tween()
-    _hand_tween.set_parallel(false)
-    _hand_tween.tween_property(hand, "position", reach, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.set_parallel(false)
+    tween.tween_property(hand, "position", reach, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     for finger_index in range(4):
         var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
         if finger_rig != null:
-            _hand_tween.parallel().tween_property(finger_rig, "rotation:x", -0.30, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+            tween.parallel().tween_property(finger_rig, "rotation:x", -0.30, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
     var thumb_rig := hand.get_node_or_null("GloveThumbRig") as Node3D
     if thumb_rig != null:
-        _hand_tween.parallel().tween_property(thumb_rig, "rotation:z", -0.22 if right_hand else 0.22, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _hand_tween.tween_interval(0.035)
-    _hand_tween.tween_property(hand, "position", rest, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+        tween.parallel().tween_property(thumb_rig, "rotation:z", -0.22 if right_hand else 0.22, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    tween.tween_interval(0.035)
+    tween.tween_property(hand, "position", rest, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
     for finger_index in range(4):
         var finger_rig := hand.get_node_or_null("GloveFingerRig_%02d" % finger_index) as Node3D
         if finger_rig != null:
-            _hand_tween.parallel().tween_property(finger_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+            tween.parallel().tween_property(finger_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     if thumb_rig != null:
-        _hand_tween.parallel().tween_property(thumb_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        tween.parallel().tween_property(thumb_rig, "rotation", Vector3.ZERO, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool) -> void:
@@ -537,6 +553,19 @@ func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool)
     _camera.rotation.z = lerp_angle(_camera.rotation.z, target_roll, 1.0 - exp(-7.0 * delta))
     var target_fov := camera_sprint_fov if sprinting else camera_base_fov
     _camera.fov = lerpf(_camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
+
+    # Hands sit on a separate soft-follow pivot: sleeves lag slightly behind
+    # turns and locomotion without adding jitter to the camera itself.
+    if is_instance_valid(_hands_motion_root):
+        var hand_sway := Vector3(
+            -input_vector.x * 0.012 * speed_factor,
+            -bob_y * 0.35 - (0.006 if sprinting else 0.0),
+            sin(_head_bob_time * 0.5) * 0.004 * speed_factor
+        )
+        var hand_follow := 1.0 - exp(-9.0 * delta)
+        _hands_motion_root.position = _hands_motion_root.position.lerp(hand_sway, hand_follow)
+        var hand_tilt := Vector3(input_vector.y * 0.010, -input_vector.x * 0.012, target_roll * 0.45)
+        _hands_motion_root.rotation = _hands_motion_root.rotation.lerp(hand_tilt, hand_follow)
 
 
 func _ensure_input_actions() -> void:
