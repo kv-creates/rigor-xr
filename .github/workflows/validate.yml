@@ -94,7 +94,7 @@ jobs:
       - name: Upload gameplay proof
         uses: actions/upload-artifact@v4
         with:
-          name: RIGOR-XR-Mystery-Bottle-live-gameplay
+          name: RIGOR-XR-live-gameplay-validation
           path: |
             docs/screenshots/gameplay/*.png
             titration-tests.log
