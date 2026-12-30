@@ -91,9 +91,7 @@ func _on_audio_cue_requested(cue_id: StringName, payload: Dictionary) -> void:
     var pitch_scale: float = float(payload.get("pitch_scale", 1.0))
     var volume_scale: float = float(payload.get("volume_scale", 1.0))
     match key:
-        "footsteps_tile", "glass_pickup", "clink", "setdown", "break",
-        "pouring", "bubbling", "stirrer_motor", "hotplate", "buttons",
-        "success", "error", "power_restore":
+        "footsteps_tile", "glass_pickup", "clink", "setdown", "break", "pouring", "bubbling", "stirrer_motor", "hotplate", "buttons", "success", "error", "power_restore":
             play_sfx_3d(key, position, pitch_scale, volume_scale)
         "room_hum", "ventilation":
             play_ambience_3d(key, position)
