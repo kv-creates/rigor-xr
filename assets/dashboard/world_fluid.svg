@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
-<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#14272d"/><stop offset="1" stop-color="#303f3b"/></linearGradient><linearGradient id="w" x2="1"><stop stop-color="#478f9b"/><stop offset=".5" stop-color="#8fc8b9"/><stop offset="1" stop-color="#478f9b"/></linearGradient></defs><rect width="640" height="420" fill="url(#b)"/>
-<path d="M82 130H548V278H82Z" fill="#142225" stroke="#80958a" stroke-width="5"/><path d="M96 148H534V260H96Z" fill="url(#w)" opacity=".55"/>
-<path d="M100 208C150 175 185 176 228 205S300 237 344 205 426 172 476 205 520 220 532 204" stroke="#c7e2d1" stroke-width="5" fill="none"/>
-<path d="M100 228C150 196 185 198 228 225S300 253 344 226 426 193 476 225 520 242 532 225" stroke="#a4d1c2" stroke-width="2" fill="none" opacity=".65"/>
-<g stroke="#d3b27b" stroke-width="5" fill="#31433f"><path d="M116 112V302M514 112V302"/><path d="M84 112H546"/></g>
-<g fill="#d9e4d7" opacity=".75"><circle cx="154" cy="197" r="3"/><circle cx="188" cy="191" r="3"/><circle cx="220" cy="208" r="3"/><circle cx="262" cy="224" r="3"/><circle cx="303" cy="230" r="3"/><circle cx="345" cy="208" r="3"/><circle cx="387" cy="189" r="3"/><circle cx="430" cy="190" r="3"/><circle cx="475" cy="210" r="3"/></g>
-<text x="42" y="48" fill="#e6e8dc" font-family="Arial" font-size="19" letter-spacing="4">FLUID MECHANICS / PIV BAY</text><text x="42" y="380" fill="#b7c6bb" font-family="Arial" font-size="13" letter-spacing="3">MEASURED VELOCITY  ·  GATE CONDITION</text>
-</svg>
