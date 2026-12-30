@@ -50,6 +50,8 @@ func _run() -> void:
         await get_tree().physics_frame
 
     _check(player.is_on_floor(), "Player capsule settles on the walkable floor")
+    _check(float(player.get("walk_speed")) <= 2.8 and float(player.get("sprint_speed")) <= 4.0, "Desktop and headset movement use a calmer walking pace")
+    _check(float(player.get("camera_bob_amount")) <= 0.005, "Camera bob stays subtle to reduce motion discomfort")
     _check(player.collision_mask == 5, "Player collides with world and movable props, not interaction-only controls")
     var hand_reach_ray := player.get_node("FirstPersonCamera/HandReachRay") as RayCast3D
     _check(hand_reach_ray.collision_mask == 7, "Interaction ray respects world occlusion while detecting props and controls")
@@ -115,14 +117,15 @@ func _run() -> void:
     player.call("_release_held_body", false)
     _check(is_equal_approx(prop.gravity_scale, original_gravity), "Release restores the prop's original gravity")
     _check(prop.collision_layer == original_layer and prop.collision_mask == original_mask, "Release preserves the prop's original collision configuration")
+    _check(prop.linear_velocity.length() <= 0.80, "A normal drop cannot inherit a large spring velocity")
 
-    # Explicit G throw applies a bounded impulse; F release above remains a drop.
+    # Explicit G throw applies a bounded, deliberate velocity; F release above remains a drop.
     prop.global_position = Vector3(0.0, 1.0, player.global_position.z - 1.0)
     player.call("_grab_body", prop)
     player.call("_release_held_body", true)
     await get_tree().physics_frame
     var thrown_speed := prop.linear_velocity.length()
-    _check(thrown_speed > 0.5 and thrown_speed < 4.0, "G throw imparts a bounded, mass-scaled impulse to a held prop (speed=%.3f m/s)" % thrown_speed)
+    _check(thrown_speed > 2.2 and thrown_speed < 3.4, "G throw produces a controlled, predictable toss (speed=%.3f m/s)" % thrown_speed)
 
     var drop_test := RigidBody3D.new()
     drop_test.name = "DropAndSettleProp"
