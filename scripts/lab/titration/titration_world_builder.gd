@@ -170,10 +170,10 @@ static func _build_keypad(parent: Node3D, refs: Dictionary) -> void:
 
     var keys := ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "ENTER"]
     for index in range(keys.size()):
-        var key := keys[index]
+        var key: String = str(keys[index])
         var x := float(index % 3) * 0.25 - 0.25
         var z := float(index / 3) * 0.16 - 0.04
-        var action := "keypad_enter" if key == "ENTER" else "keypad_decimal" if key == "." else "keypad_digit_" + key
+        var action: String = "keypad_enter" if key == "ENTER" else "keypad_decimal" if key == "." else "keypad_digit_" + key
         var target := _station(board, "Key_" + key, action, "E  /  " + key, Vector3(x, 0.10, z), Color("#4B7892") if key != "ENTER" else Color("#4A9A7D"), Vector3(0.20, 0.08, 0.12))
         target.set_meta("rigor_key_value", key)
     _station(board, "Key_Clear", "keypad_clear", "E  /  CLEAR", Vector3(0.0, 0.10, 0.53), Color("#A56F6F"), Vector3(0.30, 0.08, 0.12))
