@@ -1,7 +1,7 @@
 # RIGOR: Afterhours — Nemotron (Audio + Sense Layer) Handoff
 
 Branch: `nemo/nemotron-audio-senses` (from `main`, commit abfbae0 — PR #19 merged)
-Current commit on branch: `329d7a4` (placeholder audio). New GameSignals-integrated commit is being prepared.
+Current commit on branch: `59e1250` (pushed to `origin/nemo/nemotron-audio-senses`).
 Session: single TASK — "Nemotron: audio and Sense Layer" (TASK 1–5)
 
 ## Ownership (per AGENTS.md)
