@@ -4,7 +4,7 @@
 
 **On screen:** Start the game. The first-person view opens directly inside the dark analytical lab. Look across the burette, flask and Mystery Bottle.
 
-**Say:** “RIGOR XR is a hands-on titration practical. The stock sodium hydroxide is standardised; the HCl bottle is unknown. The learner has to demonstrate technique and calculate the concentration to restore the laboratory.”
+**Say:** “RIGOR XR is a first-person titration practical. It trains procedure, observation and judgement—not the real stopcock or pipette feel.  The stock sodium hydroxide is standardised; the HCl bottle is unknown. The learner has to demonstrate technique and calculate the concentration to restore the laboratory.”
 
 ## 0:25–0:55 — Prepare the apparatus
 
@@ -35,3 +35,8 @@
 **On screen:** Sort the three waste streams, clean the glassware and export the teacher report from the physical clipboard. Show the power relay restored.
 
 **Say:** “The report includes technique steps, mistakes, both titres, the entered and calculated result, and final error. The mission closes with responsible waste separation and clean apparatus.”
+
+
+## Learning boundary (state plainly in the demonstration)
+
+The game trains procedure, observation and judgement. It does not reproduce the real stopcock or pipette feel: no physical valve torque, seal friction, grip force or pipette-filler resistance is simulated. Haptic pulses are cues, not a tactile model. Learners still need supervised practice on real laboratory equipment.

@@ -114,6 +114,10 @@ func _run_full_playthrough() -> void:
     state = mission.call("get_state_snapshot") as Dictionary
     _check((state.get("case_titres_ml", []) as Array).size() == 2, "Two titres are recorded")
     _check(bool(mission.call("has_concordant_titres")), "Two successive titres agree within 0.10 mL")
+    _enter_keypad(mission, apparatus, "0.0800")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(not bool(state.get("main_result_ok")) and _action_seen(state, "keypad_rejected"), "Incorrect physical keypad answer is rejected and recorded")
+    _use(mission, apparatus, "BenchKeypad/Key_Clear")
     _enter_keypad(mission, apparatus, "0.0842")
     state = mission.call("get_state_snapshot") as Dictionary
     _check(bool(state.get("main_result_ok")), "Bench keypad accepts the calculated Mystery Bottle concentration")
@@ -158,6 +162,9 @@ func _run_full_playthrough() -> void:
     _check(bool(state.get("transfer_completed")), "New unknown transfer result is accepted after the hidden fault is diagnosed and corrected")
     _check(_transfer_events == 1, "Transfer completion event is emitted")
 
+    _use(mission, apparatus, "GlasswareCleaningSink")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(_mistake_seen(state, "waste_unsorted"), "Cleaning is blocked and recorded when the three waste streams are still unsorted")
     _use(mission, apparatus, "AcidWasteBin")
     _use(mission, apparatus, "BaseWasteBin")
     _use(mission, apparatus, "NeutralWasteBin")
@@ -207,3 +214,17 @@ func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
 
 func _near(actual: float, expected: float, tolerance: float, message: String) -> void:
     _check(absf(actual - expected) <= tolerance, "%s | actual=%.5f expected=%.5f" % [message, actual, expected])
+
+
+func _action_seen(state: Dictionary, action: String) -> bool:
+    for entry in state.get("action_log", []):
+        if entry is Dictionary and str(entry.get("action", "")) == action:
+            return true
+    return false
+
+
+func _mistake_seen(state: Dictionary, code: String) -> bool:
+    for entry in state.get("mistakes", []):
+        if entry is Dictionary and str(entry.get("code", "")) == code:
+            return true
+    return false

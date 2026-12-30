@@ -206,6 +206,10 @@ func _input(event: InputEvent) -> void:
 
     if event is InputEventMouseButton:
         var mouse_event := event as InputEventMouseButton
+        if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            if _step_aimed_stopcock():
+                get_viewport().set_input_as_handled()
+                return
         if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
         elif mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
@@ -470,3 +474,19 @@ func _add_key_action(action_name: StringName, keycode: Key) -> void:
     var event := InputEventKey.new()
     event.physical_keycode = keycode
     InputMap.action_add_event(action_name, event)
+
+
+func _step_aimed_stopcock() -> bool:
+    if _interaction_ray == null:
+        return false
+    _interaction_ray.force_raycast_update()
+    if not _interaction_ray.is_colliding():
+        return false
+    var target := _interaction_ray.get_collider()
+    if not (target is Node):
+        return false
+    var node := target as Node
+    if str(node.get_meta("rigor_station_action", "")) != "stopcock_rotate":
+        return false
+    _use_hand(node, true)
+    return true

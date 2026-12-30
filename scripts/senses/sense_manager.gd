@@ -247,14 +247,24 @@ func _build_caption_ui() -> void:
 
     var background := PanelContainer.new()
     background.name = "CaptionPanel"
-    background.anchor_left = 0.10
-    background.anchor_right = 0.90
-    background.anchor_top = 0.86
-    background.anchor_bottom = 0.98
+    background.anchor_left = 0.25
+    background.anchor_right = 0.75
+    background.anchor_top = 0.925
+    background.anchor_bottom = 0.985
     background.offset_left = 0.0
     background.offset_right = 0.0
     background.offset_top = 0.0
     background.offset_bottom = 0.0
+    var caption_style := StyleBoxFlat.new()
+    caption_style.bg_color = Color(0.025, 0.045, 0.065, 0.64)
+    caption_style.border_color = Color(0.35, 0.72, 0.74, 0.48)
+    caption_style.set_border_width_all(1)
+    caption_style.set_corner_radius_all(8)
+    caption_style.content_margin_left = 10
+    caption_style.content_margin_right = 10
+    caption_style.content_margin_top = 4
+    caption_style.content_margin_bottom = 4
+    background.add_theme_stylebox_override("panel", caption_style)
     root.add_child(background)
 
     _caption_label = Label.new()
@@ -262,7 +272,7 @@ func _build_caption_ui() -> void:
     _caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     _caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _caption_label.add_theme_font_size_override("font_size", 18)
+    _caption_label.add_theme_font_size_override("font_size", 13)
     _caption_label.add_theme_color_override("font_color", Color.WHITE)
     _caption_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.add_child(_caption_label)

@@ -17,6 +17,9 @@ var _interactable: Object
 var _last_interactable: Object
 var _turn_cooldown := 0.0
 var _hand_is_right := false
+var _stopcock_twist_tracking := false
+var _last_stopcock_roll := 0.0
+const STOPCOCK_WRIST_STEP := 0.41887902047864
 var _held_body: RigidBody3D
 var _held_body_parent: Node
 var _held_collision_layer := 0
@@ -100,6 +103,8 @@ func _process(delta: float) -> void:
     if _interactable != _last_interactable:
         _last_interactable = _interactable
         target_changed.emit(_interactable)
+    if _hand_is_right:
+        _process_stopcock_twist()
     _target_ring.visible = _has_teleport_point
     if _has_teleport_point:
         _target_ring.global_position = _teleport_point + Vector3.UP * 0.035
@@ -115,6 +120,29 @@ func _process_snap_turn() -> void:
         return
     _origin.rotate_y(deg_to_rad(-30.0 if stick.x > 0.0 else 30.0))
     _turn_cooldown = 0.32
+
+
+static func stopcock_twist_exceeded(previous_roll: float, current_roll: float) -> bool:
+    return RigorStopcockWristMath.twist_exceeded(previous_roll, current_roll)
+
+
+func _process_stopcock_twist() -> void:
+    if not (_interactable is Node) or str((_interactable as Node).get_meta("rigor_station_action", "")) != "stopcock_rotate":
+        _stopcock_twist_tracking = false
+        return
+    var grip_held := _controller.is_button_pressed(&"grip_click") or _controller.get_float(&"grip") > 0.35
+    if not grip_held:
+        _stopcock_twist_tracking = false
+        return
+    var relative_basis := _origin.global_basis.inverse() * _controller.global_basis if _origin != null else _controller.global_basis
+    var current_roll := relative_basis.get_euler().z
+    if not _stopcock_twist_tracking:
+        _last_stopcock_roll = current_roll
+        _stopcock_twist_tracking = true
+        return
+    if stopcock_twist_exceeded(_last_stopcock_roll, current_roll):
+        interact_requested.emit(_interactable)
+        _last_stopcock_roll = current_roll
 
 
 func _draw_laser(end_point: Vector3) -> void:
@@ -159,8 +187,9 @@ func _grab_body(body: RigidBody3D) -> void:
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     body.freeze = true
-    if GameSignals:
-        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
+    var signals := get_node_or_null("/root/GameSignals")
+    if signals != null:
+        signals.audio_cue_requested.emit(&"glass_pickup", {"position": body.global_position, "volume_scale": 0.45})
     body.collision_layer = 0
     body.collision_mask = 0
     body.reparent(_controller, true)
@@ -185,8 +214,9 @@ func _release_held_body(throw: bool) -> void:
     body.collision_mask = _held_collision_mask
     body.freeze = false
     body.sleeping = false
-    if GameSignals:
-        GameSignals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
+    var signals := get_node_or_null("/root/GameSignals")
+    if signals != null:
+        signals.audio_cue_requested.emit(&"setdown", {"position": body.global_position, "volume_scale": 0.35})
     body.linear_velocity = Vector3.ZERO
     body.angular_velocity = Vector3.ZERO
     if throw:
