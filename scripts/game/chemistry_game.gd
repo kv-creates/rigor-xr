@@ -8,6 +8,9 @@ const LearningProgressScript = preload("res://scripts/core/learning_progress.gd"
 const XRSessionScript = preload("res://scripts/xr/xr_session.gd")
 const XRPointerScript = preload("res://scripts/xr/xr_ui_pointer.gd")
 const XRTeleportScript = preload("res://scripts/xr/xr_teleport_controller.gd")
+const SenseScene = preload("res://scenes/senses/chemistry_sense_layer.tscn")
+const SenseSampleScript = preload("res://scripts/senses/sense_sample.gd")
+const SystemMenuScript = preload("res://scripts/ui/chemistry_system_menu.gd")
 
 const CHEMISTRY_MISSION_ID: StringName = &"reaction_landscape"
 const PLAYER_START := Vector3(0.0, 0.0, -3.65)
@@ -29,12 +32,19 @@ var _xr_camera: XRCamera3D
 var _xr_screen: Node3D
 var _xr_screen_body: StaticBody3D
 var _xr_viewport: SubViewport
+var _sense_layer: Node3D
+var _stirring: Node
+var _system_menu: CanvasLayer
+var _seated_mode := false
 
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     _build_desktop_player()
     _build_lab()
+    _mount_sense_layer()
     _build_xr_rig()
+    _build_system_menu()
     _ensure_xr_toggle_action()
 
     GameSignals.lab_entered.emit(CHEMISTRY_MISSION_ID)
@@ -49,6 +59,7 @@ func _ready() -> void:
 func _build_desktop_player() -> void:
     _player = PlayerScript.new() as CharacterBody3D
     _player.name = "Player"
+    _player.process_mode = Node.PROCESS_MODE_PAUSABLE
     add_child(_player)
     _player.connect("interact_target_changed", _on_interaction_target_changed)
     _player.connect("interact_requested", _on_world_interaction)
@@ -65,6 +76,7 @@ func _build_lab() -> void:
 
     _lab = LabScene.instantiate() as Node3D
     _lab.name = "Lab"
+    _lab.process_mode = Node.PROCESS_MODE_PAUSABLE
     add_child(_lab)
     _lab.call("configure", mission, false, null, _player.call("get_camera"))
 
@@ -76,6 +88,45 @@ func _build_lab() -> void:
     if _hud != null:
         _hud.connect("prediction_locked", _on_prediction_locked)
         _hud.connect("run_requested", _on_hud_run_requested)
+        _hud.connect("mastery_completed", _on_mastery_completed)
+
+
+func _mount_sense_layer() -> void:
+    var mount := get_node_or_null("SenseLayer") as Node3D
+    if mount == null:
+        push_error("Stable SenseLayer mount is missing from scenes/main.tscn.")
+        return
+    _sense_layer = SenseScene.instantiate() as Node3D
+    _sense_layer.name = "ChemistrySenseRuntime"
+    mount.add_child(_sense_layer)
+    _stirring = _sense_layer.get_node_or_null("StirringResistance")
+    var apparatus := _lab.get_node_or_null("ExperimentApparatus") if is_instance_valid(_lab) else null
+    var beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D if apparatus != null else null
+    if beaker == null:
+        push_error("Chemistry Prep Beaker not found; SenseSample could not be attached.")
+        return
+    var sample := SenseSampleScript.new()
+    sample.name = "ChemistrySenseSample"
+    sample.odour_name = "Acetaldehyde vapour"
+    sample.odour_description = "sharp, pungent vapour"
+    sample.odour_caption = "Waft gently from a distance. Never sniff an unknown vapour directly."
+    sample.vapour_color = Color(0.62, 0.30, 0.82, 0.5)
+    sample.heat_level = 0.35
+    sample.dangerous_to_sniff = true
+    beaker.add_child(sample)
+    if GameSignals:
+        GameSignals.audio_cue_requested.emit(&"buttons", {"position": beaker.global_position, "volume_scale": 0.25})
+
+
+func _build_system_menu() -> void:
+    _system_menu = SystemMenuScript.new()
+    _system_menu.name = "ChemistrySystemMenu"
+    add_child(_system_menu)
+    _system_menu.connect("control_lock_changed", _on_menu_control_lock_changed)
+    _system_menu.connect("settings_changed", _apply_settings)
+    _system_menu.connect("restart_requested", _restart_session)
+    _system_menu.connect("teacher_report_requested", _export_teacher_report)
+    _apply_settings(_system_menu.call("get_settings"))
 
 
 func _build_xr_rig() -> void:
@@ -138,6 +189,7 @@ func _build_controller(tracker_name: StringName, node_name: String) -> XRControl
     var controller := XRController3D.new()
     controller.name = node_name
     controller.tracker = tracker_name
+    controller.add_to_group("rigor_xr_controller_" + str(tracker_name))
     _xr_origin.add_child(controller)
 
     var pointer := XRPointerScript.new()
@@ -173,6 +225,10 @@ func _unhandled_input(event: InputEvent) -> void:
                 _leave_xr_mode()
             else:
                 _enter_xr_mode()
+            get_viewport().set_input_as_handled()
+        elif key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+            if is_instance_valid(_system_menu):
+                _system_menu.call("toggle_pause")
             get_viewport().set_input_as_handled()
 
 
@@ -229,7 +285,9 @@ func _on_world_interaction(target: Object) -> void:
 
 
 func _on_run_model_requested() -> void:
-    if is_instance_valid(_lab):
+    if is_instance_valid(_hud) and _hud.has_method("_on_run_experiment"):
+        _hud.call("_on_run_experiment")
+    elif is_instance_valid(_lab):
         _lab.call("run_current_experiment")
 
 
@@ -260,7 +318,8 @@ func _on_mastery_completed(mission_id: StringName, score: float, evidence: Dicti
     if bool(saved.get("ok", false)):
         _lab.call("set_wing_powered", mission_id, true)
         GameSignals.power_restored.emit(evidence.duplicate(true))
-        GameSignals.caption_requested.emit(&"power_restored", "Chemistry Wing power restored.", &"important")
+        GameSignals.caption_requested.emit(&"power_restored", "Chemistry Wing power restored. Your evidence is saved on this device.", &"important")
+        GameSignals.audio_cue_requested.emit(&"success", {"position": global_position, "volume_scale": 0.7})
     elif _hud != null:
         _hud.call("show_notice", "MASTERY COMPLETE  /  LOCAL SAVE COULD NOT BE WRITTEN")
 
@@ -295,6 +354,50 @@ func _on_ar_requested() -> void:
     _lab.global_transform = Transform3D(Basis(Vector3.UP, yaw), overlay_position)
     _lab.call("set_ar_visual_mode", true)
     _ar_enabled = true
+
+
+func _on_menu_control_lock_changed(locked: bool) -> void:
+    if not is_instance_valid(_player):
+        return
+    if locked:
+        _player.call("set_control_enabled", false)
+    else:
+        _player.call("begin_first_person")
+
+
+func _apply_settings(settings: Dictionary) -> void:
+    var audio := get_node_or_null("/root/AudioManager")
+    if audio != null:
+        audio.call("set_music_volume", float(settings.get("music", 0.65)))
+        audio.call("set_sfx_volume", float(settings.get("sfx", 0.8)))
+        audio.call("set_ambience_volume", float(settings.get("ambience", 0.45)))
+    var senses := get_node_or_null("/root/SenseManager")
+    if senses != null:
+        senses.call("set_captions_enabled", bool(settings.get("captions", true)))
+    _seated_mode = bool(settings.get("seated_mode", false))
+    if is_instance_valid(_player):
+        _player.call("set_seated_mode", _seated_mode)
+        if _player.has_method("set_hand_smoothing_enabled"):
+            _player.call("set_hand_smoothing_enabled", bool(settings.get("hand_smoothing", true)))
+    if _xr_origin != null:
+        _xr_origin.position.y = -0.30 if _seated_mode else 0.0
+    if _stirring != null:
+        _stirring.call("set_enabled", bool(settings.get("hand_smoothing", true)))
+        _stirring.call("set_xr_mode", _xr_enabled)
+
+
+func _export_teacher_report() -> void:
+    var report: Dictionary = LearningProgressScript.export_teacher_report()
+    if is_instance_valid(_system_menu):
+        if bool(report.get("ok", false)):
+            _system_menu.call("show_notice", "TEACHER REPORT EXPORTED\n" + str(report.get("csv_path", "")) + "\n" + str(report.get("html_path", "")))
+        else:
+            _system_menu.call("show_notice", "REPORT EXPORT FAILED\n" + str(report.get("message", "Unknown file error.")))
+
+
+func _restart_session() -> void:
+    get_tree().paused = false
+    get_tree().reload_current_scene()
 
 
 func _on_lab_exit_requested() -> void:
