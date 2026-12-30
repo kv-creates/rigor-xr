@@ -386,7 +386,7 @@ func _build_hands() -> void:
 func _make_hand(hand_name: String, side: float) -> Node3D:
     var hand := Node3D.new()
     hand.name = hand_name
-    hand.position = Vector3(side * 0.31, -0.67, -0.60)
+    hand.position = Vector3(side * 0.31, -0.45, -0.60)
     hand.scale = Vector3.ONE * 0.84
     hand.rotation_degrees = Vector3(-3.0, side * -4.0, side * -2.0)
     _hands_motion_root.add_child(hand)
@@ -516,8 +516,8 @@ func _animate_hand(right_hand: bool) -> void:
 
     # Each hand has its own animation timeline. A two-handed action no longer
     # kills the opposite hand's reach halfway through.
-    var rest := Vector3(0.31 if right_hand else -0.31, -0.67, -0.60)
-    var reach := Vector3(0.24 if right_hand else -0.24, -0.52, -0.86)
+    var rest := Vector3(0.31 if right_hand else -0.31, -0.45, -0.60)
+    var reach := Vector3(0.24 if right_hand else -0.24, -0.36, -0.78)
     tween.set_parallel(false)
     tween.tween_property(hand, "position", reach, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     for finger_index in range(4):
