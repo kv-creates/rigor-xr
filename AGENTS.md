@@ -2,11 +2,11 @@
 
 ## Product scope
 
-The active application is one first-person laboratory mission: **The Mystery Bottle**. The player determines an unknown HCl concentration using 0.100 mol/L NaOH, demonstrates volumetric technique, explains dilution, obtains two concordant titres, enters the answer on a physical keypad, restores power, completes an unseen transfer case, sorts waste and cleans the glassware.
+The primary first-person mission is **The Mystery Bottle**. The player determines an unknown HCl concentration using 0.100 mol/L NaOH, demonstrates volumetric technique, explains dilution, obtains two concordant titres, enters the answer on a physical keypad, restores power, completes an unseen transfer case, sorts waste and cleans the glassware. The same furnished lab also contains an optional, independent **Station B — Liquid–Liquid Separation** practical using a separating funnel. Station B does not replace or merge into the titration state machine.
 
 Mission actions are performed on objects in the 3D laboratory. Do not reintroduce experiment sliders, a Run Model button, a shock tube, a reaction-kinetics model, the RISE/FALL/SAME pad, a multi-mission dashboard or menu-driven mission steps.
 
-The main project scene is scenes/main.tscn. Desktop and Android OpenXR share the same laboratory scene and titration state machine.
+The main project scene is scenes/main.tscn. Desktop and Android OpenXR share the same laboratory scene, titration state machine and independent separation-station state machine.
 
 ## Chemistry contract
 
@@ -17,6 +17,16 @@ The main project scene is scenes/main.tscn. Desktop and Android OpenXR share the
 - Phenolphthalein is modelled as pink from pH 8.2.
 - Water added to the flask changes concentration and instantaneous pH, but not HCl moles or the equivalence titre.
 - Mistakes must remain observable in the numerical state and in the action/mistake report. Never weaken science or acceptance tests to hide a fault.
+
+## Liquid-liquid separation contract
+
+- Station B separates a water/vegetable-oil pair as immiscible phases. Teaching reference densities are 0.998 g/mL for water and 0.910 g/mL for vegetable oil.
+- Oil is the upper phase; water is the lower phase.
+- Require a secured stopper and closed stopcock before inversion. Vent briefly while inverted and pointed away from people.
+- Return upright and allow a clear interface to settle before removing the stopper.
+- Remove the stopper and position the aqueous receiver before drainage. Drain the lower phase first and close as the interface reaches the tap. The upper oil phase is transferred through the funnel mouth into its own receiver.
+- Keep Station B in its own state machine and action namespace (`separation_*`). Do not alter Mystery Bottle stoichiometry, case state or teacher report to support it.
+- Density, settling interval and drain rate are simplified teaching values, not empirical assay values or a CFD model.
 
 ## Safety and sensory claims
 
@@ -48,6 +58,7 @@ The full path and signal contract is in docs/TITRATION_SPEC.md.
 - scripts/science/
 - scripts/lab/lab_environment.gd
 - scripts/lab/titration/
+- scripts/lab/separation/
 - scripts/catalog/
 - scripts/player/
 - scripts/ui/

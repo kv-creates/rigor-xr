@@ -77,3 +77,17 @@ CI exports are not physical-device testing. Still test on an actual Windows mach
 - Educational-fidelity language: “The game trains procedure, observation and judgement, not real stopcock or pipette feel.” Haptics are cue pulses only, not mechanical resistance.
 - Screenshots must remain real Godot captures. Physical PC/headset manual acceptance has not been performed. The README contains the manual acceptance checklist.
 - Next: open/review PR for this branch; wait for Godot test/mistake suite, Windows and Android OpenXR jobs; debug failures without relaxing assertions. Only after every gate is green may the optional separating-funnel station be considered.
+
+
+## Station B + README completion — branch gpt/separating-funnel-readme-release
+
+- Main baseline verified before Station B work: current main SHA `19e833a89e3f3f9eddc8eb7905b01f60edc580b6`. Post-merge main run `52737810255` passed Godot import, titration science/scene tests, all 17 titration mistake routes, the complete titration playthrough, live screenshot capture and both Windows x86_64 and Android ARM64 OpenXR export jobs.
+- Earlier integration PR #26 is merged; merge commit `2b18b48913e714c0989644f26c1b581b4d00b7e5`. Windows, Android APK and live gameplay artifacts were uploaded from green PR run `52737115995`.
+- New branch: `gpt/separating-funnel-readme-release`.
+- Station B is mounted as `Lab/SeparationMission` and `Lab/ExperimentApparatus/SeparatingFunnelStation`. It has independent procedure state and uses action IDs prefixed `separation_`; titration state and reports are not modified.
+- Station B reference data: 55 mL water (0.998 g/mL) and 45 mL vegetable oil (0.910 g/mL). Order: predict oil upper; secure stopper; invert; vent away from operator; return upright; settle; remove stopper; position aqueous receiver; drain lower phase and close at interface; pour upper oil from the top.
+- Station B scripts: `scripts/lab/separation/separation_chemistry.gd`, `separation_world_builder.gd`, `separating_funnel_mission.gd`.
+- Tests: `tests/run_separation_playthrough.gd` covers 17 negative cases plus one correct route. Two additional runtime screenshots are captured by `tests/capture_separation_station.gd`. CI verifies seven images total.
+- README rebuilt to cover both stations, science boundaries, runtime screenshot gallery, desktop/OpenXR controls, teacher report, artifacts, build requirements, repository map and manual acceptance. The required statement remains explicit: “The game trains procedure, observation and judgement, not real stopcock or pipette feel.”
+- No physical Windows PC or OpenXR headset testing is claimed. Hardware acceptance must include Station B reach/comfort and safe-vent interaction.
+- Next: run PR CI. Fix every Godot/runtime/test/export error without weakening assertions. Do not merge until Godot import, both playthroughs, seven live screenshots, Windows build and Android OpenXR APK all pass. After merge, verify the corresponding main run and screenshot-gallery commit.

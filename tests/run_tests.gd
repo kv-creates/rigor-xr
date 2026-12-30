@@ -5,6 +5,8 @@ const MissionDefinition = preload("res://scripts/game/chemistry_mission.gd")
 const RepairRobot = preload("res://scripts/lab/titration/titration_repair_robot.gd")
 const WorldBuilder = preload("res://scripts/lab/titration/titration_world_builder.gd")
 const StopcockWristMath = preload("res://scripts/xr/stopcock_wrist_math.gd")
+const SeparationChemistry = preload("res://scripts/lab/separation/separation_chemistry.gd")
+const SeparationWorldBuilder = preload("res://scripts/lab/separation/separation_world_builder.gd")
 
 var _failures := 0
 
@@ -22,6 +24,7 @@ func _run_suite() -> void:
     _test_world_prop_contract()
     _test_audio_assets()
     _test_xr_stopcock_twist()
+    _test_liquid_separation_science()
     await _test_scene_boot()
 
     if _failures > 0:
@@ -130,6 +133,17 @@ func _test_xr_stopcock_twist() -> void:
     _check(StopcockWristMath.twist_exceeded(deg_to_rad(179.0), deg_to_rad(-150.0)), "Thirty-one-degree wrist movement across angular wraparound advances one step")
 
 
+func _test_liquid_separation_science() -> void:
+    _check(SeparationChemistry.is_immiscible_pair("water", "vegetable_oil"), "Water and vegetable oil form separate liquid phases")
+    _check(SeparationChemistry.expected_upper_phase() == "vegetable_oil", "Lower-density vegetable oil forms the upper layer")
+    _check(SeparationChemistry.expected_lower_phase() == "water", "Denser water forms the lower layer")
+    _near(SeparationChemistry.mass_g(55.0, SeparationChemistry.WATER_DENSITY_G_ML), 54.89, 0.02, "Aqueous phase mass follows its reference density")
+    _near(SeparationChemistry.mass_g(45.0, SeparationChemistry.VEGETABLE_OIL_DENSITY_G_ML), 40.95, 0.02, "Oil phase mass follows its reference density")
+    _near(SeparationChemistry.drained_volume_ml(55.0, 38.0, 1.0), 38.0, 1.0e-9, "Drain model respects the selected flow rate")
+    _check(SeparationChemistry.is_density_order_correct("vegetable_oil"), "Density prediction accepts oil above water")
+    _check(not SeparationChemistry.is_density_order_correct("water"), "Density prediction rejects water above oil")
+
+
 func _test_world_prop_contract() -> void:
     var world := Node3D.new()
     var refs: Dictionary = WorldBuilder.build(world)
@@ -139,6 +153,11 @@ func _test_world_prop_contract() -> void:
     _check(world.get_node_or_null("BenchKeypad") != null and world.get_node_or_null("RepairRobot") != null, "Bench keypad and offline repair robot are physical stations")
     _check(world.get_node_or_null("AcidWasteBin") != null and world.get_node_or_null("GlasswareCleaningSink") != null, "Waste and cleaning props are in the world")
     _check(refs.get("flask") is RigidBody3D and refs.get("burette_rig") is Node3D, "The titration vessel and burette assembly exist")
+    var separation_refs := SeparationWorldBuilder.build(world)
+    _check(world.get_node_or_null("SeparatingFunnelStation") != null, "Optional liquid-liquid separation station mounts in the same lab")
+    _check(world.get_node_or_null("SeparatingFunnelStation/SeparationStopcockHandle") != null and world.get_node_or_null("SeparatingFunnelStation/SeparationVentSafe") != null, "Separating funnel has a physical stopcock and safe vent target")
+    _check(world.get_node_or_null("SeparatingFunnelStation/SeparationRemoveStopper") != null and world.get_node_or_null("SeparatingFunnelStation/SeparationAqueousReceiver") != null, "Separating funnel has stopper-removal and lower-phase receiver interactions")
+    _check(separation_refs.get("funnel") is Node3D and separation_refs.get("water_layer") is MeshInstance3D and separation_refs.get("oil_layer") is MeshInstance3D, "Separating funnel renders distinct water and oil layers")
     world.free()
 
 
@@ -154,8 +173,10 @@ func _test_scene_boot() -> void:
     var lab := game.get_node_or_null("Lab")
     var player := game.get_node_or_null("Player")
     var mission := lab.get_node_or_null("TitrationMission") if lab != null else null
+    var separation_mission := lab.get_node_or_null("SeparationMission") if lab != null else null
     var apparatus := lab.get_node_or_null("ExperimentApparatus") if lab != null else null
     _check(player is CharacterBody3D and lab != null and mission != null, "Playable Chemistry Wing boots with its titration mission")
+    _check(separation_mission != null, "Optional separating-funnel station has its own independent state machine")
     _check(lab != null and lab.find_child("AfterhoursFurnishedChemistryRoom", true, false) != null, "Antigravity furnished room remains integrated")
     _check(apparatus != null and apparatus.get_node_or_null("ShockTubeReactionVessel") == null, "Retired shock tube is absent")
     _check(apparatus != null and apparatus.get_node_or_null("ReactionPredictionPad") == null, "Retired RISE/FALL/SAME pad is absent")

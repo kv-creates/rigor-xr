@@ -9,6 +9,7 @@ signal mastery_completed(mission_id: StringName, score: float, evidence: Diction
 
 const HUDScript = preload("res://scripts/lab/titration/titration_hud.gd")
 const MissionScript = preload("res://scripts/lab/titration/titration_mission.gd")
+const SeparationMissionScript = preload("res://scripts/lab/separation/separating_funnel_mission.gd")
 
 var _mission: RigorMissionDefinition
 var _hud: RigorTitrationHUD
@@ -20,6 +21,7 @@ var _room_shell: Node3D
 var _apparatus_root: Node3D
 var _chemistry_beaker: RigidBody3D
 var _titration_mission: RigorTitrationMission
+var _separation_mission: RigorSeparatingFunnelMission
 var _chemistry_power_led: MeshInstance3D
 var _chemistry_power_label: Label3D
 var _chemistry_powered := false
@@ -38,6 +40,9 @@ func _ready() -> void:
     _titration_mission.name = "TitrationMission"
     add_child(_titration_mission)
     _titration_mission.mastery_completed.connect(_on_mission_mastery_completed)
+    _separation_mission = SeparationMissionScript.new() as RigorSeparatingFunnelMission
+    _separation_mission.name = "SeparationMission"
+    add_child(_separation_mission)
 
 
 func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport: SubViewport = null, desktop_camera: Camera3D = null) -> void:
@@ -50,6 +55,7 @@ func configure(mission: RigorMissionDefinition, xr_enabled: bool, xr_ui_viewport
     _build_afterhours_chemistry_room()
     _remove_retired_kinetics_graphics()
     _titration_mission.configure(self, _hud)
+    _separation_mission.configure(_apparatus_root, _hud)
     set_xr_mode(xr_enabled, xr_ui_viewport)
     set_wing_powered(mission.mission_id, false)
 
@@ -178,7 +184,13 @@ func set_interaction_prompt(message: String) -> void:
 
 
 func interact_with(target: Object) -> void:
-    if is_instance_valid(_titration_mission):
+    if not (target is Node):
+        return
+    var action := str((target as Node).get_meta("rigor_station_action", ""))
+    if action.begins_with("separation_"):
+        if is_instance_valid(_separation_mission):
+            _separation_mission.interact_with(target)
+    elif is_instance_valid(_titration_mission):
         _titration_mission.interact_with(target)
 
 

@@ -154,3 +154,50 @@ godot --headless --xr-mode off --path . --script res://tests/run_full_playthroug
 ~~~
 
 CI additionally captures five screenshots from the running game and exports Windows x86_64 and Android ARM64 OpenXR builds. CI success does not establish physical device acceptance.
+
+
+## 7. Station B — Liquid–Liquid Separation
+
+Station B is an optional physical-world practical mounted under `Lab/ExperimentApparatus/SeparatingFunnelStation`. Its state is owned by `Lab/SeparationMission` and is independent of `Lab/TitrationMission`.
+
+### Science assumptions
+
+- Immiscible demonstration pair: water and vegetable oil.
+- Reference densities: water 0.998 g/mL; vegetable oil 0.910 g/mL.
+- Starting volumes: 55 mL aqueous phase and 45 mL oil phase.
+- The less-dense oil is the upper layer; water is the lower layer.
+- These are teaching reference values near room temperature, not a product assay or CFD model.
+
+### World interaction names
+
+| Node | Action metadata | Meaning |
+|---|---|---|
+| `SeparationPredictionOilTop` | `separation_predict_oil_top` | Correct density-order prediction |
+| `SeparationPredictionWaterTop` | `separation_predict_water_top` | Deliberately incorrect prediction |
+| `SeparationStopper` | `separation_secure_stopper` | Seat the stopper |
+| `SeparationFunnelGrip` | `separation_orient_funnel` | Invert, then return upright after safe venting |
+| `SeparationVentSafe` | `separation_vent_away` | Vent while inverted and directed away from people |
+| `SeparationVentUnsafe` | `separation_vent_toward` | Deliberate unsafe-vent negative case |
+| `SeparationSettle` | `separation_settle_layers` | Start the upright settling interval |
+| `SeparationRemoveStopper` | `separation_remove_stopper` | Remove stopper after settling |
+| `SeparationAqueousReceiver` | `separation_place_aqueous_receiver` | Place the lower-phase receiver |
+| `SeparationStopcockHandle` | `separation_rotate_stopcock` | Open or close the drainage tap |
+| `SeparationTransferOil` | `separation_transfer_upper_layer` | Pour the upper layer through the top |
+| `SeparationRestart` | `separation_restart` | Reset Station B |
+
+### State and safety invariants
+
+1. Stopper must be secured and the stopcock closed before inversion.
+2. Vent only while inverted and directed away from people.
+3. Return upright and allow the interface to settle before removing the stopper.
+4. Position the aqueous receiver before opening the stopcock.
+5. Drain the denser lower phase first. Close the tap promptly when the interface reaches it.
+6. Transfer the upper oil phase through the funnel mouth only after the lower receiver is cleanly separated.
+
+All Station B action metadata uses the `separation_*` namespace. `RigorLabEnvironment.interact_with` dispatches these targets to `SeparationMission`; other action targets continue to route to `TitrationMission`.
+
+### CI contracts
+
+- `tests/run_separation_playthrough.gd`: negative route for each of the 17 coded Station B mistakes plus a correct sequence through upper-phase transfer.
+- `tests/capture_separation_station.gd`: two runtime captures of the live station.
+- `.github/workflows/validate.yml`: runs the separation playthrough and verifies a seven-image gameplay gallery.
