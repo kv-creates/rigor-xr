@@ -14,7 +14,8 @@ var _settings := {
     "hand_smoothing": true,
     "music": 0.65,
     "sfx": 0.8,
-    "ambience": 0.45
+    "ambience": 0.45,
+    "tutorial_seen": false
 }
 var _root: Control
 var _card: PanelContainer
@@ -94,6 +95,7 @@ func _build_ui() -> void:
     _description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _description.add_theme_font_size_override("font_size", 14)
     _description.add_theme_color_override("font_color", Color("#AFC5CD"))
+    _description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(_description)
 
     var tutorial := Label.new()
@@ -212,6 +214,12 @@ func _set_setting(key: String, value: Variant) -> void:
 
 func get_settings() -> Dictionary:
     return _settings.duplicate(true)
+
+
+func show_notice(message: String) -> void:
+    if is_instance_valid(_description):
+        _description.text = message
+        _description.modulate = Color("#8FE0C3")
 
 
 func _apply_values_to_controls() -> void:
