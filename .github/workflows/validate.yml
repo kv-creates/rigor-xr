@@ -46,7 +46,7 @@ jobs:
       - name: Run first-person movement and prop-physics regression
         run: |
           set -o pipefail
-          godot --headless --xr-mode off --path . --script res://tests/run_player_physics.gd 2>&1 | tee player-physics.log
+          godot --headless --xr-mode off --path . res://tests/run_player_physics.tscn 2>&1 | tee player-physics.log
           if grep -E "SCRIPT ERROR:|ERROR:" player-physics.log; then
             echo "::error::Godot emitted a player movement or physics error."
             exit 1
