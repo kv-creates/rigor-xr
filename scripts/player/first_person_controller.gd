@@ -40,6 +40,7 @@ var _hand_tween: Tween
 var _head_bob_time := 0.0
 var _landing_recoil := 0.0
 var _was_on_floor := false
+var _has_floor_sample := false
 var _camera_rest_position := Vector3(0.0, 1.68, 0.0)
 var _held_body: RigidBody3D
 var _held_collision_layer := 0
@@ -216,9 +217,10 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     var grounded_after_move := is_on_floor()
-    if not _was_on_floor and grounded_after_move:
+    if _has_floor_sample and not _was_on_floor and grounded_after_move:
         _landing_recoil = -0.045
     _was_on_floor = grounded_after_move
+    _has_floor_sample = true
     _update_camera_motion(delta, input_vector, sprinting)
     _drive_held_body()
 
@@ -520,7 +522,7 @@ func _update_camera_motion(delta: float, input_vector: Vector2, sprinting: bool)
         var cadence := lerpf(7.2, 9.4, speed_factor)
         _head_bob_time += delta * cadence
         bob_x = sin(_head_bob_time) * 0.0045 * speed_factor
-        bob_y = absf(sin(_head_bob_time * 0.5)) * camera_bob_amount * speed_factor
+        bob_y = sin(_head_bob_time * 0.5) * camera_bob_amount * speed_factor
 
     _landing_recoil = move_toward(_landing_recoil, 0.0, delta * 0.34)
     var target_position := _camera_rest_position + Vector3(bob_x, bob_y + _landing_recoil, 0.0)
