@@ -56,6 +56,20 @@ func _ready() -> void:
         call_deferred("_enter_xr_mode")
 
 
+func _process(delta: float) -> void:
+    if not _xr_enabled or _stirring == null or _xr_origin == null:
+        return
+    var right_controller := _xr_origin.get_node_or_null("RightHand") as XRController3D
+    if right_controller == null:
+        return
+    var glove := right_controller.get_node_or_null("RIGORVirtualHand") as Node3D
+    if glove == null:
+        return
+    var display_position: Vector3 = _stirring.call("update", delta, right_controller.global_position)
+    glove.global_position = display_position
+    glove.global_basis = right_controller.global_basis
+
+
 func _build_desktop_player() -> void:
     _player = PlayerScript.new() as CharacterBody3D
     _player.name = "Player"
@@ -99,6 +113,8 @@ func _mount_sense_layer() -> void:
     _sense_layer.name = "ChemistrySenseRuntime"
     mount.add_child(_sense_layer)
     _stirring = _sense_layer.get_node_or_null("StirringResistance")
+    if _stirring != null:
+        _stirring.call("set_liquid_thickness", 0.45)
     var apparatus := _lab.get_node_or_null("ExperimentApparatus") if is_instance_valid(_lab) else null
     var beaker := apparatus.get_node_or_null("ChemistryPrepBeaker") as RigidBody3D if apparatus != null else null
     if beaker == null:
@@ -279,6 +295,7 @@ func _enter_xr_mode() -> void:
     _player.call("end_first_person")
     _player.visible = false
     _xr_origin.global_transform = Transform3D(Basis.IDENTITY, PLAYER_START)
+    _xr_origin.position.y = -0.30 if _seated_mode else 0.0
     _xr_screen.visible = true
     _lab.call("set_xr_mode", true, _xr_viewport)
     if is_instance_valid(_system_menu) and _system_menu.get_parent() != _xr_viewport:
