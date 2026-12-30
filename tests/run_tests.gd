@@ -126,7 +126,8 @@ func _test_audio_assets() -> void:
 func _test_xr_stopcock_twist() -> void:
     _check(StopcockWristMath.twist_exceeded(0.0, deg_to_rad(30.0)), "XR wrist roll reaches one deliberate stopcock step")
     _check(not StopcockWristMath.twist_exceeded(0.0, deg_to_rad(8.0)), "Small wrist jitter does not advance the stopcock")
-    _check(StopcockWristMath.twist_exceeded(deg_to_rad(179.0), deg_to_rad(-179.0)), "Wrist-roll threshold handles angular wraparound")
+    _check(not StopcockWristMath.twist_exceeded(deg_to_rad(179.0), deg_to_rad(-179.0)), "Two-degree wrist movement across angular wraparound stays below threshold")
+    _check(StopcockWristMath.twist_exceeded(deg_to_rad(179.0), deg_to_rad(-150.0)), "Thirty-one-degree wrist movement across angular wraparound advances one step")
 
 
 func _test_world_prop_contract() -> void:
