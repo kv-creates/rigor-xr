@@ -1,6 +1,14 @@
 # Player guide — RIGOR XR
 
-RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and **Station B — Liquid–Liquid Separation**. A persistent Field Guide card explains the next action, gives a short technique tip and highlights the relevant instrument in the room. The guide advances as you complete each step; incorrect choices keep the relevant target active and explain the correction.
+RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two physical-world practical stations: **Station A — The Mystery Bottle** and **Station B — Liquid–Liquid Separation**. A persistent Field Guide card explains one action at a time, gives a short technique tip and highlights the relevant instrument in the room. Follow the green **NEXT STEP** marker; the guide advances only after the mission confirms the action. Incorrect actions leave the current step active and explain how to recover.
+
+### First-time navigation
+
+- **WASD** walks; move the mouse to look around. Walking speed is intentionally kept below a running pace.
+- Keep the centre reticle on the highlighted target, then press **E** or left-click to use it.
+- Press **F** to pick up or drop an instrument. **E** performs its lab action; **F** physically handles it.
+- Right-click toggles the mouse cursor. Press **Esc** to open the pause and comfort settings.
+- Start by looking for the green marker and the Field Guide card. Do not try to use every object on the bench at once; only the highlighted target is the next required action.
 
 ## Desktop and OpenXR controls
 
@@ -14,7 +22,7 @@ RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two ph
 | Step titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
 | Pause / accessibility | Esc | Right-controller menu |
 
-The pause panel contains caption, seated/lower-camera and virtual-hand smoothing preferences.
+The pause panel contains caption, seated/lower-camera and virtual-hand smoothing preferences. The movement legend stays visible while you work, so a first-time learner does not need to remember the controls from a separate document.
 
 ## Station A — The Mystery Bottle
 
@@ -45,10 +53,12 @@ The optional station contains two immiscible liquids: water (reference density a
 2. Secure the stopper and check that the stopcock is closed.
 3. Invert the separating funnel while holding the stopper.
 4. Vent briefly with the outlet pointed away from people. Never vent toward the operator.
-5. Return the funnel upright and wait until the interface is clear.
-6. Remove the stopper, position the aqueous receiver and open the stopcock.
-7. Watch the boundary and close the stopcock as soon as the interface reaches the tap. Leaving it open contaminates the lower receiver with oil.
-8. Pour the remaining upper oil layer through the top into its separate receiver.
+5. Return the funnel upright and place it securely in the stand.
+6. Keep it upright and still until a sharp blue-water / amber-oil boundary is visible.
+7. Remove the stopper from the top of the funnel. The removed stopper is shown on the bench beside the stand.
+8. Place the labelled aqueous receiver directly beneath the tap and make sure it is stable.
+9. Open the stopcock and watch the boundary move down the neck. Close the tap as soon as the interface reaches it; leaving it open lets oil contaminate the water receiver.
+10. Keep the tap closed and pour the remaining upper oil through the wide top opening into its separate receiver. Do not drain the oil through the tap.
 
 Use the station reset control to repeat after a technique mistake. Density values and settling/drain timing are simplified teaching assumptions.
 
