@@ -190,7 +190,7 @@ func _test_world_prop_contract() -> void:
     var receiver_bottom_y := receiver.position.y + receiver_glass.position.y - receiver_cylinder.height * 0.5
     _check(absf(receiver_bottom_y - bench_surface_y) < 0.001, "The aqueous receiver base rests directly on the bench")
     var stand := separation_station.get_node("SeparatorStand") as Node3D
-    var stand_base := stand.get_node("MeshInstance3D") as MeshInstance3D
+    var stand_base := stand.get_node("StandBase") as MeshInstance3D
     var stand_base_box := stand_base.mesh as BoxMesh
     var stand_bottom_y := stand.position.y + stand_base.position.y - stand_base_box.size.y * 0.5
     _check(absf(stand_bottom_y - bench_surface_y) < 0.001, "The separator stand base rests directly on the bench")
