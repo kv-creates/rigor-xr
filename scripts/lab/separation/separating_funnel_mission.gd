@@ -160,12 +160,12 @@ func _sync_tutorial_guide() -> void:
     var instruction := ""
     var tip := "Windows: E / click to use the highlighted control. OpenXR: point and press trigger."
     var step := 1
-    var total := 9
+    var total := 10
     if bool(_state.get("completed", false)):
         title = "Station B complete"
         instruction = "Both liquid phases have been collected separately. Review the sequence and repeat to improve consistency."
         tip = "The educator can review the local action and mistake history."
-        step = 9
+        step = 10
     elif bool(_state.get("interface_at_tap", false)) and bool(_state.get("stopcock_open", false)):
         target = "SeparatingFunnelStation/SeparationStopcockHandle"
         title = "Close at the phase boundary"
@@ -208,24 +208,24 @@ func _sync_tutorial_guide() -> void:
     elif not bool(_state.get("stopper_removed", false)):
         target = "SeparatingFunnelStation/SeparationRemoveStopper"
         title = "Remove the stopper"
-        instruction = "With the funnel upright and the interface clear, remove the stopper so air can enter during controlled drainage."
-        step = 6
+        instruction = "With the funnel upright and the water/oil boundary clearly visible, remove the stopper from the top. The stopper will be shown on the bench beside the stand."
+        step = 7
     elif not bool(_state.get("aqueous_receiver_positioned", false)):
         target = "SeparatingFunnelStation/SeparationAqueousReceiver"
         title = "Position the water receiver"
-        instruction = "Place the labelled clean receiver under the tap. The denser aqueous phase is collected first."
-        step = 7
+        instruction = "Place the labelled clean receiver directly beneath the separating-funnel tap. Confirm that the receiver is stable before opening the valve."
+        step = 8
     elif not bool(_state.get("aqueous_collected", false)):
         target = "SeparatingFunnelStation/SeparationStopcockHandle"
         title = "Drain the lower phase"
-        instruction = "Open the stopcock and watch the boundary. Close it as soon as the water/oil interface reaches the tap."
+        instruction = "Open the stopcock and watch the blue water/oil boundary move down the funnel neck. Close the valve as soon as that boundary reaches the tap."
         tip = "The upper oil layer must stay out of the aqueous receiver."
-        step = 8
+        step = 9
     else:
         target = "SeparatingFunnelStation/SeparationTransferOil"
         title = "Transfer the upper oil layer"
-        instruction = "Keep the stopcock closed and pour the remaining upper oil layer from the top into its separate receiver."
-        step = 9
+        instruction = "Keep the stopcock closed. Pour the remaining amber oil layer through the wide top opening into the separate oil receiver; do not use the tap."
+        step = 10
     _hud.call("set_tutorial_card", title, instruction, tip, float(step - 1) / float(total), "STATION B  /  STEP %02d" % step)
     if is_instance_valid(_lab) and _lab.has_method("set_tutorial_target"):
         _lab.call("set_tutorial_target", target)
