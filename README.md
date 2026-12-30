@@ -120,7 +120,7 @@ Selected lab tools are live rigid bodies rather than camera-parented props. The 
 | Move / look | W / A / S / D and mouse | Head tracking |
 | Interact with highlighted object | E or left click | Controller trigger |
 | Grab / drop a grabbable instrument | F | Controller grip |
-| Throw a held instrument | G | Not mapped; grip drops |
+| Throw a held instrument | G | Not available; release grip to drop |
 | Rotate a held object | Hold N and move mouse | Controller hand pose |
 | Step titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
 | Pause / accessibility | Esc | Right-controller menu |
