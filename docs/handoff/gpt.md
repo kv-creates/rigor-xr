@@ -8,10 +8,10 @@ The Mystery Bottle titration rebuild has been merged into `main`.
 - Tested PR head: `3d0743905c244250cdae47716596dde56949d75d`
 - Squash merge: `10203ed3e3818071eee3213b05061828a2b751e8`
 - Successful PR validation: https://github.com/kv-creates/rigor-xr/actions/runs/52724560983
-- Post-merge main validation: https://github.com/kv-creates/rigor-xr/actions/runs/52725029274
+- Latest main validation: https://github.com/kv-creates/rigor-xr/actions/runs/52725359484
 - Screenshot-gallery commit on main: `94b8c326057e9f3a18e9fca684b947974543c6f8`
 
-The PR validation completed successfully: Godot 4.8 project import; titration science and scene tests; full primary and transfer playthrough; five live gameplay captures; Windows x86_64 export; Android ARM64 OpenXR APK export, package/signature/native payload verification and checksum generation. The post-merge main workflow has also passed its import, tests, playthrough, screenshot capture and screenshot-gallery commit stages; its Windows/Android export jobs were still running when this handoff update was written. Recheck the main run above for their final status.
+The PR validation completed successfully: Godot 4.8 project import; titration science and scene tests; full primary and transfer playthrough; five live gameplay captures; Windows x86_64 export; Android ARM64 OpenXR APK export, package/signature/native payload verification and checksum generation. The latest main workflow (run 52725359484 on main SHA `e2163ce6e31feb194dbfcbc56b5d26dedb4605d1`) has also passed import, science/scene tests, full playthrough, runtime screenshot capture, artifact upload and screenshot-gallery commit. Its Windows/Android jobs were queued when this note was refreshed. Both platform exports, APK verification and artifacts passed on the tested PR head in run 52724560983 before merge.
 
 ## Product state
 
