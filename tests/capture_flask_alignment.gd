@@ -26,6 +26,8 @@ func _capture() -> void:
 	# Bring up sample + indicator + water + titration pink endpoint for clarity
 	for nm in ["SafetyGoggles", "LabGloves", "BuretteRinse", "Funnel", "NaOHStockBottle", "Funnel", "TipFlush", "MeniscusReader", "PipetteFiller", "VolumetricPipette", "PhenolphthaleinDropper", "WaterBottle", "WaterQuestionMoles"]:
 		mission.call("interact_with", apparatus.get_node(nm))
+		if nm == "Funnel":
+			await create_timer(0.45).timeout
 	mission.call("_deliver_titrant", 21.05)
 
 	# Frame close-up camera looking straight at the burette tip and flask alignment
