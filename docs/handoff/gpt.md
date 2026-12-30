@@ -66,3 +66,14 @@ CI exports are not physical-device testing. Still test on an actual Windows mach
 3. Keep science tests strict; fix implementation defects rather than weakening assertions.
 4. Capture screenshots only from the running Godot scene.
 5. Coordinate node/signal interface changes with Antigravity and Nemotron using `docs/TITRATION_SPEC.md`.
+
+
+## Release integration — branch gpt/release-audio-mistake-suite
+
+- Graphics PR #25 merged to main at `e411bc4f788fd49c641889570092d8bc1158350b`. The tested PR run #52733883413 passed Godot import/science/scene tests, full world-object playthrough/capture, Windows x86_64 export and Android ARM64 OpenXR APK verification.
+- Post-merge main run #52734427381 completed successfully for Godot import/tests, Windows x86_64 export and Android ARM64 OpenXR APK export.
+- New integration branch: `gpt/release-audio-mistake-suite`. It includes the 4 reviewed Nemotron CC0 OGG files + provenance, existing-manager audio wiring, compact HUD/captions, desktop mouse-wheel stopcock stepping, OpenXR right-grip wrist-roll stepping, automated coverage for 17 currently-recorded mistake codes, negative keypad/waste-gate checks on the correct route, and docs updates.
+- The Nemotron branch itself is stale/diverged and not to be merged directly; use the clean port from this branch.
+- Educational-fidelity language: “The game trains procedure, observation and judgement, not real stopcock or pipette feel.” Haptics are cue pulses only, not mechanical resistance.
+- Screenshots must remain real Godot captures. Physical PC/headset manual acceptance has not been performed. The README contains the manual acceptance checklist.
+- Next: open/review PR for this branch; wait for Godot test/mistake suite, Windows and Android OpenXR jobs; debug failures without relaxing assertions. Only after every gate is green may the optional separating-funnel station be considered.
