@@ -130,8 +130,7 @@ func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
 
 
 func _settle_motion() -> void:
-    for _frame in range(28):
-        await process_frame
+    await create_timer(0.52).timeout
 
 
 func _capture(file_name: String) -> void:
