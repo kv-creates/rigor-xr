@@ -137,12 +137,15 @@ func trigger_waft(sample: Node = null) -> void:
     var target: Node = sample if sample != null else _focused_sample
     if target == null or not _samples.has(target):
         return
+    var target_3d := target as Node3D
+    if target_3d == null:
+        return
     var odour: Dictionary = _samples[target]
     var caption := str(odour.get("caption", "Simulated vapour cue only. Waft from a distance; never sniff an unknown vapour directly."))
     if GameSignals:
         GameSignals.technique_observed.emit(&"wafting", &"safe", {"sample": str(target.name)})
         GameSignals.caption_requested.emit(&"wafting", caption, &"important")
-        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": target.global_position, "volume_scale": 0.3})
+        GameSignals.audio_cue_requested.emit(&"glass_pickup", {"position": target_3d.global_position, "volume_scale": 0.3})
     start_vapour(target, odour)
     show_caption(caption, 5.0)
     odour_revealed.emit(str(target.name), odour)
@@ -152,19 +155,22 @@ func trigger_sniff(sample: Node = null) -> void:
     var target: Node = sample if sample != null else _focused_sample
     if target == null or not _samples.has(target):
         return
+    var target_3d := target as Node3D
+    if target_3d == null:
+        return
     var odour: Dictionary = _samples[target]
     var players := get_tree().get_nodes_in_group("rigor_player")
     var player_position := Vector3.ZERO
     if not players.is_empty() and players[0] is Node3D:
         player_position = (players[0] as Node3D).global_position
-    var distance := target.global_position.distance_to(player_position)
+    var distance := target_3d.global_position.distance_to(player_position)
     var direct := distance <= SNIFF_DISTANCE
     if bool(odour.get("dangerous_to_sniff", true)) and direct:
         var warning := "SAFETY  /  Do not sniff this training sample directly. Use the waft gesture instead."
         show_caption(warning, 5.0)
         if GameSignals:
             GameSignals.caption_requested.emit(&"sniff_safety", warning, &"important")
-            GameSignals.audio_cue_requested.emit(&"error", {"position": target.global_position, "volume_scale": 0.5})
+            GameSignals.audio_cue_requested.emit(&"error", {"position": target_3d.global_position, "volume_scale": 0.5})
         safety_warning.emit(str(target.name))
         return
     show_caption("No chemical odour is simulated. Practise the wafting technique instead.", 4.0)
@@ -175,11 +181,14 @@ func update_heat_haptics(player_position: Vector3, _delta: float) -> void:
     for sample_node in _samples.keys():
         if not is_instance_valid(sample_node):
             continue
+        var sample_3d := sample_node as Node3D
+        if sample_3d == null:
+            continue
         var odour: Dictionary = _samples[sample_node]
         var cue_strength := float(odour.get("heat_level", 0.0))
         if cue_strength <= 0.0:
             continue
-        var distance := player_position.distance_to((sample_node as Node3D).global_position)
+        var distance := player_position.distance_to(sample_3d.global_position)
         if distance < HEAT_DISTANCE:
             var intensity := cue_strength * clampf(1.0 - distance / HEAT_DISTANCE, 0.0, 1.0)
             max_intensity = maxf(max_intensity, intensity)
