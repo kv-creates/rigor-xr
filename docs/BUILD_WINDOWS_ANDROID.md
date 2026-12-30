@@ -1,4 +1,4 @@
-# Build guide — Chemistry desktop and Android OpenXR
+# Build guide — Mystery Bottle desktop and Android OpenXR
 
 ## Toolchain
 
@@ -13,7 +13,7 @@
 | Android NDK | 29.0.14206865 |
 | XR target | Generic Android ARM64 OpenXR runtime |
 
-The Chemistry room GLB, textures and Blender source are committed. Blender is not required for a normal clone/import/export. The old ten-world source assets are not part of this build.
+The furnished chemistry lab GLB, textures and Blender source are committed. Blender is not required for a normal clone/import/export.
 
 ## Clone, import and run
 
@@ -25,20 +25,7 @@ godot --headless --xr-mode off --path . --script res://tests/run_tests.gd
 godot --headless --xr-mode off --path . --script res://tests/run_full_playthrough.gd
 ~~~
 
-Open the project in Godot 4.8 and run scenes/main.tscn. The build launches directly into the Chemistry Wing.
-
-## Desktop controls
-
-| Input | Action |
-|---|---|
-| WASD | Walk |
-| Mouse | Look |
-| E / left click | Interact |
-| F | Grab / release a physics prop |
-| N + mouse movement | Tilt a held beaker |
-| Q | Waft the training sample |
-| R | Run the experiment after prediction |
-| Esc | Pause / settings |
+Open the project in Godot 4.8 and run scenes/main.tscn. The game starts in the Mystery Bottle titration laboratory.
 
 ## Windows export
 
@@ -60,12 +47,4 @@ mkdir -p dist/android
 godot --headless --xr-mode off --path . --export-debug "Android OpenXR Generic" "dist/android/RIGOR-XR.apk"
 ~~~
 
-The exported APK is a generic debug-signed development package with application ID org.rigorxr.lab. It is not production/store signed.
-
-## CI outputs
-
-The validate workflow runs Godot import and regression tests, full gameplay, screenshot capture, Windows export and Android export. Each successful platform job publishes its package with SHA-256 checksums. Use the newest successful run for the current main commit; a previous commit's artifact is not proof for the latest source.
-
-## Physical device validation
-
-A successful export validates packaging, not a physical headset. Follow the PC and headset checklists in KNOWN_LIMITS.md before presenting this as device-accepted.
+CI verifies the exported APK's package metadata, signature, ABI and OpenXR native payload. A successful export is not a physical headset validation.

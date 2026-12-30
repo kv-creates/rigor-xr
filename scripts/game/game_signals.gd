@@ -1,15 +1,11 @@
 extends Node
-## Stable event surface shared by gameplay, room interaction, audio and Sense Layer agents.
-## Signals are intentionally logic-free: emitters own gameplay state; subscribers own presentation.
+## Shared, typed event surface for gameplay, technique assessment and sensory presentation.
 
-signal lab_entered(mission_id: StringName)
-signal prediction_committed(mission_id: StringName, prediction: Dictionary)
-signal experiment_run_started(run_id: int, mission_id: StringName, parameters: Dictionary)
-signal experiment_run_completed(run_id: int, mission_id: StringName, result: Dictionary)
-signal explanation_step_completed(step_id: StringName, answer_id: StringName, correct: bool, evidence: Dictionary)
-signal transfer_case_completed(temperature_k: float, passed: bool, evidence: Dictionary)
-signal misconception_hint_requested(misconception_id: StringName, context: Dictionary)
-signal misconception_hint_provided(misconception_id: StringName, message: String)
+signal lab_entered(wing_id: StringName)
+signal titration_step_completed(step_id: StringName, evidence: Dictionary)
+signal titration_measurement_recorded(trial_index: int, titre_ml: float, reading_error_ml: float)
+signal titration_diagnosis_provided(mistake_id: StringName, message: String)
+signal titration_transfer_completed(passed: bool, evidence: Dictionary)
 
 signal sense_cue_requested(cue_id: StringName, payload: Dictionary)
 signal sense_cue_completed(cue_id: StringName, payload: Dictionary)

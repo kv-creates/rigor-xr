@@ -2,56 +2,84 @@
 
 ## Product scope
 
-The released application is one first-person Chemistry laboratory game. A learner predicts, runs a source-bounded reaction-kinetics model, handles a separate sample beaker, explains evidence, answers an unseen 1700 K transfer prompt, and restores the Chemistry Wing. Target session length is 5–7 minutes.
+The active application is one first-person laboratory mission: **The Mystery Bottle**. The player determines an unknown HCl concentration using 0.100 mol/L NaOH, demonstrates volumetric technique, explains dilution, obtains two concordant titres, enters the answer on a physical keypad, restores power, completes an unseen transfer case, sorts waste and cleans the glassware.
 
-The main project scene is scenes/main.tscn. Do not reintroduce the ten-world directory, campus launcher or unrelated science missions into the shipped experience. The pre-pivot tree is preserved by the annotated legacy-ten-worlds tag, targeting commit d0bdcb76395d3c061ccda0cac2a3892deecbd3ba.
+Mission actions are performed on objects in the 3D laboratory. Do not reintroduce experiment sliders, a Run Model button, a shock tube, a reaction-kinetics model, the RISE/FALL/SAME pad, a multi-mission dashboard or menu-driven mission steps.
+
+The main project scene is scenes/main.tscn. Desktop and Android OpenXR share the same laboratory scene and titration state machine.
+
+## Chemistry contract
+
+- The titration is monoprotic strong acid/strong base chemistry: HCl + NaOH → NaCl + H₂O.
+- Standard titrant concentration is 0.100 mol/L NaOH.
+- The primary unknown HCl sample is simulated at 0.0840 mol/L; the transfer unknown uses a different value and a seeded hidden technique fault.
+- pH is calculated from current acid moles, current hydroxide moles and total liquid volume. Do not replace it with a pre-authored progress curve.
+- Phenolphthalein is modelled as pink from pH 8.2.
+- Water added to the flask changes concentration and instantaneous pH, but not HCl moles or the equivalence titre.
+- Mistakes must remain observable in the numerical state and in the action/mistake report. Never weaken science or acceptance tests to hide a fault.
 
 ## Safety and sensory claims
 
-The Sense Layer provides visual vapour, procedural sound, captions, optional controller haptics and a visual-only lag on the virtual hand. It does not reproduce smell, heat or actual mechanical resistance. Teach wafting from a distance; never instruct users to sniff an unknown vapour. The purple beaker sample is an illustrative interaction prop, not a chemical sample or the shock-tube reaction vessel.
+The project is a software simulation. It is not a live chemical lab, safety procedure or certification of laboratory competency. The mission teaches virtual PPE and volumetric technique only. Never suggest handling real HCl/NaOH based on this simulation.
 
-The 1700 K prompt is an extrapolation and evidence-boundary question. The model rejects temperatures outside the NIST fit interval of 1250–1650 K.
+Nemotron sensory features are substitute cues. They do not reproduce smell, heat or real liquid resistance. Keep any sensory cue optional and captioned.
 
-## Runtime map
+## Runtime contract
 
-| Node / path | Purpose |
+| Path | Purpose |
 |---|---|
-| scenes/main.tscn | Single Chemistry game entry |
+| scenes/main.tscn | Single game entry |
 | RIGORChemistryGame/Player | Desktop first-person controller |
-| RIGORChemistryGame/Lab | Antigravity-authored furnished room and existing chemistry apparatus |
-| RIGORChemistryGame/SenseLayer/ChemistrySenseRuntime | Nemotron/GPT Sense Layer |
+| RIGORChemistryGame/Lab | Antigravity furnished room plus GPT titration runtime |
+| Lab/TitrationMission | Procedure state, chemistry, trials, diagnosis and progression |
+| Lab/ExperimentApparatus/BuretteAssembly | Burette glass, NaOH visual and scale marks |
+| Lab/ExperimentApparatus/TitrationFlask | Flask and live indicator solution |
+| Lab/ExperimentApparatus/BenchKeypad | Physical concentration entry keys |
+| Lab/SpatialLearningStage/ChemistryPowerRelay | Mission power state |
+| RIGORChemistryGame/SenseLayer/ChemistrySenseRuntime | Nemotron-owned senses mount |
 | RIGORChemistryGame/Audio | Stable audio mount |
-| Lab/ExperimentApparatus/ReactionPredictionPad | RISE / FALL / SAME physical prediction gate |
-| Lab/ExperimentApparatus/ShockTubeReactionVessel | Sealed reaction apparatus visualisation |
-| Lab/ExperimentApparatus/ChemistryPrepBeaker | Separate sample-handling beaker |
-| Lab/ExperimentApparatus/PatchRobotInteraction | Offline PATCH hint station |
-| Lab/SpatialLearningStage/ChemistryPowerRelay | End-of-mission power state |
 
-## Signal contract
+The full path and signal contract is in docs/TITRATION_SPEC.md.
 
-GameSignals is the autoload at /root/GameSignals. Keep typed event signatures stable unless all emitters, subscribers and tests are changed together. Key signals include prediction_committed, experiment_run_started/completed, explanation_step_completed, transfer_case_completed, misconception_hint_requested/provided, sense_cue_requested/completed, audio_cue_requested, haptic_cue_requested, caption_requested, technique_observed, mastery_completed and power_restored.
+## Ownership boundaries
 
-## Ownership / integration
+**GPT — gameplay, science, UI, tests and CI**
+- scripts/game/
+- scripts/science/
+- scripts/lab/lab_environment.gd
+- scripts/lab/titration/
+- scripts/catalog/
+- scripts/player/
+- scripts/ui/
+- tests/
+- .github/workflows/
+- product documentation, AGENTS.md and docs/handoff/gpt.md
 
-The current integration is maintained as one product; the old three-agent folder boundary is no longer a restriction. Review project-wide changes against the single-Chemistry scope and preserve per-file license provenance in assets/licenses/*.csv.
+**Antigravity — scenes, models, textures, shaders and interaction**
+- scenes/
+- assets/models/
+- assets/textures/
+- shaders/
+- scripts/interaction/
+- Antigravity asset provenance in assets/licenses/antigravity.csv
 
-- scripts/game, scripts/science, scripts/ui, scripts/core, scripts/player, scripts/xr: gameplay, model boundary, persistence, desktop and headset integration.
-- scripts/lab, scenes/lab: Chemistry apparatus and room runtime.
-- scripts/interaction, assets/models/chemistry_lab, assets/textures, shaders: furnished room source and presentation.
-- scripts/audio, scripts/senses, scenes/senses: audio and substitute sensory cues.
-- tests, .github/workflows: regression, screenshot capture, exports and release checks.
-- data/experimental/chemistry: only bundled reference dataset used by this build.
+**Nemotron — audio and senses**
+- scripts/audio/
+- scripts/senses/
+- scenes/senses/
+- Nemotron asset provenance in assets/licenses/nemotron.csv
+
+Do not edit another owner's folders without explicit cross-agent coordination. Stable node names, public methods and signals are integration contracts; agree on changes before moving them.
 
 ## Change discipline
 
-- Start from latest main and create a descriptive branch.
-- Never force-push; use expected-head checks on any ref update.
-- Do not merge a PR unless its required CI checks pass and the head SHA has not changed.
+- Start from the newest main commit and use a descriptive branch.
+- Never force-push; use expected-head checks on ref updates.
 - Keep tests strict. Fix the implementation rather than weakening assertions.
-- Capture screenshots from the running game. Never label renders, Blender views, placeholders or mockups as gameplay.
-- Never claim a physical headset or user PC test was run by CI.
-- Update docs/handoff/gpt.md after substantial integration or release tasks.
+- Screenshots must come from the running game. Never commit Blender previews, placeholders or fabricated UI shots as gameplay.
+- Do not claim a physical Windows PC or headset test unless it was actually completed.
+- Update docs/handoff/gpt.md after major integration or release work.
 
 ## CI gates
 
-The validate workflow must complete Godot import and unit/scene tests, the end-to-end playthrough, live runtime screenshot capture, Windows x86_64 export and Android ARM64 OpenXR APK export. Package artifacts must carry their checksum manifest.
+The validation workflow must complete Godot import, chemistry unit tests, active-scene contract tests, the full titration playthrough, runtime gameplay screenshot capture, Windows x86_64 export and Android ARM64 OpenXR APK export. A PR is merged only after its required checks are green for its current head SHA.

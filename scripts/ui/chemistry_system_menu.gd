@@ -1,10 +1,8 @@
 extends CanvasLayer
 class_name RigorChemistrySystemMenu
+## Comfort and pause controls only. Mission actions are performed on laboratory objects.
 
 signal settings_changed(settings: Dictionary)
-signal control_lock_changed(locked: bool)
-signal restart_requested
-signal teacher_report_requested
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -15,19 +13,16 @@ var _settings := {
     "music": 0.65,
     "sfx": 0.8,
     "ambience": 0.45,
-    "tutorial_seen": false
-}
+    }
 var _root: Control
 var _card: PanelContainer
 var _title: Label
 var _description: Label
-var _begin_button: Button
+var _resume_button: Button
 var _pause_open := false
-var _tutorial_open := false
 var _captions_check: CheckButton
 var _seated_check: CheckButton
 var _smoothing_check: CheckButton
-var _sliders: Dictionary = {}
 
 
 func _ready() -> void:
@@ -37,16 +32,13 @@ func _ready() -> void:
     _build_ui()
     _apply_values_to_controls()
     settings_changed.emit(get_settings())
-    if not bool(_settings.get("tutorial_seen", false)):
-        show_tutorial()
-    else:
-        _root.visible = false
+    _root.visible = false
 
 
 func _input(event: InputEvent) -> void:
     if event is InputEventKey:
         var key := event as InputEventKey
-        if key.pressed and not key.echo and key.keycode == KEY_ESCAPE and not _tutorial_open:
+        if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
             toggle_pause()
             get_viewport().set_input_as_handled()
 
@@ -66,8 +58,8 @@ func _build_ui() -> void:
     _card = PanelContainer.new()
     _card.name = "SystemMenuCard"
     _card.set_anchors_preset(Control.PRESET_CENTER)
-    _card.position = Vector2(-280.0, -310.0)
-    _card.custom_minimum_size = Vector2(560.0, 620.0)
+    _card.position = Vector2(-255.0, -235.0)
+    _card.custom_minimum_size = Vector2(510.0, 470.0)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#101C2B")
     style.border_color = Color("#45657A")
@@ -85,38 +77,30 @@ func _build_ui() -> void:
     _card.add_child(column)
 
     _title = Label.new()
-    _title.text = "CHEMISTRY WING  /  FIELD BRIEF"
-    _title.add_theme_font_size_override("font_size", 23)
+    _title.text = "RIGOR  /  THE MYSTERY BOTTLE"
+    _title.add_theme_font_size_override("font_size", 22)
     _title.add_theme_color_override("font_color", Color("#E8F2F3"))
     column.add_child(_title)
 
     _description = Label.new()
-    _description.text = "A powered research wing has gone dark. Recover the evidence, not just the electricity."
+    _description.text = "Determine the unknown HCl concentration with standard 0.100 mol/L NaOH. The lab mission is performed entirely with physical objects in the room."
     _description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _description.add_theme_font_size_override("font_size", 14)
     _description.add_theme_color_override("font_color", Color("#AFC5CD"))
-    _description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(_description)
 
-    var tutorial := Label.new()
-    tutorial.text = "01  PREDICT    Choose RISE, FALL or SAME on the physical prediction pad.\n\n02  EXPERIMENT    Change the temperature controls and press RUN. Grab the preparation beaker with F; hold N while moving the mouse to tilt and pour. Press Q to waft the sample safely.\n\n03  EXPLAIN    Complete the three evidence questions and the 1700 K unseen transfer case. 1700 K is outside the fitted range: do not treat it as a validated result.\n\n04  RESTORE    Complete the field check to restore the relay. Export the teacher report from the pause menu."
-    tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    tutorial.add_theme_font_size_override("font_size", 13)
-    tutorial.add_theme_color_override("font_color", Color("#D6E0DF"))
-    column.add_child(tutorial)
-
-    var desktop := Label.new()
-    desktop.text = "DESKTOP  WASD move  ·  Mouse look  ·  E interact  ·  F grab / release  ·  N + mouse tilt  ·  Q waft  ·  R run  ·  ESC menu"
-    desktop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    desktop.add_theme_font_size_override("font_size", 11)
-    desktop.add_theme_color_override("font_color", Color("#8FA9B2"))
-    column.add_child(desktop)
+    var controls := Label.new()
+    controls.text = "DESKTOP  WASD move  ·  Mouse look  ·  E interact  ·  F grab / release  ·  N + mouse rotate held object  ·  ESC pause"
+    controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    controls.add_theme_font_size_override("font_size", 12)
+    controls.add_theme_color_override("font_color", Color("#8FA9B2"))
+    column.add_child(controls)
 
     var divider := HSeparator.new()
     column.add_child(divider)
 
     var section := Label.new()
-    section.text = "ACCESSIBILITY & SOUND"
+    section.text = "ACCESSIBILITY & SENSORY CUES"
     section.add_theme_font_size_override("font_size", 12)
     section.add_theme_color_override("font_color", Color("#7ED6C0"))
     column.add_child(section)
@@ -136,76 +120,30 @@ func _build_ui() -> void:
     _smoothing_check.toggled.connect(func(value: bool) -> void: _set_setting("hand_smoothing", value))
     column.add_child(_smoothing_check)
 
-    for setting in ["music", "sfx", "ambience"]:
-        var row := HBoxContainer.new()
-        var name_label := Label.new()
-        name_label.text = setting.capitalize()
-        name_label.custom_minimum_size.x = 94
-        row.add_child(name_label)
-        var slider := HSlider.new()
-        slider.min_value = 0.0
-        slider.max_value = 1.0
-        slider.step = 0.05
-        slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        slider.value_changed.connect(func(value: float) -> void: _set_setting(setting, value))
-        row.add_child(slider)
-        _sliders[setting] = slider
-        column.add_child(row)
-
-    _begin_button = Button.new()
-    _begin_button.text = "BEGIN EXPERIMENT"
-    _begin_button.custom_minimum_size.y = 42
-    _begin_button.pressed.connect(_dismiss_tutorial)
-    column.add_child(_begin_button)
-
-    var actions := HBoxContainer.new()
-    var report := Button.new()
-    report.text = "EXPORT TEACHER REPORT"
-    report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    report.pressed.connect(func() -> void: teacher_report_requested.emit())
-    actions.add_child(report)
-
-    var restart := Button.new()
-    restart.text = "RESTART"
-    restart.pressed.connect(func() -> void: restart_requested.emit())
-    actions.add_child(restart)
-    column.add_child(actions)
-
-
-func show_tutorial() -> void:
-    _tutorial_open = true
-    _pause_open = false
-    _title.text = "CHEMISTRY WING  /  FIELD BRIEF"
-    _begin_button.text = "BEGIN EXPERIMENT"
-    _root.visible = true
-    control_lock_changed.emit(true)
+    _resume_button = Button.new()
+    _resume_button.text = "RESUME"
+    _resume_button.custom_minimum_size.y = 42
+    _resume_button.pressed.connect(_dismiss_overlay)
+    column.add_child(_resume_button)
 
 
 func toggle_pause() -> void:
-    if _tutorial_open:
-        return
     _pause_open = not _pause_open
     _root.visible = _pause_open
     get_tree().paused = _pause_open
     if _pause_open:
-        _title.text = "PAUSED  /  SYSTEM MENU"
-        _begin_button.text = "RESUME"
+        _title.text = "PAUSED  /  ACCESSIBILITY"
+        _resume_button.text = "RESUME"
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     else:
         get_tree().paused = false
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _dismiss_tutorial() -> void:
-    if _tutorial_open:
-        _tutorial_open = false
-        _settings["tutorial_seen"] = true
-        _save_settings()
-        control_lock_changed.emit(false)
-    elif _pause_open:
-        _pause_open = false
-        get_tree().paused = false
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func _dismiss_overlay() -> void:
+    _pause_open = false
+    get_tree().paused = false
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     _root.visible = false
 
 
@@ -229,9 +167,6 @@ func _apply_values_to_controls() -> void:
     _captions_check.set_pressed_no_signal(bool(_settings.get("captions", true)))
     _seated_check.set_pressed_no_signal(bool(_settings.get("seated_mode", false)))
     _smoothing_check.set_pressed_no_signal(bool(_settings.get("hand_smoothing", true)))
-    for setting in _sliders:
-        var slider := _sliders[setting] as HSlider
-        slider.set_value_no_signal(float(_settings.get(setting, 0.5)))
 
 
 func _load_settings() -> void:

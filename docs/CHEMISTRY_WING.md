@@ -1,51 +1,43 @@
-# Chemistry Wing — implementation and evidence
+# Chemistry Wing — The Mystery Bottle
 
 ## Mission flow
 
-The live build is a single Chemistry investigation. It launches directly into a furnished laboratory. The player commits RISE / FALL / SAME using the physical pad, runs a temperature-dependent Arrhenius fit, practises handling the separate training beaker, explains evidence, solves the 1700 K transfer prompt, and restores the relay after mastery.
+A dark analytical chemistry lab contains a bottle of unknown HCl and standard 0.100 mol/L NaOH. The player wears virtual PPE, conditions and fills the burette, flushes the tip, reads the meniscus, pipettes a 25.0 mL aliquot, adds phenolphthalein, titrates while swirling, and obtains two concordant titres. The final concentration is entered on the physical bench keypad to restore the lab power relay.
 
-## Scientific basis
+After the main result, an unseen transfer bottle tests fault diagnosis. The player must identify its seeded air bubble using the offline repair robot, then sort waste, clean the glassware and export the teacher report.
 
-The shock-tube learning model cites NIST Chemical Kinetics Database, Standard Reference Database 17, record **2008BEN/STR6120-6124:2**:
+## Chemistry
 
-- Reaction: CH₃CHO → CH₃· + HCO·.
-- Source paper: Bentz, T.; Striebel, F.; Olzmann, M. (2008), “Shock-tube study of the thermal decomposition of CH₃CHO and CH₃CHO+H reaction,” *The Journal of Physical Chemistry A*, 112, 6120–6124.
-- Source interval: 1250–1650 K at 2.90 bar.
-- Arrhenius constants: A = 2.8 × 10¹⁴ s⁻¹ and Ea = 309049 J/mol.
-- Gas constant in the adapter: R = 8.314462618 J mol⁻¹ K⁻¹.
+The model uses the 1:1 strong-acid/strong-base reaction:
 
-The bundled 17-point reference series contains values NIST labels as calculated from the published Arrhenius expression. It is not presented as 17 independent detector measurements. The model refuses temperatures outside the 1250–1650 K fit interval. 1700 K is a transfer question about the boundary of the evidence, not a validated model evaluation.
+\[
+\mathrm{HCl + NaOH \rightarrow NaCl + H_2O}
+\]
 
-Primary source: [NIST record 2008BEN/STR6120-6124:2](https://kinetics.nist.gov/kinetics/Detail?id=2008BEN%2FSTR6120-6124%3A2). See the [dataset note](../data/experimental/chemistry/README.md) and [scientific model boundary](SCIENTIFIC_MODELS.md).
+pH is recalculated from actual acid and hydroxide moles and actual total flask volume. Water added to the flask changes the concentration and instantaneous pH, but does not remove HCl moles or change the equivalence titre. Phenolphthalein is treated as pink at pH 8.2 and above.
 
-## Apparatus and interactions
+For the primary simulated bottle:
+- HCl concentration: 0.0840 mol/L.
+- HCl aliquot: 25.0 mL.
+- Standard NaOH: 0.100 mol/L.
+- Ideal equivalence titre: 21.00 mL.
 
-- **Shock tube:** sealed side-on reaction apparatus used to anchor the temperature/rate lesson.
-- **Prediction pad:** three separate physical RISE, FALL and SAME controls. The run remains gated until a prediction is committed.
-- **Temperature control and Run station:** changes the fit input only within the supported interval and routes experiment execution through the HUD and science adapter.
-- **Preparation beaker:** a separate grab/pour training prop. Its purple sample is illustrative; it is not an actual acetaldehyde sample and is not the reaction vessel.
-- **PATCH robot:** opens offline deterministic misconception guidance related to the latest wrong response.
-- **Power relay:** changes to POWER RESTORED only after the Field Check is complete and local mastery evidence is saved.
+The transfer unknown is a separate simulated concentration and has an intentionally seeded air-bubble fault. Neither sample represents a real chemical supply or measured learner data.
 
-## Sense Layer and sound
+## Technique evidence
 
-The Sense Layer shows a simulated vapour cue, captions, procedural sound and optional haptics. The virtual hand-lag cue affects only the rendered hand mesh; it does not change the tracked controller or claim real fluid resistance. No real smell or heat is generated. The sample interaction teaches wafting from a distance and warns never to sniff an unknown vapour directly.
+The mission records PPE, burette conditioning, funnel placement/removal, bubble flush, start/end meniscus view angle, pipette filler use, aliquot, indicator, swirl actions, stopcock changes, titres, mistakes, diagnostic output, keypad answer, waste sorting and glassware cleaning.
 
-Active audio cues are generated procedurally by original runtime code. The 17 placeholder WAV files from the source audio branch were not included because they were not licensed recordings.
+Technique faults affect either the actual chemistry, the indicated measurement or result acceptance. The repair robot is offline and derives its diagnosis from the player's own action history and current apparatus state.
 
-## Furnished room asset
+## Evidence files
 
-The active room is assets/models/chemistry_lab/rigor_chemistry_lab.glb, built by the Antigravity Blender source in the same directory. Its committed manifest records:
+The teacher clipboard exports:
+- user://mystery_bottle_teacher_report.csv
+- user://mystery_bottle_teacher_report.html
 
-- 8.8 × 8.8 × 3.2 m room envelope.
-- 45 unique model types.
-- 114 placed props.
-- 459 exported mesh objects.
+The report includes each recorded action, case and trial, mistakes with corrective advice, measured titres, submitted/computed concentration and final relative error.
 
-These are authored asset and manifest counts, not a claim that all mesh objects are distinct or interactive. The GLB is committed, so Blender is not needed for a normal import or export.
+## Boundaries
 
-## Automated and physical QA
-
-The CI suite checks the active scene and model, then plays the whole learner flow through the gameplay event and UI methods. The capture script generates final screenshots from the running main scene. See [QA and release](QA_RELEASE.md) and [Known Limits](KNOWN_LIMITS.md).
-
-No physical Windows PC or Android/OpenXR headset acceptance session is claimed by the CI automation.
+This is an educational interactive model, not a real titration protocol, chemical-handling guide or qualification of laboratory competence. It assumes ideal 1:1 stoichiometry and simplified strong-acid/strong-base behaviour at a 25 °C reference condition. Indicator colour is a threshold cue rather than a photometric model of a real solution.

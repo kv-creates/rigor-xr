@@ -1,20 +1,13 @@
 extends SceneTree
 
 const MAIN_SCENE := "res://scenes/main.tscn"
-const ProgressScript = preload("res://scripts/core/learning_progress.gd")
 
 var _failures := 0
-var _counts := {
-    "prediction": 0,
-    "run_started": 0,
-    "run_completed": 0,
-    "explanation": 0,
-    "transfer_pass": 0,
-    "hint_requested": 0,
-    "hint_provided": 0,
-    "technique": 0,
-    "restored": 0
-}
+var _technique_steps := 0
+var _measurements := 0
+var _power_events := 0
+var _diagnoses := 0
+var _transfer_events := 0
 
 
 func _initialize() -> void:
@@ -37,138 +30,180 @@ func _run_full_playthrough() -> void:
         quit(1)
         return
     var game := packed.instantiate() as Node3D
-    _check(game != null, "chemistry game root instantiates")
-    if game == null:
-        quit(1)
-        return
     root.add_child(game)
     current_scene = game
-    for frame_index in range(4):
+    for index in range(6):
         await process_frame
+
+    var lab := game.get_node_or_null("Lab")
+    var player := game.get_node_or_null("Player")
+    var menu := game.get_node_or_null("ChemistrySystemMenu")
+    var mission := lab.get_node_or_null("TitrationMission") if lab != null else null
+    var apparatus := lab.get_node_or_null("ExperimentApparatus") if lab != null else null
+    var hud := lab.get("_hud") as Control if lab != null else null
+    _check(player != null and lab != null and mission != null and apparatus != null and menu != null and hud != null, "player, titration mission, world objects, status HUD and pause menu are wired")
+    if player == null or lab == null or mission == null or apparatus == null:
+        quit(1)
+        return
 
     var bus := root.get_node_or_null("GameSignals")
     _check(bus != null, "shared GameSignals autoload is active")
-    if bus == null:
-        quit(1)
-        return
-    bus.prediction_committed.connect(func(_mission: StringName, _prediction: Dictionary) -> void: _counts["prediction"] += 1)
-    bus.experiment_run_started.connect(func(_id: int, _mission: StringName, _parameters: Dictionary) -> void: _counts["run_started"] += 1)
-    bus.experiment_run_completed.connect(func(_id: int, _mission: StringName, _result: Dictionary) -> void: _counts["run_completed"] += 1)
-    bus.explanation_step_completed.connect(func(_step: StringName, _answer: StringName, _correct: bool, _evidence: Dictionary) -> void: _counts["explanation"] += 1)
-    bus.transfer_case_completed.connect(func(_temperature: float, passed: bool, _evidence: Dictionary) -> void:
-        if passed:
-            _counts["transfer_pass"] += 1
-    )
-    bus.misconception_hint_requested.connect(func(_id: StringName, _context: Dictionary) -> void: _counts["hint_requested"] += 1)
-    bus.misconception_hint_provided.connect(func(_id: StringName, _message: String) -> void: _counts["hint_provided"] += 1)
-    bus.technique_observed.connect(func(_id: StringName, _quality: StringName, _evidence: Dictionary) -> void: _counts["technique"] += 1)
-    bus.power_restored.connect(func(_evidence: Dictionary) -> void: _counts["restored"] += 1)
+    if bus != null:
+        bus.technique_observed.connect(func(_step: StringName, _quality: StringName, _evidence: Dictionary) -> void: _technique_steps += 1)
+        bus.titration_measurement_recorded.connect(func(_trial: int, _titre: float, _error: float) -> void: _measurements += 1)
+        bus.power_restored.connect(func(_evidence: Dictionary) -> void: _power_events += 1)
+        bus.titration_diagnosis_provided.connect(func(_code: StringName, _message: String) -> void: _diagnoses += 1)
+        bus.titration_transfer_completed.connect(func(passed: bool, _evidence: Dictionary) -> void:
+            if passed:
+                _transfer_events += 1
+        )
 
-    var player := game.get_node_or_null("Player") as CharacterBody3D
-    var lab := game.get_node_or_null("Lab")
-    var menu := game.get_node_or_null("ChemistrySystemMenu")
-    var hud := lab.get("_hud") as Control if lab != null else null
-    _check(player != null and lab != null and hud != null and menu != null, "player, chemistry lab, HUD and system menu are wired")
-    if player == null or lab == null or hud == null or menu == null:
-        quit(1)
-        return
+    var state := mission.call("get_state_snapshot") as Dictionary
+    _check(state.get("case_name", "") == "Mystery Bottle" and is_equal_approx(float(state.get("stock_naoh_mol_l", 0.0)), 0.100), "Mission starts with standard 0.100 mol/L NaOH and the Mystery Bottle")
+    _check(player.has_method("begin_first_person"), "Desktop player provides first-person controls")
 
-    if bool(menu.get("_tutorial_open")):
-        menu.call("_dismiss_tutorial")
-    else:
-        player.call("begin_first_person")
-    await process_frame
-    _check(bool(player.get("_control_enabled")), "tutorial dismissal hands input control to the player")
+    # Safety, burette preparation and the initial meniscus reading are object interactions.
+    _use(mission, apparatus, "SafetyGoggles")
+    _use(mission, apparatus, "LabGloves")
+    _use(mission, apparatus, "BuretteRinse")
+    _use(mission, apparatus, "Funnel")
+    _use(mission, apparatus, "NaOHStockBottle")
+    _use(mission, apparatus, "FunnelRemoval")
+    _use(mission, apparatus, "TipFlush")
+    _use(mission, apparatus, "MeniscusReader")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(bool(state.get("goggles")) and bool(state.get("gloves")), "Goggles and gloves are worn")
+    _check(bool(state.get("burette_rinsed")) and bool(state.get("burette_filled")) and not bool(state.get("funnel_inserted")), "Burette is conditioned, filled and funnel removed")
+    _check(float(state.get("bubble_remaining_ml", 1.0)) == 0.0, "Burette tip air bubble is flushed before the reading")
+    _check(bool(state.get("start_reading_taken")), "Initial meniscus reading is recorded")
 
-    var antigravity_room := lab.find_child("AfterhoursFurnishedChemistryRoom", true, false)
-    _check(antigravity_room != null, "Antigravity furnished Chemistry GLB is loaded into the live lab")
-    var beaker := lab.find_child("ChemistryPrepBeaker", true, false) as RigidBody3D
-    var sample := beaker.find_child("ChemistrySenseSample", true, false) if beaker != null else null
-    _check(beaker != null and sample != null, "SenseSample is attached to the actual preparation beaker, not a floating placeholder")
+    # First 25.0 mL aliquot, indicator, dilution concept and endpoint.
+    _use(mission, apparatus, "PipetteFiller")
+    _use(mission, apparatus, "VolumetricPipette")
+    _use(mission, apparatus, "PhenolphthaleinDropper")
+    _use(mission, apparatus, "WaterBottle")
+    _use(mission, apparatus, "WaterQuestionMoles")
+    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 21.05)
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "MeniscusReader")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(float(state.get("sample_volume_ml", 0.0)) == 25.0, "Pipette filler delivers the calibrated 25.0 mL aliquot")
+    _check(bool(state.get("indicator_pink")) and float(state.get("pH", 0.0)) >= 8.2, "pH is calculated from actual flask moles and volume; indicator is pink above pH 8.2")
+    _near(float((state.get("case_titres_ml", []) as Array)[0]), 21.05, 0.08, "First observed titre includes only the measured burette delivery")
+    _check(bool(state.get("water_question_correct")), "Player correctly explains that added water changes concentration but not HCl moles")
+    _check(float(state.get("last_overshoot_ml", 1.0)) <= 0.10, "Dropwise endpoint stays within the simulated overshoot allowance")
 
-    var prediction_switch := lab.find_child("Predict_RISE", true, false)
-    _check(prediction_switch != null, "physical RISE prediction switch exists")
-    if prediction_switch != null:
-        lab.call("interact_with", prediction_switch)
-    await process_frame
-    _check(_counts["prediction"] == 1, "physical prediction station commits a prediction on the shared bus")
+    # A second concordant titre, with the flask rinsed before the next aliquot.
+    _use(mission, apparatus, "PrepareNextTrial")
+    _use(mission, apparatus, "FlaskRinseTap")
+    _use(mission, apparatus, "PipetteFiller")
+    _use(mission, apparatus, "VolumetricPipette")
+    _use(mission, apparatus, "PhenolphthaleinDropper")
+    _use(mission, apparatus, "MeniscusReader")
+    _use(mission, apparatus, "WaterBottle")
+    _use(mission, apparatus, "WaterQuestionMoles")
+    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 21.05)
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "MeniscusReader")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check((state.get("case_titres_ml", []) as Array).size() == 2, "Two titres are recorded")
+    _check(bool(mission.call("has_concordant_titres")), "Two successive titres agree within 0.10 mL")
+    _enter_keypad(mission, apparatus, "0.0842")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(bool(state.get("main_result_ok")), "Bench keypad accepts the calculated Mystery Bottle concentration")
+    _check(float(state.get("final_error_percent", 100.0)) <= 0.75, "Accepted concentration meets the technique error limit")
+    _check(bool(lab.get("_chemistry_powered")), "Correct result restores the laboratory power relay")
+    _check(_power_events == 1, "Exactly one power-restored event is emitted")
 
-    if beaker != null:
-        var original_beaker_parent := beaker.get_parent()
-        player.call("_grab_body", beaker)
-        _check(beaker.get_parent() == player.get("_camera"), "desktop glove grabs the real physics beaker")
-        player.call("_release_held_body", false)
-        _check(beaker.get_parent() == original_beaker_parent, "desktop glove releases the beaker back into the apparatus")
-    if sample != null:
-        sample.call("interact_waft")
-    await process_frame
-    _check(_counts["technique"] >= 1, "safe waft gesture is recorded as a technique")
-    _check(bool(sample.get("dangerous_to_sniff")) if sample != null else false, "sample is explicitly marked unsafe to sniff directly")
+    # New unknown: robot must use case-scoped action evidence to diagnose its seeded hidden bubble.
+    _use(mission, apparatus, "TransferBottle")
+    _use(mission, apparatus, "RepairRobot")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(state.get("diagnosis", {}).get("code", "") == "air_bubble", "Offline repair robot identifies the transfer case air-bubble fault")
+    _check(_diagnoses == 1, "Repair diagnosis signal is emitted once")
+    _use(mission, apparatus, "TipFlush")
+    _use(mission, apparatus, "MeniscusReader")
+    _use(mission, apparatus, "PipetteFiller")
+    _use(mission, apparatus, "VolumetricPipette")
+    _use(mission, apparatus, "PhenolphthaleinDropper")
+    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 22.95)
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "MeniscusReader")
 
-    hud.call("_on_run_experiment")
-    for frame_index in range(3):
-        await process_frame
-    var lab_result: Dictionary = lab.get("_last_result")
-    _check(str(lab_result.get("status", "")) == "ok", "Arrhenius model runs through the real HUD-to-lab signal path")
-    _check(_counts["run_started"] == 1 and _counts["run_completed"] == 1, "experiment lifecycle start and completion events are emitted")
-    var field_check_button := hud.get("_assessment_toggle_button") as Button
-    _check(field_check_button != null and not field_check_button.disabled, "successful model run unlocks the Field Check")
+    _use(mission, apparatus, "PrepareNextTrial")
+    _use(mission, apparatus, "FlaskRinseTap")
+    _use(mission, apparatus, "PipetteFiller")
+    _use(mission, apparatus, "VolumetricPipette")
+    _use(mission, apparatus, "PhenolphthaleinDropper")
+    _use(mission, apparatus, "MeniscusReader")
+    _use(mission, apparatus, "FlaskSwirlGrip")
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "StopcockHandle")
+    mission.call("_deliver_titrant", 22.95)
+    _use(mission, apparatus, "StopcockHandle")
+    _use(mission, apparatus, "MeniscusReader")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(bool(mission.call("has_concordant_titres")), "Transfer test also requires two concordant titres")
+    _enter_keypad(mission, apparatus, "0.0918")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(bool(state.get("transfer_completed")), "New unknown transfer result is accepted after the hidden fault is diagnosed and corrected")
+    _check(_transfer_events == 1, "Transfer completion event is emitted")
 
-    hud.call("_show_mastery_question")
-    var questions: Array = hud.get("_assessment_questions")
-    _check(questions.size() == 4, "Field Check contains three explanation steps and the 1700 K transfer case")
-    if questions.size() != 4:
-        quit(1)
-        return
+    _use(mission, apparatus, "AcidWasteBin")
+    _use(mission, apparatus, "BaseWasteBin")
+    _use(mission, apparatus, "NeutralWasteBin")
+    _use(mission, apparatus, "GlasswareCleaningSink")
+    _use(mission, apparatus, "TeacherClipboard")
+    state = mission.call("get_state_snapshot") as Dictionary
+    _check(bool(state.get("acid_waste_sorted")) and bool(state.get("base_waste_sorted")) and bool(state.get("neutral_waste_sorted")), "Acid, base and neutralised waste are sorted separately")
+    _check(bool(state.get("glassware_cleaned")), "All glassware is cleaned after waste sorting")
+    _check(bool(state.get("report_exported")), "Teacher report exports from the physical clipboard")
+    _check(_measurements == 4, "Two titres are recorded for each unknown")
+    _check(_technique_steps >= 18, "Technique completion evidence is emitted for real mission steps")
+    var report_path := "user://mystery_bottle_teacher_report.csv"
+    _check(FileAccess.file_exists(report_path), "Teacher technique report exists locally")
 
-    var first_question: Dictionary = questions[0]
-    hud.call("_on_mastery_answer", 1, str(first_question.get("feedback", "")))
-    _check(not str(hud.get("_last_patch_hint")).is_empty(), "wrong answer opens an offline misconception hint")
-    _check(_counts["hint_requested"] == 1 and _counts["hint_provided"] == 1, "PATCH hint request and response events are emitted")
-
-    for question_index in range(questions.size()):
-        var question: Dictionary = questions[question_index]
-        var correct_index := int(question.get("answer", -1))
-        hud.call("_on_mastery_answer", correct_index, str(question.get("feedback", "")))
-    await process_frame
-    _check(bool(hud.get("_assessment_complete")), "all explanation and transfer questions complete")
-    _check(_counts["transfer_pass"] == 1, "unseen 1700 K transfer case is passed as an extrapolation boundary")
-    _check(_counts["explanation"] >= 5, "explanation events include the rejected misconception attempt and correct answers")
-    _check(_counts["restored"] == 1, "power restoration event fires once")
-
-    var saved := ProgressScript.get_record(&"reaction_landscape")
-    _check(bool(saved.get("completed", false)) and float(saved.get("mastery_score", 0.0)) >= 1.0, "mastery evidence persists locally")
-    _check(bool(lab.get("_chemistry_powered")), "physical Chemistry relay enters the powered state")
-
-    var report: Dictionary = ProgressScript.export_teacher_report()
-    _check(bool(report.get("ok", false)), "teacher CSV and HTML report export succeeds")
-    _check(FileAccess.file_exists(str(report.get("csv_path", ""))) and FileAccess.file_exists(str(report.get("html_path", ""))), "both teacher report files exist on disk")
-
-    menu.call("_set_setting", "captions", false)
-    var sense_manager := root.get_node_or_null("SenseManager")
-    _check(sense_manager != null and not bool(sense_manager.call("get_captions_enabled")), "captions setting is applied to SenseManager")
-    menu.call("_set_setting", "captions", true)
-    menu.call("_set_setting", "seated_mode", true)
-    var player_camera := player.get("_camera") as Camera3D
-    _check(player_camera != null and is_equal_approx(player_camera.position.y, 1.24), "seated mode lowers the desktop eye point and updates player geometry")
-    menu.call("_set_setting", "seated_mode", false)
-    menu.call("toggle_pause")
-    _check(paused, "pause menu freezes pausable world nodes")
-    menu.call("toggle_pause")
-    _check(not paused, "resume restores world processing")
-
-    _check(_counts["restored"] == 1 and ProgressScript.get_completed_count() >= 1, "saved state survives the gameplay and report flow")
-    print("FULL_PLAYTHROUGH_COUNTS ", JSON.stringify(_counts))
-
-    game.call("_restart_session")
-    for frame_index in range(6):
-        await process_frame
-    var restarted := current_scene as Node3D
-    _check(restarted != null and restarted != game, "restart action reloads the Chemistry main scene")
-    _check(restarted != null and restarted.get_node_or_null("Lab") != null and restarted.get_node_or_null("Player") != null, "restarted scene boots back into a playable Chemistry lab")
     if _failures > 0:
-        push_error("Full playthrough failed with " + str(_failures) + " assertion(s).")
+        push_error("Full Mystery Bottle playthrough failed with " + str(_failures) + " assertion(s).")
         quit(1)
     else:
-        print("FULL PLAYTHROUGH: PASS")
+        print("FULL MYSTERY BOTTLE PLAYTHROUGH: PASS")
+        print("TITRATION_PLAYTHROUGH_SUMMARY ", JSON.stringify(state))
         quit(0)
+
+
+func _use(mission: Node, apparatus: Node, node_path: String) -> void:
+    var target := apparatus.get_node_or_null(node_path)
+    _check(target != null, "World object exists: " + node_path)
+    if target != null:
+        mission.call("interact_with", target)
+
+
+func _enter_keypad(mission: Node, apparatus: Node, value: String) -> void:
+    var keypad := apparatus.get_node_or_null("BenchKeypad")
+    _check(keypad != null, "Bench keypad exists for numeric answer")
+    if keypad == null:
+        return
+    for character in value:
+        var key_name := "Key_decimal" if character == "." else "Key_" + character
+        var key := keypad.get_node_or_null(key_name)
+        _check(key != null, "Physical keypad key exists: " + character)
+        if key != null:
+            mission.call("interact_with", key)
+    var enter := keypad.get_node_or_null("Key_ENTER")
+    _check(enter != null, "Physical keypad ENTER key exists")
+    if enter != null:
+        mission.call("interact_with", enter)
+
+
+func _near(actual: float, expected: float, tolerance: float, message: String) -> void:
+    _check(absf(actual - expected) <= tolerance, "%s | actual=%.5f expected=%.5f" % [message, actual, expected])

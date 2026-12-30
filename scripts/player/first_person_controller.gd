@@ -3,10 +3,6 @@ class_name RigorFirstPersonController
 
 signal interact_target_changed(target: Object)
 signal interact_requested(target: Object)
-signal mission_library_requested
-signal field_guide_requested
-signal run_requested
-signal waft_requested
 
 @export var walk_speed := 3.8
 @export var sprint_speed := 5.8
@@ -196,22 +192,12 @@ func _physics_process(delta: float) -> void:
     if not typing and Input.is_action_just_pressed("rigor_interact") and target != null:
         _use_hand(target, false)
 
-    if not typing and Input.is_action_just_pressed("rigor_mission_library"):
-        mission_library_requested.emit()
-    if not typing and Input.is_action_just_pressed("rigor_field_guide"):
-        field_guide_requested.emit()
+
     if not typing and Input.is_action_just_pressed("rigor_grab"):
         if is_instance_valid(_held_body):
             _release_held_body(true)
         elif target is RigidBody3D and (target as Node).is_in_group("rigor_grabbable"):
             _grab_body(target as RigidBody3D)
-    if not typing and Input.is_action_just_pressed("rigor_run_model"):
-        run_requested.emit()
-    if not typing and Input.is_action_just_pressed("rigor_waft") and target != null:
-        var sample := (target as Node).find_child("ChemistrySenseSample", true, false)
-        if sample != null and sample.has_method("interact_waft"):
-            sample.call("interact_waft")
-            waft_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
@@ -472,11 +458,7 @@ func _ensure_input_actions() -> void:
     _add_key_action("rigor_sprint", KEY_SHIFT)
     _add_key_action("rigor_jump", KEY_SPACE)
     _add_key_action("rigor_interact", KEY_E)
-    _add_key_action("rigor_mission_library", KEY_TAB)
-    _add_key_action("rigor_field_guide", KEY_F1)
-    _add_key_action("rigor_run_model", KEY_R)
     _add_key_action("rigor_grab", KEY_F)
-    _add_key_action("rigor_waft", KEY_Q)
 
 
 func _add_key_action(action_name: StringName, keycode: Key) -> void:
