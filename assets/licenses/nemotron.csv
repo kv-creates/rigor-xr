@@ -1,5 +1,12 @@
-path,asset_name,source_url,author,license,verification_status,notes
-"assets/audio/sfx/sfx_click.ogg","Click / glass clink / stopcock / UI cue","https://opengameart.org/sites/default/files/audio_preview/click.wav.ogg","pdsounds.org (OpenGameArt entry)","CC0 1.0","included","Contributor-provided OGG preview of the CC0 click recording; used for glass pickup, clink and keypad/button cues."
-"assets/audio/sfx/sfx_impact.ogg","Impact / glass set-down and break cue","https://opengameart.org/sites/default/files/montage-sfx-20130922%40034143.ogg","qubodup (OpenGameArt entry)","CC0 1.0","included","Contributor-provided CC0 OGG; used for set-down and break cues."
-"assets/audio/music/music_dark_lab.ogg","Dark laboratory music loop","https://opengameart.org/sites/default/files/menumusicloop-tiggo.ogg","qubodup (OpenGameArt entry: Two Simple Game Music Loops)","CC0 1.0","included","Looped ambient music while the lab is unpowered."
-"assets/audio/music/music_power_restored.ogg","Power restored music loop","https://opengameart.org/sites/default/files/levelmusicloop-tigrun.ogg","qubodup (OpenGameArt entry: Two Simple Game Music Loops)","CC0 1.0","included","Looped warmer music state after the titration result restores the lab."
+path,source,author,license,notes
+scripts/audio/audio_manager.gd,Original Nemotron audio manager with GPT integration,Nemotron + GPT,MIT,Runtime manager; no third-party recordings or bundled sample WAVs
+scripts/audio/music_manager.gd,Original Nemotron music state manager,Nemotron,MIT,Dark-lab and power-restored cue selection
+scripts/audio/procedural_audio.gd,Original deterministic procedural synthesis,GPT,MIT,Generated at runtime; synthetic cues are not field recordings
+scripts/senses/sense_manager.gd,Original Nemotron sense layer with GPT integration,Nemotron + GPT,MIT,Captions; particle vapour; haptic substitute cues; safe waft flow
+scripts/senses/sense_sample.gd,Original Nemotron interactive sample node,Nemotron + GPT,MIT,Attached to the separate preparation beaker; does not model an actual chemical substance
+scripts/senses/stirring_resistance.gd,Original Nemotron virtual hand lag,Nemotron + GPT,MIT,Visual-only first-order lag; never represents physical fluid resistance
+scenes/senses/chemistry_sense_layer.tscn,Original Godot Sense Layer scene,Nemotron + GPT,MIT,Runtime scene containing the virtual hand lag controller
+assets/audio/sfx/sfx_click.ogg,Click / glass clink / stopcock / UI cue,pdsounds.org via OpenGameArt,CC0 1.0,Contributor-provided CC0 OGG used for glass pickup clink and keypad buttons
+assets/audio/sfx/sfx_impact.ogg,Impact / glass set-down and break cue,qubodup via OpenGameArt,CC0 1.0,Contributor-provided CC0 OGG used for set-down and break cues
+assets/audio/music/music_dark_lab.ogg,Dark laboratory music loop,qubodup via OpenGameArt Two Simple Game Music Loops,CC0 1.0,Looped ambient music while lab is unpowered
+assets/audio/music/music_power_restored.ogg,Power restored music loop,qubodup via OpenGameArt Two Simple Game Music Loops,CC0 1.0,Looped warmer music state after titration restores lab power
