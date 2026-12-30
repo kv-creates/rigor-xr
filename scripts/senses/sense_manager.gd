@@ -323,5 +323,6 @@ func stop_vapour(sample: Node) -> void:
 func close_odour_card(_sample: Node) -> void:
     # There is intentionally no smell/odour card: captions and vapour visuals
     # communicate a simulated cue without implying real olfaction.
+    pass
 
 
