@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="b2c3d4e5-f6a7-8901-bcde-f23456789012"]
+
+[ext_resource path="res://scripts/senses/sense_manager.gd" type="Script" id=1]
+
+[node name="SenseLayer" type="Node3D"]
+
+[node name="SenseManager" type="RigorSenseManager" parent="."]
+script = ExtResource("1")
