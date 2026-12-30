@@ -9,7 +9,7 @@ RIGOR XR starts inside a furnished first-person Chemistry Wing. There are two ph
 | Move / look | WASD / mouse | Head tracking |
 | Interact | E or left click | Controller trigger |
 | Grab / drop a grabbable instrument | F | Controller grip |
-| Throw a held instrument | G | Not mapped; grip drops |
+| Throw a held instrument | G | Not available; release grip to drop |
 | Rotate held object | Hold N + move mouse | Controller hand pose |
 | Step titration stopcock | Mouse wheel while aimed at handle | Hold right grip and roll wrist while aimed at handle |
 | Pause / accessibility | Esc | Right-controller menu |
