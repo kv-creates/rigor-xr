@@ -20,9 +20,15 @@ Integrating Antigravity room visuals and Nemotron audio/Sense Layer into the sin
 - The HUD emits explanation and transfer events; wrong choices request and display local misconception hints.
 - Full playthrough test and live gameplay screenshot capture were added to the workflow.
 
-## Remaining validation
+## Current cleanup and validation status
 
-The integration branch CI run is authoritative. Record the run URL, exact head SHA, job outcomes, screenshot artifact and Windows/Android export artifacts after Actions completes. Fix CI failures before merging. Do not mark physical headset use as tested.
+- Branch head after legacy cleanup: `386b0936fcf94a66951297a138a54da364991765` (PR #23 remains open until green).
+- The active tree has been reduced from 239 files to 138. 101 legacy files (18,016,776 bytes) were removed: dashboard icons/art, campus/app launcher scripts, mission-card UI, all non-Chemistry experimental datasets, old ten-world screenshots, shell-only builder files and obsolete room shell resources. Chemistry/NIST data and the furnished Antigravity GLB remain.
+- The exact pre-pivot code/data tree remains recoverable via the verified `legacy-ten-worlds` tag.
+- A prior full playthrough run completed all major stages but failed one strict assertion: wafting did not emit `technique_observed`. The latest SenseSample now ensures it is registered before interaction; this is under re-test.
+- CI run `52714057013` on cleanup head `386b0936fcf94a66951297a138a54da364991765` is running the Godot import/tests/playthrough/screenshot and export gates. Record actual outcome before merging. Previous run `52713664146` passed unit/scene tests but the waft event assertion failed.
+- No Windows/Android artifacts or live screenshots are valid for the final head until the current workflow completes green.
+- Do not mark physical headset or PC validation as tested.
 
 ## Known constraints
 
