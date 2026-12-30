@@ -37,6 +37,12 @@ func _run() -> void:
 
     _check(player.is_on_floor(), "Player capsule settles on the walkable floor")
     _check(player.collision_mask == 5, "Player collides with world and movable props, not interaction-only controls")
+    var hand_reach_ray := player.get_node("FirstPersonCamera/HandReachRay") as RayCast3D
+    _check(hand_reach_ray.collision_mask == 7, "Interaction ray respects world occlusion while detecting props and controls")
+    player.call("end_first_person")
+    _check(player.collision_layer == 0 and player.collision_mask == 0, "Hidden desktop capsule is non-physical in XR mode")
+    player.call("begin_first_person")
+    _check(player.collision_layer == 1 and player.collision_mask == 5, "Desktop collision layers restore when leaving XR mode")
 
     Input.action_press("rigor_move_forward")
     for _frame in range(36):
