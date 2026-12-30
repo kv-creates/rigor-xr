@@ -44,6 +44,7 @@ func _capture_live_gameplay() -> void:
     if capture_camera != null:
         capture_camera.rotation.x = deg_to_rad(-18.0)
 
+    lab.call("set_tutorial_target", "")
     await _capture("00-mystery-bottle-lab.png")
     _use(lab, apparatus, "SafetyGoggles")
     _use(lab, apparatus, "LabGloves")
@@ -69,6 +70,7 @@ func _capture_live_gameplay() -> void:
         quit(1)
         return
     mission.call("_sync_tutorial_guide")
+    lab.call("set_tutorial_target", "")
     await _capture("01-burette-preparation.png")
 
     _use(lab, apparatus, "PipetteFiller")
@@ -85,6 +87,7 @@ func _capture_live_gameplay() -> void:
         quit(1)
         return
     mission.call("_sync_tutorial_guide")
+    lab.call("set_tutorial_target", "")
     await _capture("02-prepared-aliquot.png")
 
     _use(lab, apparatus, "StopcockHandle")
@@ -100,6 +103,7 @@ func _capture_live_gameplay() -> void:
         quit(1)
         return
     mission.call("_sync_tutorial_guide")
+    lab.call("set_tutorial_target", "")
     await _capture("03-pink-endpoint.png")
 
     _use(lab, apparatus, "PrepareNextTrial")
@@ -124,6 +128,7 @@ func _capture_live_gameplay() -> void:
         quit(1)
         return
     mission.call("_sync_tutorial_guide")
+    lab.call("set_tutorial_target", "")
     await _capture("04-power-restored.png")
 
     if _failed:
