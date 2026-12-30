@@ -86,7 +86,11 @@ jobs:
           mkdir -p dist/windows
           godot --headless --path . --export-release "Windows Desktop" "dist/windows/RIGOR-XR.exe"
           test -s dist/windows/RIGOR-XR.exe
-          sha256sum dist/windows/RIGOR-XR.exe dist/windows/RIGOR-XR.pck > dist/windows/SHA256SUMS.txt
+          (
+            cd dist/windows
+            sha256sum RIGOR-XR.exe RIGOR-XR.pck > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+          )
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
@@ -157,7 +161,12 @@ jobs:
           unzip -l dist/android/RIGOR-XR.apk | grep "lib/arm64-v8a/libgodot_android.so"
           unzip -l dist/android/RIGOR-XR.apk | grep "openxr_action_map"
       - name: Generate APK checksum
-        run: sha256sum dist/android/RIGOR-XR.apk > dist/android/RIGOR-XR.apk.sha256
+        run: |
+          (
+            cd dist/android
+            sha256sum RIGOR-XR.apk > RIGOR-XR.apk.sha256
+            sha256sum --check RIGOR-XR.apk.sha256
+          )
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
