@@ -192,7 +192,14 @@ func get_interaction_prompt(target: Object) -> String:
     var node := target as Node
     var station_action := str(node.get_meta("rigor_station_action", ""))
     if station_action.begins_with("separation_") and is_instance_valid(_separation_mission):
+        if is_instance_valid(_hud) and _hud.has_method("set_station_context"):
+            _hud.call("set_station_context", "RIGOR  /  STATION B — LIQUID SEPARATION", "Separate 55 mL of water and 45 mL of vegetable oil by density. Follow the Station B Field Guide.", false)
         _separation_mission.call("activate_tutorial")
+    elif not station_action.is_empty():
+        if is_instance_valid(_hud) and _hud.has_method("set_station_context"):
+            _hud.call("set_station_context", "RIGOR  /  THE MYSTERY BOTTLE", "Mission 01  /  Find the unknown HCl concentration. Standard titrant: 0.100 mol/L NaOH.", true)
+        if is_instance_valid(_separation_mission):
+            _separation_mission.call("deactivate_tutorial")
     var description := str(node.get_meta("rigor_prompt", "LAB OBJECT")).strip_edges()
     description = description.trim_prefix("E  /  ").trim_prefix("E / ").trim_prefix("USE  /  ")
     var use_hint := "TRIGGER  USE" if _xr_enabled else "E  USE"
