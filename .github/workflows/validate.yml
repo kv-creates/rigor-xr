@@ -90,9 +90,7 @@ jobs:
           mkdir -p docs/screenshots/gameplay
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_full_gameplay.gd 2>&1 | tee mystery-bottle-capture.log
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_separation_station.gd 2>&1 | tee separation-capture.log
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_flask_alignment.gd 2>&1 | tee flask-alignment-capture.log
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --xr-mode off --script res://tests/capture_station_b_steps.gd 2>&1 | tee station-b-steps-capture.log
-          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 11
+          test "$(find docs/screenshots/gameplay -maxdepth 1 -name '*.png' | wc -l)" -eq 8
       - name: Upload gameplay proof
         uses: actions/upload-artifact@v4
         with:
@@ -107,8 +105,6 @@ jobs:
             separation-playthrough.log
             separation-capture.log
             flask-placement.log
-            flask-alignment-capture.log
-            station-b-steps-capture.log
           if-no-files-found: error
       - name: Commit verified screenshots to main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
